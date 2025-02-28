@@ -1,0 +1,877 @@
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+
+{% block title %}Rizz - Upload Contract{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* General Layout Improvements */
+    .custom-container {
+        max-width: 90%;
+        margin-top: 2rem;
+    }
+
+    .custom-card {
+        padding: 20px;
+        transition: all 0.3s ease;
+    }
+
+    /* Enhanced Card Design */
+    .card {
+        border-radius: 15px;
+        overflow: hidden;
+        border: none;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+    }
+
+    .card:hover {
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.12);
+        transform: translateY(-5px);
+    }
+
+    .card-header {
+        background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+        padding: 1.25rem 1.5rem;
+        border-bottom: none;
+    }
+
+    .card-title {
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+
+    .card-body {
+        background-color: #FFFFFF;
+    }
+
+    /* Instructions Section Styling */
+    .instructions-section {
+        background-image: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url('{% static "images/upload-bg.jpg" %}');
+        background-size: cover;
+        background-position: center;
+        padding: 2.5rem;
+        margin-bottom: 2.5rem;
+        border-radius: 12px;
+        color: #fff;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .instructions-section::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(45deg, rgba(79, 70, 229, 0.2) 0%, rgba(124, 58, 237, 0.2) 100%);
+        z-index: 1;
+    }
+
+    .instructions-section > * {
+        position: relative;
+        z-index: 2;
+    }
+    
+    .instructions-section h4 {
+        font-weight: 800;
+        margin-bottom: 1.5rem;
+        font-size: 1.75rem;
+        color: white;
+        position: relative;
+        padding-bottom: 0.75rem;
+    }
+    
+    .instructions-section h4::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 60px;
+        height: 3px;
+        background-color: #4F46E5;
+    }
+    
+    .instructions-section ol {
+        margin-left: 20px;
+        padding-left: 1rem;
+    }
+    
+    .instructions-section li {
+        margin-bottom: 1rem;
+        font-size: 1.1rem;
+        line-height: 1.6;
+    }
+
+    .instructions-section li::marker {
+        color: #4F46E5;
+        font-weight: bold;
+    }
+
+    /* Dropzone Styling */
+    #drop-area {
+        border: 2px dashed #4F46E5;
+        border-radius: 12px;
+        padding: 3rem 1.5rem;
+        transition: all 0.3s ease;
+        background-color: rgba(79, 70, 229, 0.05);
+        position: relative;
+        overflow: hidden;
+    }
+
+    #drop-area:hover, #drop-area.highlight {
+        border-color: #7C3AED;
+        background-color: rgba(79, 70, 229, 0.1);
+        transform: scale(1.01);
+    }
+
+    #drop-area .fas {
+        color: #4F46E5;
+        transition: all 0.3s ease;
+        filter: drop-shadow(0 4px 6px rgba(79, 70, 229, 0.2));
+    }
+
+    #drop-area:hover .fas {
+        transform: translateY(-5px);
+        color: #7C3AED;
+    }
+
+    .browse-btn {
+        background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+        border: none;
+        color: white;
+        padding: 0.75rem 1.5rem;
+        border-radius: 50px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        box-shadow: 0 4px 15px rgba(79, 70, 229, 0.3);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .browse-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(79, 70, 229, 0.4);
+        background: linear-gradient(135deg, #4338CA 0%, #6D28D9 100%);
+        color: white;
+    }
+
+    .browse-btn:active {
+        transform: translateY(0);
+    }
+
+    /* File Preview Styling */
+    .file-preview {
+        margin-top: 25px;
+        display: none;
+        background: rgba(79, 70, 229, 0.05);
+        border-radius: 12px;
+        padding: 1.25rem;
+    }
+
+    .file-preview h6 {
+        color: #4F46E5;
+        margin-bottom: 1rem;
+        font-weight: 700;
+    }
+
+    .file-preview .preview-item {
+        border: 1px solid rgba(79, 70, 229, 0.2);
+        padding: 1rem;
+        border-radius: 10px;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: white;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        transition: all 0.2s ease;
+    }
+
+    .file-preview .preview-item:hover {
+        border-color: #4F46E5;
+        box-shadow: 0 4px 10px rgba(79, 70, 229, 0.1);
+    }
+
+    .file-name {
+        font-weight: 600;
+        color: #1F2937;
+        max-width: 70%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .file-size {
+        color: #6B7280;
+        font-size: 0.9rem;
+    }
+
+    .remove-file {
+        color: #EF4444;
+        background: none;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .remove-file:hover {
+        color: #DC2626;
+        transform: scale(1.1);
+    }
+
+    /* Progress Bar Styling */
+    #upload-progress {
+        margin-top: 1.5rem;
+    }
+
+    .progress {
+        height: 24px;
+        border-radius: 50px;
+        background-color: #E5E7EB;
+        overflow: hidden;
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .progress-bar {
+        background: linear-gradient(45deg, #4F46E5, #7C3AED);
+        transition: width 0.5s ease;
+        border-radius: 50px;
+    }
+
+    /* Text Message Section Styling */
+    .text-message-section {
+        background: rgba(79, 70, 229, 0.05);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-top: 2rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        border: 1px solid rgba(79, 70, 229, 0.1);
+    }
+
+    .text-message-section h5 {
+        color: #4F46E5;
+        margin-bottom: 1rem;
+        font-weight: 700;
+        position: relative;
+        padding-bottom: 0.5rem;
+    }
+
+    .text-message-section h5::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 40px;
+        height: 2px;
+        background-color: #4F46E5;
+    }
+
+    #text-message {
+        border: 1px solid rgba(79, 70, 229, 0.2);
+        border-radius: 10px;
+        padding: 1rem;
+        min-height: 120px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        transition: all 0.3s ease;
+    }
+
+    #text-message:focus {
+        border-color: #4F46E5;
+        box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+        outline: none;
+    }
+
+    /* Voice Recording Styling */
+    .voice-recording {
+        margin-top: 2rem;
+        padding: 1.5rem;
+        border-radius: 12px;
+        background: rgba(79, 70, 229, 0.05);
+        border: 1px solid rgba(79, 70, 229, 0.1);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    #record-button {
+        background: linear-gradient(45deg, #EF4444, #F87171);
+        border: none;
+        color: white;
+        padding: 0.75rem 1.5rem;
+        border-radius: 50px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+        transition: all 0.3s ease;
+    }
+
+    #record-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+        background: linear-gradient(45deg, #DC2626, #EF4444);
+    }
+
+    #record-button.recording {
+        background: linear-gradient(45deg, #FBBF24, #F59E0B);
+        box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+        animation: pulse 1.5s infinite;
+    }
+
+    #recording-status {
+        font-weight: 500;
+        text-align: center;
+    }
+
+    .audio-preview {
+        margin-top: 1.5rem;
+        background: white;
+        padding: 1rem;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .audio-preview h6 {
+        color: #4F46E5;
+        margin-bottom: 0.75rem;
+        font-weight: 600;
+    }
+
+    #audio-preview {
+        width: 100%;
+        border-radius: 50px;
+    }
+
+    /* Error Message Styling */
+    #error-message {
+        background-color: #FEF2F2;
+        color: #DC2626;
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        margin-top: 1rem;
+        font-weight: 500;
+        border-left: 4px solid #DC2626;
+        display: none;
+    }
+
+    /* Next Button Styling */
+    #next-button {
+        background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+        border: none;
+        padding: 0.85rem 2rem;
+        border-radius: 50px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        transition: all 0.3s ease;
+    }
+
+    #next-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    }
+
+    #next-button:active {
+        transform: translateY(0);
+    }
+
+    #next-button i {
+        transition: transform 0.3s ease;
+    }
+
+    #next-button:hover i {
+        transform: translateX(5px);
+    }
+
+    /* Animations */
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+
+    @keyframes fadeIn {
+        0% { opacity: 0; transform: translateY(10px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-in {
+        animation: fadeIn 0.5s ease forwards;
+    }
+
+    /* Drag and Drop Animation */
+    .highlight-drop {
+        animation: highlight 1.5s ease infinite;
+    }
+
+    @keyframes highlight {
+        0% { background-color: rgba(79, 70, 229, 0.05); }
+        50% { background-color: rgba(79, 70, 229, 0.15); }
+        100% { background-color: rgba(79, 70, 229, 0.05); }
+    }
+</style>
+{% endblock extra_css %}
+
+{% block page_content %}
+<div class="container-fluid custom-container mb-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-xl-10 custom-card">
+            <div class="card shadow-lg border-0">
+                <div class="card-header">
+                    <h5 class="card-title mb-0 text-white">
+                        <i class="fas fa-file-upload me-2"></i> Upload Contract
+                    </h5>
+                </div>
+                <div class="card-body p-md-5 p-4">
+                    <!-- Instructions Section -->
+                    <div class="instructions-section">
+                        <h4><i class="fas fa-info-circle me-2 bg-success"></i>How It Works</h4>
+                        <ol>
+                            <li>Drag and drop your contract document (PDF or DOCX) into the designated area or click the "Browse Files" button to select a file.</li>
+                            <li>Optionally, you can add a text message to provide additional context or instructions.</li>
+                            <li>If desired, record a voice message by clicking the "Start Recording" button. Click "Stop Recording" when finished.</li>
+                            <li>Review the uploaded file and ensure all the necessary information is included.</li>
+                            <li>Click the "Next" button to proceed with the contract analysis.</li>
+                        </ol>
+                    </div>
+                    
+                    <!-- File Upload Section -->
+                    <form method="post" enctype="multipart/form-data" id="upload-form" action="{% url 'pages:contract_upload' %}">
+                        {% csrf_token %}
+                        <div class="upload-container" id="dropzone">
+                            <div class="text-center p-5 border rounded" id="drop-area">
+                                <i class="fas fa-file-upload fa-4x mb-4 text-primary"></i>
+                                <h5 class="fw-bold mb-3">Drag & Drop Your Contract Here</h5>
+                                <p class="text-muted mb-4">or</p>
+
+                                <label class="btn browse-btn mt-2 bg-success">
+                                    <i class="fas fa-folder-open me-2 bg-success"></i> Browse Files
+                                    <input type="file" name="file" hidden accept=".pdf,.docx" id="file-input">
+                                </label>
+
+                                <div class="mt-4 text-muted">
+                                    <small>Supported formats: PDF, DOCX (Max size: 10MB)</small>
+                                </div>
+                                <div id="error-message"></div>
+                            </div>
+                        </div>
+                        <div id="upload-progress" class="mt-4 mb-3 d-none">
+                            <div class="progress" style="height: 24px;">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                            </div>
+                            <small class="text-muted mt-2 d-block text-center">
+                                <i class="fas fa-spinner fa-spin me-2"></i>Uploading file...
+                            </small>
+                        </div>
+                        <div id="file-preview" class="file-preview bg-success">
+                            <h6><i class="fas fa-file-alt me-2 bg-info"></i>Uploaded Files:</h6>
+                            <div id="preview-container"></div>
+                        </div>
+                    </form>
+
+                    <!-- Text Message Section -->
+                    <div class="text-message-section pt-3">
+                        <h5><i class="fas fa-comment-alt me-2 bg-secondary"></i>Add a Text Message</h5>
+                        <textarea class="form-control" name="text_message" id="text-message" rows="5" placeholder="Type your message here to provide additional context for the analysis..."></textarea>
+                    </div>
+
+                    <!-- Voice Recording Section -->
+                     <!--
+                    <div class="voice-recording">
+                        <h5 class="fw-bold mb-3"><i class="fas fa-microphone me-2"></i>Voice Message</h5>
+                        <p class="text-muted mb-3">Add a voice message to explain your requirements in detail.</p>
+                        <div class="text-center">
+                            <button id="record-button" class="btn">
+                                <i class="fas fa-microphone me-2"></i> Start Recording
+                            </button>
+                            <p id="recording-status" class="mt-3"></p>
+                        </div>
+                        <div class="audio-preview d-none">
+                            <h6>Recorded Message:</h6>
+                            <audio id="audio-preview" controls></audio>
+                        </div>
+                    </div>
+                    -->
+
+                    <!-- Submit Section -->
+                    <div class="d-flex justify-content-end mt-4">
+                        <button type="button" id="next-button" class="btn btn-lg shadow-sm bg-success">
+                            Next <i class="fas fa-arrow-right ms-2"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Get DOM elements
+        const recordButton = document.getElementById('record-button');
+        const recordingStatus = document.getElementById('recording-status');
+        const audioPreview = document.getElementById('audio-preview');
+        const audioPreviewContainer = document.querySelector('.audio-preview');
+        const dropArea = document.getElementById('drop-area');
+        const fileInput = document.getElementById('file-input');
+        const filePreview = document.getElementById('file-preview');
+        const previewContainer = document.getElementById('preview-container');
+        const uploadProgress = document.getElementById('upload-progress');
+        const progressBar = uploadProgress.querySelector('.progress-bar');
+        const errorMessage = document.getElementById('error-message');
+        
+        // Add drag and drop functionality with visual feedback
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight() {
+            dropArea.classList.add('highlight');
+            dropArea.classList.add('highlight-drop');
+        }
+
+        function unhighlight() {
+            dropArea.classList.remove('highlight');
+            dropArea.classList.remove('highlight-drop');
+        }
+
+        // Handle file drop
+        dropArea.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            
+            if (files.length > 0) {
+                handleFiles(files[0]);
+            }
+        }
+
+        // Handle file selection via input
+        fileInput.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                handleFiles(this.files[0]);
+            }
+        });
+
+        function handleFiles(file) {
+            // Validate file type
+            const validTypes = ['.pdf', '.docx', 'application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+            const fileExtension = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+            
+            if (!validTypes.includes(fileExtension) && !validTypes.includes(file.type)) {
+                showError('Invalid file type. Please upload a PDF or DOCX file.');
+                return;
+            }
+
+            // Validate file size (10MB max)
+            if (file.size > 10 * 1024 * 1024) {
+                showError('File size exceeds 10MB limit.');
+                return;
+            }
+
+            // Show file preview
+            showFilePreview(file);
+            
+            // Simulate upload progress
+            simulateUpload();
+        }
+
+        function showFilePreview(file) {
+            // Clear previous previews
+            previewContainer.innerHTML = '';
+            
+            // Format file size
+            const fileSize = formatFileSize(file.size);
+            
+            // Create preview item
+            const previewItem = document.createElement('div');
+            previewItem.className = 'preview-item fade-in';
+            
+            const fileTypeIcon = getFileTypeIcon(file.name);
+            
+            previewItem.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <span class="me-2">${fileTypeIcon}</span>
+                    <div>
+                        <div class="file-name">${file.name}</div>
+                        <div class="file-size">${fileSize}</div>
+                    </div>
+                </div>
+                <button type="button" class="remove-file" title="Remove file">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            // Add remove functionality
+            previewItem.querySelector('.remove-file').addEventListener('click', function() {
+                previewContainer.innerHTML = '';
+                filePreview.style.display = 'none';
+                fileInput.value = '';
+                uploadProgress.classList.add('d-none');
+            });
+            
+            // Add to container and show
+            previewContainer.appendChild(previewItem);
+            filePreview.style.display = 'block';
+        }
+
+        function getFileTypeIcon(fileName) {
+            const extension = fileName.split('.').pop().toLowerCase();
+            
+            if (extension === 'pdf') {
+                return '<i class="fas fa-file-pdf text-danger fa-lg"></i>';
+            } else if (extension === 'docx' || extension === 'doc') {
+                return '<i class="fas fa-file-word text-primary fa-lg"></i>';
+            } else {
+                return '<i class="fas fa-file-alt text-secondary fa-lg"></i>';
+            }
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function simulateUpload() {
+            // Show progress
+            uploadProgress.classList.remove('d-none');
+            
+            // Reset progress
+            progressBar.style.width = '0%';
+            
+            // Simulate progress
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 5;
+                progressBar.style.width = progress + '%';
+                progressBar.setAttribute('aria-valuenow', progress);
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    
+                    // Hide progress after completion
+                    setTimeout(() => {
+                        uploadProgress.classList.add('d-none');
+                    }, 500);
+                }
+            }, 100);
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+            
+            // Hide after 5 seconds
+            setTimeout(() => {
+                errorMessage.style.display = 'none';
+            }, 5000);
+        }
+        
+        // Recording variables
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let audioBlob = null;
+        let isRecording = false;
+        
+        // Simplified recording start function - focusing on core functionality
+        async function startRecording() {
+            console.log("Start recording called");
+            try {
+                // Request audio stream - this is the critical part
+                const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+                
+                // Create recorder
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                
+                // Set up recorder event handlers
+                mediaRecorder.ondataavailable = function(e) {
+                    if (e.data.size > 0) {
+                        audioChunks.push(e.data);
+                        console.log("Audio chunk captured");
+                    }
+                };
+                
+                mediaRecorder.onstart = function() {
+                    console.log("Recording started successfully");
+                    isRecording = true;
+                    recordButton.innerHTML = '<i class="fas fa-stop me-2"></i> Stop Recording';
+                    recordButton.classList.add('recording');
+                    recordingStatus.textContent = "Recording... Speak now!";
+                    recordingStatus.className = 'mt-3 text-warning fw-bold';
+                };
+                
+                mediaRecorder.onstop = function() {
+                    console.log("Recording stopped");
+                    isRecording = false;
+                    
+                    // Process recorded audio
+                    audioBlob = new Blob(audioChunks, {type: 'audio/webm'});
+                    const audioURL = URL.createObjectURL(audioBlob);
+                    
+                    // Update UI
+                    audioPreview.src = audioURL;
+                    audioPreviewContainer.classList.remove('d-none');
+                    recordButton.innerHTML = '<i class="fas fa-microphone me-2"></i> Start Recording';
+                    recordButton.classList.remove('recording');
+                    recordingStatus.textContent = "Recording saved successfully!";
+                    recordingStatus.className = 'mt-3 text-success fw-bold';
+                    
+                    // Stop all tracks to release microphone
+                    stream.getTracks().forEach(track => track.stop());
+                };
+                
+                // Start recording
+                mediaRecorder.start();
+                console.log("MediaRecorder started");
+                
+            } catch (error) {
+                console.error("Error starting recording:", error);
+                recordingStatus.textContent = "Error: " + (error.message || "Could not access microphone");
+                recordingStatus.className = 'mt-3 text-danger fw-bold';
+                
+                // Show a more user-friendly popup
+                Swal.fire({
+                    title: 'Microphone Access Error',
+                    text: 'Please make sure your microphone is connected and you have given permission to use it.',
+                    icon: 'error',
+                    confirmButtonText: 'OK',
+                    confirmButtonColor: '#4F46E5'
+                });
+            }
+        }
+        
+        // Simplified stop recording function
+        function stopRecording() {
+            console.log("Stop recording called");
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                console.log("MediaRecorder stopped");
+            }
+        }
+        
+        // Record button - simplified direct event handler with debug
+        if (recordButton) {
+            console.log("Record button found, adding click handler");
+            
+            recordButton.addEventListener('click', function(e) {
+                console.log("Record button clicked!");
+                e.preventDefault();
+                
+                if (!isRecording) {
+                    startRecording();
+                } else {
+                    stopRecording();
+                }
+            });
+        } else {
+            console.error("Record button not found!");
+        }
+        
+        // Form submission - handle the audio blob
+        const uploadForm = document.getElementById('upload-form');
+        const nextButton = document.getElementById('next-button');
+        
+        if (nextButton && uploadForm) {
+            nextButton.addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                // Check if any file is uploaded
+                if (previewContainer.innerHTML === '') {
+                    showError('Please upload a contract file.');
+                    
+                    // Highlight drop area
+                    dropArea.classList.add('highlight-drop');
+                    setTimeout(() => {
+                        dropArea.classList.remove('highlight-drop');
+                    }, 3000);
+                    
+                    return;
+                }
+                
+                // Show loading state
+                nextButton.disabled = true;
+                nextButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Processing...';
+                
+                const formData = new FormData(uploadForm);
+                
+                // Add voice recording if available
+                if (audioBlob) {
+                    formData.append('voice_message', audioBlob, 'recording.webm');
+                    console.log("Added audio recording to form");
+                }
+                
+                // Add text message
+                const textMessage = document.getElementById('text-message');
+                if (textMessage && textMessage.value) {
+                    formData.append('text_message', textMessage.value);
+                }
+                
+                // Submit the form with improved error handling
+                fetch(uploadForm.action, {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.status === 'success') {
+                        // Show success message before redirecting
+                        Swal.fire({
+                            title: 'Upload Successful!',
+                            text: 'Your contract has been uploaded and is being processed.',
+                            icon: 'success',
+                            timer: 2000,
+                            timerProgressBar: true,
+                            showConfirmButton: false
+                        }).then(() => {
+                            window.location.href = data.redirect_url;
+                        });
+                    } else {
+                        throw new Error(data.message || 'An error occurred.');
+                    }
+                })
+                .catch(error => {
+                    console.error("Form submission error:", error);
+                    const errorMessage = document.getElementById('error-message');
+                    if (errorMessage) {
+                        errorMessage.textContent = 'An unexpected error occurred.';
+                        errorMessage.style.display = 'block';
+                    }
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,103 @@
+
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+{% block title %}Documentation{% endblock %}
+
+{% block page_content  %}
+<section class="hero-section text-center text-white py-5" style="background: linear-gradient(135deg, #4F46E5, #10B981); min-height: 400px;">
+    <div class="container">
+        <h1 class="display-4 fw-bold animate__animated animate__fadeInDown">Documentation</h1>
+        <p class="lead animate__animated animate__fadeInUp">
+            Explore comprehensive guides and resources to master our AI-powered contract analysis platform.
+        </p>
+    </div>
+</section>
+
+<section class="container py-5">
+    <h2 class="text-center text-3xl font-bold mb-5">1. Getting Started</h2>
+    <p class="text-gray-700 fs-5">
+        Learn how to set up your account, navigate the platform, and start analyzing contracts efficiently.
+    </p>
+    <ul class="list-group">
+        <li class="list-group-item">Creating an account and logging in.</li>
+        <li class="list-group-item">System requirements and supported file formats.</li>
+        <li class="list-group-item">Navigating the dashboard and core features.</li>
+        <li class="list-group-item">Understanding AI-driven contract analysis and its benefits.</li>
+    </ul>
+</section>
+
+<section class="bg-light py-5">
+    <div class="container">
+        <h2 class="text-center text-3xl font-bold mb-4">2. How to Use the Platform</h2>
+        <p class="text-gray-700 fs-5">Follow these steps to utilize the full potential of our AI-powered contract analysis tool.</p>
+        <div class="row row-cols-1 row-cols-md-3 g-4">
+            <div class="col d-flex flex-column align-items-center animate__animated animate__fadeInUp">
+                <i class="bi bi-upload text-primary fs-1 mb-2"></i>
+                <h4 class="fw-bold">1. Upload a Contract</h4>
+                <p>Drag and drop your contract file or browse to select a document in PDF/DOCX format.</p>
+            </div>
+            <div class="col d-flex flex-column align-items-center animate__animated animate__fadeInUp" style="animation-delay: 0.3s;">
+                <i class="bi bi-search text-success fs-1 mb-2"></i>
+                <h4 class="fw-bold">2. AI Analysis</h4>
+                <p>The AI scans and extracts key terms, clauses, and risk factors within seconds.</p>
+            </div>
+            <div class="col d-flex flex-column align-items-center animate__animated animate__fadeInUp" style="animation-delay: 0.6s;">
+                <i class="bi bi-file-earmark-check text-warning fs-1 mb-2"></i>
+                <h4 class="fw-bold">3. Review, Edit & Export</h4>
+                <p>Verify AI-generated insights, manually refine extracted data, and export reports in multiple formats.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container py-5">
+    <h2 class="text-center text-3xl font-bold mb-5">3. Advanced Features & Customization</h2>
+    <p class="text-gray-700 fs-5">
+        Unlock the full power of AI-driven contract analysis with these customization options.
+    </p>
+    <ul class="list-group">
+        <li class="list-group-item">Custom extraction profiles tailored to specific industries.</li>
+        <li class="list-group-item">Automated risk assessment and compliance monitoring.</li>
+        <li class="list-group-item">Terminology glossary for enhanced interpretation of legal terms.</li>
+        <li class="list-group-item">Bulk processing for multiple contract analysis at once.</li>
+    </ul>
+</section>
+
+<section class="bg-light py-5">
+    <div class="container">
+        <h2 class="text-center text-3xl font-bold mb-4">4. API Integration & Developer Guide</h2>
+        <p class="text-gray-700 fs-5">
+            Developers can integrate our platform into their systems using our API for seamless automation.
+        </p>
+        <ul class="list-group">
+            <li class="list-group-item">Authentication & API key management.</li>
+            <li class="list-group-item">Endpoints for contract submission, analysis, and retrieval.</li>
+            <li class="list-group-item">Webhook notifications for real-time updates.</li>
+            <li class="list-group-item">Detailed API request & response documentation.</li>
+        </ul>
+    </div>
+</section>
+
+<section class="container py-5">
+    <h2 class="text-center text-3xl font-bold mb-5">5. Troubleshooting & Common Issues</h2>
+    <p class="text-gray-700 fs-5">
+        Encountering issues? Find solutions here or contact our support team.
+    </p>
+    <ul class="list-group">
+        <li class="list-group-item">Common error messages and their resolutions.</li>
+        <li class="list-group-item">Performance and optimization tips for large contract files.</li>
+        <li class="list-group-item">Data privacy and security best practices.</li>
+        <li class="list-group-item">Steps to reset or recover account credentials.</li>
+    </ul>
+</section>
+
+<section class="bg-dark text-white py-5 mb-4 text-center">
+    <div class="container">
+        <h2 class="text-3xl font-bold mb-4">Need Additional Support?</h2>
+        <p class="mb-3">Visit our Help Center for more guides or reach out to our support team.</p>
+        <a href="{% url 'users:help_center' %}" class="btn btn-outline-light mt-3">Visit Help Center</a>
+    </div>
+</section>
+
+{% endblock %}

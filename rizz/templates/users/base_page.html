@@ -1,0 +1,444 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metadata - Business Platform</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons (for icons) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
+    
+    <!-- Stylesheets -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Web socket -->
+    <script type="module" src="{% static 'assets/js/chat.js' %}"></script>
+    <script src="{% static 'assets/js/websocket.js' %}"></script>
+
+    <link rel="stylesheet" href="{% static 'assets/libs/jsvectormap/css/jsvectormap.min.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'assets/css/users.css' %}">
+    
+    <!-- Custom CSS for nav bar improvements -->
+    <style>
+        /* Enhanced Navigation Bar */
+        .navbar-custom {
+            background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+            padding: 0.75rem 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: white;
+            text-decoration: none;
+        }
+        
+        .nav-link {
+            color: rgba(255, 255, 255, 0.85) !important;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            margin: 0 0.25rem;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+        
+        .nav-link:hover {
+            color: white !important;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .nav-link.active {
+            color: white !important;
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        /* Sign In Button */
+        .sign-in-btn {
+            background-color: white;
+            color: #1a237e !important;
+            padding: 0.5rem 1.25rem;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        
+        .sign-in-btn:hover {
+            background-color: rgba(255, 255, 255, 0.9);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Mobile Menu */
+        .mobile-menu {
+            background-color: #1a237e;
+            padding: 1rem;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .mobile-menu .nav-link {
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+        
+        /* Footer Enhancements */
+        .footer-link {
+            color: #cbd5e0;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+        
+        .footer-link:hover {
+            color: white;
+            text-decoration: none;
+        }
+        
+        /* Subscription Button Enhancement */
+        .subscribe-btn {
+            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+            color: white;
+            border: none;
+            padding: 0.5rem 1.25rem;
+            border-radius: 0 0.375rem 0.375rem 0;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .subscribe-btn:hover {
+            background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .subscribe-input {
+            background-color: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(75, 85, 99, 0.5);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem 0 0 0.375rem;
+            transition: all 0.3s ease;
+        }
+        
+        .subscribe-input:focus {
+            background-color: rgba(30, 41, 59, 1);
+            border-color: #3b82f6;
+            outline: none;
+        }
+    </style>
+    
+    {% block head_scripts %}{% endblock %}
+</head>
+<body>
+    <header class="fixed-top w-full z-50">
+        <nav class="navbar-custom">
+            <div class="container d-flex justify-content-between align-items-center">
+                <!-- Logo and Brand -->
+                <a href="/" class="navbar-brand">
+                    <i class="bi bi-rocket-takeoff-fill fs-2"></i>
+                    <span>Prompt</span>
+                </a>
+                
+                <!-- Desktop Navigation -->
+                <div class="d-none d-md-flex align-items-center">
+                    <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">Home</a>
+                    <a href="{% url 'pages:contract_upload' %}" class="nav-link {% if 'contract_upload' in request.path %}active{% endif %}">Extract</a>
+                    <a href="{% url 'users:about' %}" class="nav-link {% if 'about' in request.path %}active{% endif %}">About</a>
+                    <a href="{% url 'users:documentation' %}" class="nav-link {% if 'documentation' in request.path %}active{% endif %}">Docs</a>
+                   
+                    {% if user.is_authenticated %}
+                    {% if user.is_superuser %}
+                        <!-- These links are only visible to superusers -->
+                        <a href="{% url 'users:subscribers_list' %}" class="nav-link">Admin Dashboard</a>
+                        <a href="{% url 'users:admin_contact_requests' %}" class="nav-link">sms</a> 
+                       <a href="{% url 'users:manage_emails' %}" class="nav-link">trial</a> 
+                    {% endif %}
+                    <a href="{% url 'users:logout' %}" class="nav-link">Logout</a> 
+                {% else %}
+                   <a href="{% url 'users:login' %}" class="nav-link sign-in-btn ms-3">Sign In</a> 
+                {% endif %}
+                </div>
+                
+                <!-- Mobile Menu Button -->
+                <button class="d-md-none bg-transparent border-0 text-white" id="mobile-menu-toggle">
+                    <i class="fas fa-bars fa-lg"></i>
+                </button>
+            </div>
+            
+            <!-- Mobile Menu (hidden by default) -->
+            <div class="mobile-menu container mt-1 d-none" id="mobile-menu">
+                <a href="/" class="nav-link">Home</a>
+                <a href="{% url 'pages:contract_upload' %}" class="nav-link">Extract</a>
+                <a href="{% url 'users:about' %}" class="nav-link">About</a>
+                <a href="{% url 'users:documentation' %}" class="nav-link">Docs</a>
+                <a href="{% url 'users:login' %}" class="nav-link sign-in-btn text-center">Sign In</a>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content Block -->
+    <main class="container mt-5 pt-5">
+        {% block page_content %}{% endblock %}
+    </main>
+
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">Useful links</h4>
+                    <ul class="space-y-2">
+                        <li><a href="{% url 'users:about' %}" class="footer-link">About</a></li>
+                        <li><a href="{% url 'users:terms_conditions' %}" class="footer-link">Terms & Conditions</a></li>
+                        <li><a href="{% url 'users:privacy_policy' %}" class="footer-link">Privacy policy</a></li>
+                    </ul>
+                </div>                
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">Support</h4>
+                    <ul class="space-y-2">
+                        <li><a href="{% url 'users:documentation' %}" class="footer-link">Documentation</a></li>
+                        <li><a href="{% url 'users:help_center' %}" class="footer-link">Help Center</a></li>
+                        <li><a href="{% url 'users:contact_us' %}" class="footer-link">Contact</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">Stay Updated</h4>
+                    <p class="text-gray-400 mb-4">Subscribe to our newsletter for updates</p>
+                    <div class="flex">
+                        <input type="email" id="subscribe-email" placeholder="Your email" class="subscribe-input">
+                        <button id="subscribe-btn" class="subscribe-btn">Subscribe</button>
+                    </div>
+                    <p id="subscribe-message" class="mt-2 text-sm text-white"></p>
+                </div>
+            </div>
+            <div class="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
+                <p>&copy; <span id="year"></span> Prompt. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    {% block extra_js %}
+    <!-- External Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/simplebar@6.2.7/dist/simplebar.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/simplebar@6.2.7/dist/simplebar.min.css">
+    
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            setFooterYear();
+            handleMobileMenuToggle();
+            handleEmailValidation();
+            animateMetricsOnScroll();
+            handleStepAnimations();
+            handleSubscription();
+        });
+    
+        // Set dynamic year in footer
+        function setFooterYear() {
+            const yearElement = document.getElementById("year");
+            if (yearElement) {
+                yearElement.textContent = new Date().getFullYear();
+            }
+        }
+    
+        // Mobile menu toggle
+        function handleMobileMenuToggle() {
+            const menuButton = document.getElementById('mobile-menu-toggle');
+            const mobileMenu = document.getElementById('mobile-menu');
+    
+            if (menuButton && mobileMenu) {
+                menuButton.addEventListener('click', () => {
+                    mobileMenu.classList.toggle('d-none');
+                    
+                    // Toggle icon between bars and times
+                    const icon = menuButton.querySelector('i');
+                    if (icon.classList.contains('fa-bars')) {
+                        icon.classList.remove('fa-bars');
+                        icon.classList.add('fa-times');
+                    } else {
+                        icon.classList.remove('fa-times');
+                        icon.classList.add('fa-bars');
+                    }
+                });
+            }
+        }
+    
+        // Email validation and form submission
+        function handleEmailValidation() {
+            const emailInput = document.querySelector('.email-input');
+            const ctaButton = document.querySelector('.cta-button');
+    
+            if (emailInput && ctaButton) {
+                ctaButton.addEventListener('click', () => {
+                    const email = emailInput.value.trim();
+                    if (validateEmail(email)) {
+                        Swal.fire({
+                            title: 'Thank you!',
+                            text: 'Check your email for next steps.',
+                            icon: 'success',
+                            confirmButtonColor: '#3b82f6'
+                        });
+                        emailInput.value = '';
+                    } else {
+                        Swal.fire({
+                            title: 'Invalid Email',
+                            text: 'Please enter a valid email address.',
+                            icon: 'error',
+                            confirmButtonColor: '#3b82f6'
+                        });
+                    }
+                });
+            }
+        }
+    
+        function validateEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+    
+        // Animate metrics on scroll
+        function animateMetricsOnScroll() {
+            const metrics = document.querySelectorAll('.metric-value');
+            let animated = false;
+    
+            function animateMetrics() {
+                if (animated) return;
+    
+                metrics.forEach(metric => {
+                    const target = parseInt(metric.dataset.value);
+                    let current = 0;
+                    const increment = target / 50;
+                    const duration = 2000;
+                    const stepTime = duration / 50;
+    
+                    const timer = setInterval(() => {
+                        current += increment;
+                        if (current >= target) {
+                            current = target;
+                            clearInterval(timer);
+                        }
+                        metric.textContent = Math.round(current).toLocaleString();
+                    }, stepTime);
+                });
+    
+                animated = true;
+            }
+    
+            function isInViewport(element) {
+                const rect = element.getBoundingClientRect();
+                return rect.top >= 0 && rect.left >= 0 &&
+                       rect.bottom <= (window.innerHeight || document.documentElement.clientHeight) &&
+                       rect.right <= (window.innerWidth || document.documentElement.clientWidth);
+            }
+    
+            window.addEventListener('scroll', () => {
+                if (!animated && metrics.length && isInViewport(metrics[0])) {
+                    animateMetrics();
+                }
+            });
+        }
+    
+        // Handle step animations on scroll
+        function handleStepAnimations() {
+            const steps = document.querySelectorAll(".step");
+    
+            function checkScroll() {
+                steps.forEach((step) => {
+                    if (step.getBoundingClientRect().top < window.innerHeight - 50) {
+                        step.style.animation = "fadeInSteps 0.5s forwards";
+                    }
+                });
+            }
+    
+            window.addEventListener("scroll", checkScroll);
+            checkScroll();
+        }
+    
+        // Handle subscription form submission with SweetAlert
+        function handleSubscription() {
+            const subscribeButton = document.getElementById("subscribe-btn");
+            const emailInput = document.getElementById("subscribe-email");
+            const messageEl = document.getElementById("subscribe-message");
+        
+            if (subscribeButton && emailInput) {
+                subscribeButton.addEventListener("click", async function () {
+                    const email = emailInput.value.trim();
+                    if (!validateEmail(email)) {
+                        Swal.fire({
+                            title: 'Invalid Email',
+                            text: 'Please enter a valid email address.',
+                            icon: 'error',
+                            confirmButtonColor: '#3b82f6'
+                        });
+                        return;
+                    }
+        
+                    // Show loading state
+                    subscribeButton.disabled = true;
+                    subscribeButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        
+                    try {
+                        // You may need to adjust this URL to point to your subscription endpoint
+                        const response = await fetch("/api/subscribe/", {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/x-www-form-urlencoded",
+                                "X-CSRFToken": document.querySelector('[name=csrfmiddlewaretoken]').value
+                            },
+                            body: "email=" + encodeURIComponent(email)
+                        });
+        
+                        // Reset button state
+                        subscribeButton.disabled = false;
+                        subscribeButton.innerHTML = 'Subscribe';
+        
+                        if (response.ok) {
+                            // Show success message with SweetAlert2
+                            Swal.fire({
+                                title: 'Successfully Subscribed!',
+                                text: 'Thank you for subscribing to our newsletter.',
+                                icon: 'success',
+                                confirmButtonText: 'Great!',
+                                confirmButtonColor: '#3b82f6',
+                                timer: 5000,
+                                timerProgressBar: true
+                            });
+        
+                            // Clear the email input
+                            emailInput.value = '';
+                        } else {
+                            throw new Error('Subscription failed');
+                        }
+                    } catch (error) {
+                        // Reset button state
+                        subscribeButton.disabled = false;
+                        subscribeButton.innerHTML = 'Subscribe';
+                        
+                        // Show error message
+                        Swal.fire({
+                            title: 'Oops!',
+                            text: 'An error occurred. Please try again.',
+                            icon: 'error',
+                            confirmButtonText: 'Try Again',
+                            confirmButtonColor: '#3b82f6'
+                        });
+                    }
+                });
+            }
+        }
+    </script>
+    {% endblock %}    
+</body>
+</html>

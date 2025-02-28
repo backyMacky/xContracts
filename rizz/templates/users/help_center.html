@@ -1,0 +1,115 @@
+
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+{% block title %}Help Center{% endblock %}
+
+{% block page_content  %}
+<section class="hero-section text-center text-white py-5" style="background: linear-gradient(135deg, #4F46E5, #10B981); min-height: 400px;">
+    <div class="container">
+        <h1 class="display-4 fw-bold animate__animated animate__fadeInDown">Help Center</h1>
+        <p class="lead animate__animated animate__fadeInUp">
+            Find answers to common questions, explore our guides, and get support for using our AI-powered contract analysis platform.
+        </p>
+    </div>
+</section>
+
+<section class="container py-5">
+    <h2 class="text-center text-3xl font-bold mb-5">Frequently Asked Questions (FAQs)</h2>
+    <div class="accordion" id="faqAccordion">
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="headingOne">
+                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne">
+                    How does the AI-powered contract analysis work?
+                </button>
+            </h2>
+            <div id="collapseOne" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                <div class="accordion-body">
+                    Our AI scans, extracts key terms, and highlights risks and compliance issues in your contracts using advanced NLP algorithms.
+                </div>
+            </div>
+        </div>
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="headingTwo">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo">
+                    Is my data secure?
+                </button>
+            </h2>
+            <div id="collapseTwo" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body">
+                    Yes, we use industry-standard encryption, comply with GDPR, and do not store uploaded contracts beyond the analysis session.
+                </div>
+            </div>
+        </div>
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="headingThree">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree">
+                    Can I customize contract analysis settings?
+                </button>
+            </h2>
+            <div id="collapseThree" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body">
+                    Yes! You can configure analysis profiles to focus on specific clauses, risks, and financial terms relevant to your business.
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="bg-light py-5">
+    <div class="container">
+        <h2 class="text-center text-3xl font-bold mb-4">Getting Started</h2>
+        <p class="text-muted text-center mb-5">Follow these steps to use our platform effectively.</p>
+        <div class="row row-cols-1 row-cols-md-3 g-4">
+            <div class="col d-flex flex-column align-items-center animate__animated animate__fadeInUp">
+                <i class="bi bi-upload text-primary fs-1 mb-2"></i>
+                <h4 class="fw-bold">1. Upload Your Contract</h4>
+                <p>Drag and drop your PDF or DOCX file, or browse to select a contract for analysis.</p>
+            </div>
+            <div class="col d-flex flex-column align-items-center animate__animated animate__fadeInUp" style="animation-delay: 0.3s;">
+                <i class="bi bi-search text-success fs-1 mb-2"></i>
+                <h4 class="fw-bold">2. AI-Powered Analysis</h4>
+                <p>Our AI will scan and extract critical insights such as obligations, risks, and financial terms.</p>
+            </div>
+            <div class="col d-flex flex-column align-items-center animate__animated animate__fadeInUp" style="animation-delay: 0.6s;">
+                <i class="bi bi-file-earmark-check text-warning fs-1 mb-2"></i>
+                <h4 class="fw-bold">3. Review & Export</h4>
+                <p>Verify extracted data, make edits, and export reports in PDF, CSV, or JSON format.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container py-5">
+    <h2 class="text-center text-3xl font-bold mb-5">Support Categories</h2>
+    <div class="row row-cols-1 row-cols-md-3 g-4 text-center">
+        <div class="col animate__animated animate__fadeInUp">
+            <div class="p-4 border rounded shadow-lg">
+                <h4 class="fw-bold">Technical Support</h4>
+                <p>Issues with account access, software bugs, or system errors.</p>
+            </div>
+        </div>
+        <div class="col animate__animated animate__fadeInUp" style="animation-delay: 0.3s;">
+            <div class="p-4 border rounded shadow-lg">
+                <h4 class="fw-bold">Billing & Subscriptions</h4>
+                <p>Questions about payments, invoices, or upgrading your plan.</p>
+            </div>
+        </div>
+        <div class="col animate__animated animate__fadeInUp" style="animation-delay: 0.6s;">
+            <div class="p-4 border rounded shadow-lg">
+                <h4 class="fw-bold">General Inquiries</h4>
+                <p>Need help with navigating the platform or understanding features?</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="bg-dark text-white py-5 mb-4 text-center">
+    <div class="container">
+        <h2 class="text-3xl font-bold mb-4">Still Need Help?</h2>
+        <p class="mb-3">If you can't find an answer, feel free to contact our support team for assistance.</p>
+        <a href="{% url 'users:contact_us' %}" class="btn btn-outline-light mt-3">Contact Support</a>
+    </div>
+</section>
+
+{% endblock %}

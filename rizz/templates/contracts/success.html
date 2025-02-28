@@ -1,0 +1,71 @@
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+{% block title %}Rizz{% endblock %}
+
+{% block page_content %}
+
+<div class="container mt-5 mb-4">
+    <div class="alert alert-success text-center">
+        <h4 class="alert-heading">File Uploaded Successfully!</h4>
+        <p>Your contract document has been uploaded and is being processed.</p>
+
+        <!-- Button to proceed to extraction page -->
+        <a href="{% url 'pages:contract_extraction' contract_id=contract.id %}" 
+           class="btn btn-primary btn-lg mt-4" 
+           id="extract-btn" 
+           onclick="showProcessingAnimation(event)">
+            <i class="fas fa-magic"></i> Extract Contract Information
+        </a>
+        
+        <!-- Loading spinner, initially hidden -->
+        <div id="processing-spinner" class="mt-3" style="display: none;">
+            <div class="spinner-border text-primary" role="status">
+                <span class="sr-only">Processing...</span>
+            </div>
+            <p class="mt-2">Processing, please wait...</p>
+        </div>
+
+    </div>
+    
+    <div class="card mt-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="card-title mb-0">
+                <i class="fas fa-file-alt"></i> Uploaded Document Details
+            </h5>
+        </div>
+        <div class="card-body">
+            <ul class="list-group">
+                <li class="list-group-item"><strong>File Name:</strong> {{ contract.file_name }}</li>
+                <li class="list-group-item"><strong>File Type:</strong> {{ contract.file_type }}</li>
+                <li class="list-group-item"><strong>Uploaded By:</strong> {{ contract.user.username }}</li>
+                <li class="list-group-item"><strong>Status:</strong> {{ contract.status }}</li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="mt-4 mb-4 text-center">
+        <a href="{% url 'pages:contract_upload' %}" class="btn btn-primary">Upload Another File</a>
+    </div>
+</div>
+
+<script>
+    // Function to show the loading spinner when button is clicked
+    function showProcessingAnimation(event) {
+        // Prevent the default action (navigation) so the spinner shows first
+        event.preventDefault();
+
+        // Show the processing spinner
+        document.getElementById('processing-spinner').style.display = 'block';
+
+        // Hide the "Extract Contract Information" button
+        document.getElementById('extract-btn').style.display = 'none';
+
+        // Simulate processing delay and then navigate to the extraction page
+        setTimeout(function() {
+            window.location.href = event.target.href;  // Proceed with the navigation after processing
+        }, 2000); // Simulating a 2-second processing delay (adjust as needed)
+    }
+</script>
+
+{% endblock page_content %}

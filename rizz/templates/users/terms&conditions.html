@@ -1,0 +1,98 @@
+
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+
+{% block title %}Terms and Conditions{% endblock %}
+
+{% block page_content  %}
+<section class="hero-section text-center text-white py-5" style="background: linear-gradient(135deg, #4F46E5, #10B981); min-height: 400px;">
+    <div class="container">
+        <h1 class="display-4 fw-bold animate__animated animate__fadeInDown">Terms and Conditions</h1>
+        <p class="lead animate__animated animate__fadeInUp">
+            Please read these Terms and Conditions carefully before using our AI-powered contract analysis platform.
+        </p>
+    </div>
+</section>
+
+<section class="container py-5">
+    <h2 class="text-center text-3xl font-bold mb-5">1. Introduction</h2>
+    <p class="text-gray-700 fs-5">
+        These Terms and Conditions govern your use of our platform and services. By accessing or using our services, you agree to be bound by these terms.
+    </p>
+</section>
+
+<section class="bg-light py-5">
+    <div class="container">
+        <h2 class="text-center text-3xl font-bold mb-4">2. User Responsibilities</h2>
+        <ul class="list-group">
+            <li class="list-group-item">You agree to use the platform in compliance with all applicable laws and regulations.</li>
+            <li class="list-group-item">You shall not misuse the AI-powered contract analysis tools for unethical or illegal activities.</li>
+            <li class="list-group-item">You are responsible for maintaining the confidentiality of your account credentials.</li>
+            <li class="list-group-item">You shall not attempt to reverse engineer, replicate, or manipulate the AI models used within the platform.</li>
+        </ul>
+    </div>
+</section>
+
+<section class="container py-5">
+    <h2 class="text-center text-3xl font-bold mb-5">3. Data Privacy & Security</h2>
+    <p class="text-gray-700 fs-5">
+        We prioritize data privacy and security. Our platform employs encryption and strict compliance with GDPR and other data protection regulations.
+    </p>
+    <ul class="list-group">
+        <li class="list-group-item">We do not store or retain uploaded contract files beyond the processing session.</li>
+        <li class="list-group-item">User data is anonymized and used only for system improvement and security auditing.</li>
+        <li class="list-group-item">Users have the right to request data deletion in accordance with privacy laws.</li>
+    </ul>
+</section>
+
+<section class="bg-light py-5">
+    <div class="container">
+        <h2 class="text-center text-3xl font-bold mb-4">4. Intellectual Property Rights</h2>
+        <p class="text-gray-700 fs-5">
+            All software, algorithms, AI models, and system architectures used within the platform are proprietary and owned by the company. Users are granted a non-exclusive, non-transferable license to use the platform within the terms specified.
+        </p>
+    </div>
+</section>
+
+<section class="container py-5">
+    <h2 class="text-center text-3xl font-bold mb-5">5. Limitation of Liability</h2>
+    <p class="text-gray-700 fs-5">
+        We strive to provide accurate and reliable AI-driven contract analysis. However, we do not guarantee that the output is legally binding or error-free.
+    </p>
+    <ul class="list-group">
+        <li class="list-group-item">The platform does not replace legal professionals; users should verify results with qualified advisors.</li>
+        <li class="list-group-item">We are not responsible for any financial, legal, or business consequences arising from the use of our platform.</li>
+        <li class="list-group-item">Our liability is limited to the fees paid for the use of our service, if applicable.</li>
+    </ul>
+</section>
+
+<section class="bg-light py-5">
+    <div class="container">
+        <h2 class="text-center text-3xl font-bold mb-4">6. Service Modifications & Termination</h2>
+        <p class="text-gray-700 fs-5">
+            We reserve the right to modify, suspend, or discontinue our services at any time with or without notice.
+        </p>
+        <ul class="list-group">
+            <li class="list-group-item">We may terminate access to users who violate these terms.</li>
+            <li class="list-group-item">We reserve the right to update pricing, features, and system capabilities.</li>
+        </ul>
+    </div>
+</section>
+
+<section class="container py-5">
+    <h2 class="text-center text-3xl font-bold mb-5">7. Governing Law & Dispute Resolution</h2>
+    <p class="text-gray-700 fs-5">
+        These terms are governed by the laws of [Your Country/State]. Any disputes shall be resolved through arbitration in [Location] before resorting to litigation.
+    </p>
+</section>
+
+<section class="bg-light py-5 mb-4 text-center">
+    <div class="container">
+        <h2 class="text-3xl font-bold mb-4">8. Contact Us</h2>
+        <p class="text-gray-700 fs-5">If you have any questions about these Terms and Conditions, please contact us.</p>
+        <a href="{% url 'users:contact_us' %}" class="btn btn-primary mt-3">Contact Us</a>
+    </div>
+</section>
+
+{% endblock %}

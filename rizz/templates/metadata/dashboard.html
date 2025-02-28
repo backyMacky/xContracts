@@ -1,0 +1,210 @@
+{% extends 'layout-vertical.html' %}
+{% load static i18n %}
+
+{% block title %}Rizz - Contract Analysis Dashboard{% endblock %}
+
+{% block page_content %}
+<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/5.1.3/css/bootstrap.min.css">
+<div class="container-fluid">
+
+  <!-- Page Title -->
+  <div class="page-title mb-4">
+    <h1>Contract Analysis Dashboard</h1>
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/">Home</a></li>
+        <li class="breadcrumb-item active">Dashboard</li>
+      </ol>
+    </nav>
+  </div>
+
+  <!-- Loading Animation -->
+  <div id="loadingAnimation" class="text-center mt-4 d-none">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+    <p class="mt-2">Extracting metadata...</p>
+  </div>
+
+  <!-- Overview Section -->
+  <div class="row mb-4">
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-body">
+          <h5>Total Contracts</h5>
+          <p class="display-6">{{ total_contracts }}</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-body">
+          <h5>Pending Contracts</h5>
+          <p class="display-6">{{ pending_contracts }}</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-body">
+          <h5>Completed Contracts</h5>
+          <p class="display-6">{{ completed_contracts }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contract Upload Section -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="card-title mb-0">Upload Contract</h5>
+        </div>
+        <div class="card-body">
+          <form method="post" enctype="multipart/form-data" id="uploadForm">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label for="contractFile" class="form-label">Select a contract document for analysis</label>
+              <input type="file" class="form-control" id="contractFile" name="file" accept=".pdf" required>
+              <small class="text-muted">Supported format: PDF</small>
+            </div>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-upload me-2"></i>Process Contract
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Contracts Section -->
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="card-title mb-0">Recent Contracts</h5>
+          <div class="header-actions">
+            <button class="btn btn-sm btn-outline-primary" onclick="refreshContracts()">
+              <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>File Name</th>
+                  <th>Upload Date</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="contractsTableBody">
+                {% if contracts %}
+                  {% for contract in contracts %}
+                  <tr>
+                    <td>{{ contract.filename }}</td>
+                    <td>{{ contract.upload_date }}</td>
+                    <td>
+                      <span class="badge bg-{{ contract.status_color }}">
+                        {{ contract.status }}
+                      </span>
+                    </td>
+                    <td>
+                      <div class="btn-group">
+                        <a class="btn btn-sm btn-primary" href="{% url 'metadata:contract_results' %}?contract_id={{ contract.id }}">
+                          <i class="bi bi-eye me-1"></i>View
+                        </a>
+                        <div class="dropdown ms-1">
+                          <button class="btn btn-sm btn-danger ms-1" onclick="confirmDelete('{{ contract.id }}')">
+                            <i class="bi bi-trash me-1"></i>Delete
+                          </button>
+                          <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#" onclick="viewDetails('{{ contract.id }}')">
+                              <i class="bi bi-info-circle me-1"></i>Details
+                            </a></li>
+                            {% if contract.status == 'completed' %}
+                            <li><a class="dropdown-item" href="#" onclick="downloadResults('{{ contract.id }}')">
+                              <i class="bi bi-download me-1"></i>Download
+                            </a></li>
+                            <li><a class="dropdown-item" href="#" onclick="generateReport('{{ contract.id }}')">
+                              <i class="bi bi-file-pdf me-1"></i>Generate Report
+                            </a></li>
+                            {% endif %}
+                          </ul>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr>
+                    <td colspan="4" class="text-center">No contracts processed yet</td>
+                  </tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock page_content %}
+
+{% block extra_js %}
+<script>
+// Updated form handling with proper animations and CSRF handling
+document.addEventListener('DOMContentLoaded', function() {
+  const uploadForm = document.getElementById('uploadForm');
+  const loadingAnimation = document.getElementById('loadingAnimation');
+  const submitButton = uploadForm.querySelector('button[type="submit"]');
+  const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+  uploadForm.addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    // Show loading animation
+    loadingAnimation.classList.remove('d-none');
+    submitButton.disabled = true;
+
+    try {
+        const formData = new FormData(this);
+        const response = await fetch('', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': csrfToken
+            }
+        });
+
+        if (response.redirected) {
+            window.location.href = response.url;
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error processing document');
+    } finally {
+        loadingAnimation.classList.add('d-none');  // Hide loading animation
+        submitButton.disabled = false;
+    }
+});
+
+window.confirmDelete = async function(contractId) {
+  // Confirm delete logic
+};
+
+function refreshContracts() {
+  // Refresh contracts logic
+}
+
+// Initial refresh
+refreshContracts();
+// Auto-refresh every 30 seconds
+setInterval(refreshContracts, 30000);
+});
+</script>
+{% endblock extra_js %}

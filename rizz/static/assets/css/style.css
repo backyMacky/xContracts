@@ -1,0 +1,67 @@
+/* rizz/contracts/static/css/style.css */
+.upload-container {
+    border: 2px dashed #dee2e6;
+    border-radius: 8px;
+    background: #fff;
+    transition: all 0.3s ease;
+}
+
+.upload-container.dragover {
+    border-color: #0d6efd;
+    background: #f8f9fa;
+    transform: scale(1.02);
+}
+
+.progress {
+    height: 20px;
+    border-radius: 10px;
+    background-color: #e9ecef;
+}
+
+.progress-bar {
+    background-color: #0d6efd;
+    border-radius: 10px;
+}
+
+.preview-container {
+    background: #fff;
+    border-radius: 8px;
+}
+
+.preview-content {
+    font-family: monospace;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.file-info {
+    padding: 1rem;
+    transition: all 0.3s ease;
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.alert {
+    animation: fadeIn 0.3s ease;
+}
+
+.preview-container {
+    animation: fadeIn 0.5s ease;
+}
+
+
+.btn-group {
+    margin-right: 10px;
+}
+
+.summary-section {
+    margin-bottom: 20px;
+    border: 1px solid #e0e0e0;
+    padding: 10px;
+    border-radius: 5px;
+}

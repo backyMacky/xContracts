@@ -1,0 +1,55 @@
+{% extends 'layout-vertical.html' %}
+{% load static i18n %}
+
+{% block title %}Analytics Dashboard{% endblock %}
+
+{% block page_content %}
+<div class="container-fluid">
+    <h1>Analytics Dashboard</h1>
+
+    {% if chart_data and metric_types %}
+        {% for formatted_metric_name, data in chart_data.items %}
+            <h2>{{ formatted_metric_name|capfirst|title }}</h2>
+            {% if data %}
+                <canvas id="chart-{{ formatted_metric_name }}" width="400" height="200"></canvas>
+                <script>
+                    const ctx{{ formatted_metric_name }} = document.getElementById('chart-{{ formatted_metric_name }}').getContext('2d');
+                    new Chart(ctx{{ formatted_metric_name }}, {
+                        type: 'line',
+                        data: {
+                            labels: {{ data.labels|safe }},
+                            datasets: [{
+                                label: '{{ data.label }}',
+                                data: {{ data.data }},
+                                borderColor: 'rgb(75, 192, 192)',
+                                tension: 0.4 // For smoother lines
+                            }]
+                        },
+                        options: {
+                            scales: {
+                                x: {
+                                    type: 'time',
+                                    time: {
+                                        unit: 'minute' // Adjust as needed (e.g., 'hour', 'day')
+                                    },
+                                    displayFormats: {
+                                        minute: 'YYYY-MM-DD HH:mm' // Format for time axis
+                                    }
+                                }
+                            }
+                        }
+                    });
+                </script>
+            {% else %}
+                <p>No data available for {{ formatted_metric_name|capfirst|title }}.</p>
+            {% endif %}
+            <hr>
+        {% endfor %}
+    {% else %}
+        <p>No analytics metrics defined or no data available.</p>
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script> {# For time axis formatting #}
+{% endblock page_content %}

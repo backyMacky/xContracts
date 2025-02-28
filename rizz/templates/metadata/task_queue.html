@@ -1,0 +1,199 @@
+{% extends 'layout-vertical.html' %}
+{% load static i18n %}
+
+{% block title %}Rizz{% endblock %}
+
+{% block page_content %}
+
+<div class="container-fluid">
+    <!-- Queue Statistics -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">Pending Tasks</h6>
+                    <h3 class="mb-0 text-warning" id="pendingCount">{{ stats.pending }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">Processing</h6>
+                    <h3 class="mb-0 text-info" id="processingCount">{{ stats.processing }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">Completed Today</h6>
+                    <h3 class="mb-0 text-success" id="completedCount">{{ stats.completed }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">Failed Tasks</h6>
+                    <h3 class="mb-0 text-danger" id="failedCount">{{ stats.failed }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Tasks -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">Active Tasks</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th>Priority</th>
+                            <th>Started</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for task in active_tasks %}
+                        <tr>
+                            <td>{{ task.task_id }}</td>
+                            <td>{{ task.task_type }}</td>
+                            <td>
+                                {% if task.status == 'pending' %}
+                                    <span class="badge bg-warning">Pending</span>
+                                {% elif task.status == 'processing' %}
+                                    <span class="badge bg-info">Processing</span>
+                                {% elif task.status == 'retrying' %}
+                                    <span class="badge bg-secondary">Retrying</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ task.priority }}</td>
+                            <td>{{ task.started_at|default_if_none:"-" }}</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-danger" 
+                                        onclick="cancelTask('{{ task.id }}')"
+                                        {% if task.status == 'processing' %}disabled{% endif %}>
+                                    Cancel
+                                </button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center">No active tasks</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Failed Tasks -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="card-title mb-0">Recent Failed Tasks</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Type</th>
+                            <th>Error</th>
+                            <th>Failed At</th>
+                            <th>Retries</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for task in failed_tasks %}
+                        <tr>
+                            <td>{{ task.task_id }}</td>
+                            <td>{{ task.task_type }}</td>
+                            <td>{{ task.error_message|truncatechars:50 }}</td>
+                            <td>{{ task.completed_at }}</td>
+                            <td>{{ task.retry_count }}</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" 
+                                        onclick="retryTask('{{ task.id }}')">
+                                    Retry
+                                </button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center">No failed tasks</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock page_content %}
+
+{% block extra_js %}
+<script>
+    // Function to update queue metrics
+    function updateQueueMetrics() {
+        fetch('/metadata/queue-metrics/')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('pendingCount').textContent = data.queue_length;
+                document.getElementById('processingCount').textContent = data.processing_tasks;
+                document.getElementById('completedCount').textContent = data.completed_last_hour;
+                document.getElementById('failedCount').textContent = data.failed_last_hour;
+            });
+    }
+
+    // Function to retry a failed task
+    function retryTask(taskId) {
+        fetch(`/metadata/retry-task/${taskId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                location.reload();
+            } else {
+                alert('Failed to retry task: ' + data.message);
+            }
+        });
+    }
+
+    // Function to cancel a pending task
+    function cancelTask(taskId) {
+        if (!confirm('Are you sure you want to cancel this task?')) return;
+
+        fetch(`/metadata/cancel-task/${taskId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                location.reload();
+            } else {
+                alert('Failed to cancel task: ' + data.message);
+            }
+        });
+    }
+
+    // Update metrics every 30 seconds
+    setInterval(updateQueueMetrics, 30000);
+</script>
+{% endblock %}

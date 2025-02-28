@@ -1,0 +1,68 @@
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+{% block title %}Export Cleanup{% endblock %}
+
+{% block page_content %}
+<div class="container">
+    <h2>Export Management</h2>
+    
+    <!-- Expiring Exports -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h4>Expiring Exports</h4>
+        </div>
+        <div class="card-body">
+            {% if expiring_exports %}
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Contract</th>
+                            <th>Recipient</th>
+                            <th>Expiry Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for export in expiring_exports %}
+                            <tr>
+                                <td>{{ export.contract.title }}</td>
+                                <td>{{ export.email_recipient }}</td>
+                                <td>{{ export.expiry_date }}</td>
+                                <td>
+                                    <form method="post" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="notify">
+                                        <input type="hidden" name="export_id" value="{{ export.id }}">
+                                        <button type="submit" class="btn btn-warning btn-sm">
+                                            Send Reminder
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No exports expiring soon.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Manual Cleanup -->
+    <div class="card">
+        <div class="card-header">
+            <h4>Manual Cleanup</h4>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="cleanup">
+                <button type="submit" class="btn btn-danger">
+                    Clean Up Expired Exports
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

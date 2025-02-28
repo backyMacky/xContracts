@@ -1,0 +1,71 @@
+{% load static i18n %}
+
+<div class="topbar d-print-none">
+    <div class="container-xxl">
+        <nav class="topbar-custom d-flex justify-content-between" id="topbar-custom">
+
+            <ul class="topbar-item list-unstyled d-inline-flex align-items-center mb-0">
+                <li>
+                    <button class="nav-link mobile-menu-btn nav-icon" id="togglemenu">
+                        <i class="iconoir-menu-scale"></i>
+                    </button>
+                </li>
+                {% if request.user.is_authenticated %}
+                    <li class="mx-3 welcome-text">
+                        <h3 class="mb-0 fw-bold text-truncate">Hi, Welcome {{ request.user.name|default:request.user.email }}!</h3>
+                    </li>
+                {% endif %}
+            </ul>
+
+            <ul class="topbar-item list-unstyled d-inline-flex align-items-center mb-0">
+                <li class="hide-phone app-search">
+                    <form role="search" action="#" method="get">
+                        <input type="search" name="search" class="form-control top-search mb-0" placeholder="Search here...">
+                        <button type="button"><i class="iconoir-search"></i></button>
+                    </form>
+                </li>
+
+                <li class="dropdown">
+                    <a class="nav-link dropdown-toggle arrow-none nav-icon" data-bs-toggle="dropdown" href="#" role="button" aria-haspopup="false" aria-expanded="false">
+                        <img src="{% static 'assets/images/flags/us_flag.jpg' %}" alt="" class="thumb-sm rounded-circle">
+                    </a>
+                    <div class="dropdown-menu">
+                        <a class="dropdown-item" href="#"><img src="{% static 'assets/images/flags/us_flag.jpg' %}" alt="" height="15" class="me-2">English</a>
+                        </div>
+                </li>
+
+                <li class="topbar-item">
+                    <a class="nav-link nav-icon" href="javascript:void(0);" id="light-dark-mode">
+                        <i class="icofont-sun dark-mode"></i>
+                        <i class="icofont-moon light-mode"></i>
+                    </a>
+                </li>
+
+                <li class="dropdown topbar-item">
+                    <a class="nav-link dropdown-toggle arrow-none nav-icon" data-bs-toggle="dropdown" href="#" role="button" aria-haspopup="false" aria-expanded="false">
+                        <i class="icofont-bell-alt"></i>
+                        <span class="alert-badge"></span>
+                    </a>
+                    <div class="dropdown-menu stop dropdown-menu-end dropdown-lg py-0">
+                        <h5 class="dropdown-item-text m-0 py-3 d-flex justify-content-between align-items-center">
+                            Notifications <a href="#" class="badge text-body-tertiary badge-pill">
+                                <i class="iconoir-plus-circle fs-4"></i>
+                            </a>
+                        </h5>
+                    </div>
+                </li>
+
+                {% include 'users/profile.html' %}
+
+                {% if user.is_authenticated %}
+                <li class="topbar-item">
+                    <a class="dropdown-item" href="{% url 'users:logout' %}">
+                        <i class="las la-power-off fs-22 me-1 align-text-bottom"></i> Logout
+                    </a>
+                </li>
+                {% endif %}
+                
+            </ul>
+        </nav>
+    </div>
+</div>

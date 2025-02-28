@@ -1,0 +1,49 @@
+
+
+{% extends 'layout-vertical.html' %}
+{% load static i18n %}
+
+{% block page_content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card shadow-lg border-0 rounded-lg">
+                <div class="card-header bg-primary text-white text-center">
+                    <h3 class="mb-0">{% trans "Update Admin Profile" %}</h3>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        {% if form.instance.profile_picture %}
+                            <img src="{{ form.instance.profile_picture.url }}" alt="Profile Picture" class="rounded-circle border shadow-sm" width="120" height="120">
+                        {% else %}
+                            <img src="{% static 'images/default-avatar.png' %}" alt="Default Avatar" class="rounded-circle border shadow-sm" width="120" height="120">
+                        {% endif %}
+                    </div>
+                    
+                    <form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">{% trans "Profile Picture" %}</label>
+                            {{ form.profile_picture }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">{% trans "Bio" %}</label>
+                            {{ form.bio }}
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success btn-lg">{% trans "Update Profile" %}</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card-footer text-center">
+                    <a href="{% url 'users:admin_profile' %}" class="btn btn-outline-secondary">{% trans "Cancel" %}</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

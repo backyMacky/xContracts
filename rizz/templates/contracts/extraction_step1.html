@@ -1,0 +1,853 @@
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+{% block title %}Contract Analysis{% endblock %}
+
+{% block page_content %}
+<div class="container-fluid p-4">
+    <!-- Partner Information Card -->
+    <div class="card shadow mb-4">
+        <div class="card-header bg-gradient-primary py-3">
+            <h6 class="m-0 font-weight-bold text-center text-primary">Partner Information</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="info-item mb-3">
+                        <label class="text-dark mb-1">Company Name</label>
+                        <div class="h5 mb-0 h5 mb-0 text-info">{{ partner_info.company_name|default:"Not provided" }}</div>
+                    </div>
+                    <div class="info-item mb-3">
+                        <label class="text-dark mb-1">Phone Number</label>
+                        <div class="h5 mb-0 h5 mb-0 text-info">{{ partner_info.phone|default:"Not provided" }}</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="info-item mb-3">
+                        <label class="text-dark mb-1">Company Address</label>
+                        <div class="h5 mb-0 h5 mb-0 text-info">{{ partner_info.address|default:"Not provided" }}</div>
+                    </div>
+                    <div class="info-item mb-3">
+                        <label class="text-dark mb-1">Email</label>
+                        <div class="h5 mb-0 text-info">{{ partner_info.email|default:"Not provided" }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deliverables Table Card -->
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">Key Contract Deliverables</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Description</th>
+                            <th>Timeline</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for deliverable in deliverables %}
+                        <tr>
+                            <td>{{ deliverable.title }}</td>
+                            <td>{{ deliverable.description }}</td>
+                            <td>{{ deliverable.timeline|default:"Not specified" }}</td>
+                            <td>
+                                <span class="badge {% if deliverable.status == 'completed' %}bg-success{% elif deliverable.status == 'in_progress' %}bg-warning{% else %}bg-secondary{% endif %}">
+                                    {{ deliverable.status|title }}
+                                </span>
+                            </td>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+      <!-- Clauses Section -->
+    <div class="row">
+        <!-- Standard Clauses -->
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Standard Clauses</h5>
+                </div>
+                <div class="card-body">
+                    {% if standard_clauses %}
+                        {% for clause in standard_clauses %}
+                        <div class="mb-4 pb-3 border-bottom">
+                            <!-- Clause Header -->
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="text-primary mb-0">{{ clause.title }}</h6>
+                                <span class="badge bg-light text-dark">Standard</span>
+                            </div>
+                        
+                            <!-- Clause Content -->
+                            {% if clause.content %}
+                            <div class="mb-3">
+                                <p class="mb-2">{{ clause.content }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% empty %}
+                        <p class="text-muted text-center mb-0">No standard clauses found.</p>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center mb-0">No standard clauses found.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Advanced Clauses -->
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Advanced Clauses</h5>
+                </div>
+                <div class="card-body">
+                    {% if advanced_clauses %}
+                        {% for clause in advanced_clauses %}
+                        <div class="mb-4 pb-3 border-bottom">
+                            <!-- Clause Header -->
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="text-warning mb-0">{{ clause.title }}</h6>
+                                <span class="badge bg-light text-dark">Advanced</span>
+                            </div>
+
+                            <!-- Clause Content -->
+                            {% if clause.content %}
+                            <div class="mb-3">
+                                <p class="mb-2">{{ clause.content }}</p>
+                            </div>
+                            {% endif %}
+
+                            <!-- Minimum Commitment -->
+                            {% if clause.minimum_commitment %}
+                            <div class="mb-2">
+                                <div class="alert alert-warning py-2">
+                                    <small>
+                                        <strong>Minimum Commitment:</strong> {{ clause.minimum_commitment }}
+                                    </small>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            <!-- Volume Discounts -->
+                            {% if clause.volume_discounts %}
+                            <div class="mb-2">
+                                <div class="alert alert-info py-2">
+                                    <small>
+                                        <strong>Volume Discounts:</strong> {{ clause.volume_discounts }}
+                                    </small>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            <!-- Governing Law -->
+                            {% if clause.governing_law %}
+                            <div class="mb-2">
+                                <div class="alert alert-secondary py-2">
+                                    <small>
+                                        <strong>Governing Law:</strong> {{ clause.governing_law }}
+                                    </small>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center mb-0">No advanced clauses found.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Context/Conversation Section -->
+<div class="card shadow-lg mb-4">
+    <div class="card-header bg-primary bg-gradient d-flex justify-content-between align-items-center py-3">
+        <h6 class="m-0 font-weight-bold text-white">
+            <i class="fas fa-comments me-2"></i>Context & Conversation
+        </h6>
+        <button class="btn btn-sm btn-light" data-bs-toggle="collapse" data-bs-target="#chatCollapse">
+            <i class="fas fa-chevron-down"></i>
+        </button>
+    </div>
+    <div id="chatCollapse" class="collapse show">
+        <div class="card-body p-0">
+            <!-- Chat Messages Area -->
+            <div class="chat-container bg-light p-3" style="height: 300px; overflow-y: auto;">
+                <div id="chat-messages" class="d-flex flex-column gap-3">
+                    <!-- Welcome Message -->
+                    <div class="d-flex">
+                        <div class="rounded-3 p-3 bg-white shadow-sm" style="max-width: 80%;">
+                            <div class="text-primary fw-bold mb-1">AI Assistant</div>
+                            <div>Hello! I can help you understand this contract better. What would you like to know?</div>
+                            <small class="text-muted d-block mt-1">Just now</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Chat Input -->
+            <div class="p-3 border-top">
+                <form id="context-form" class="mb-0">
+                    {% csrf_token %}
+                    <div class="input-group">
+                        <input type="text" id="user-message" class="form-control border-primary" 
+                               placeholder="Ask about the contract..." required>
+                        <button class="btn btn-primary px-4" type="submit">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Rethink Section -->
+<div class="card shadow-lg mb-4">
+    <div class="card-header bg-warning bg-gradient d-flex justify-content-between align-items-center py-3">
+        <h6 class="m-0 font-weight-bold text-dark">
+            <i class="fas fa-lightbulb me-2"></i>Rethink Analysis
+        </h6>
+        <button class="btn btn-sm btn-light" data-bs-toggle="collapse" data-bs-target="#rethinkCollapse">
+            <i class="fas fa-chevron-down"></i>
+        </button>
+    </div>
+    <div id="rethinkCollapse" class="collapse show">
+        <div class="card-body">
+            <div id="rethink-content" class="mb-3">
+                <div class="alert alert-light border text-center mb-0">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Click rethink to get an alternative analysis of the contract
+                </div>
+            </div>
+            
+            <!-- Rethink Button -->
+            <div class="text-center">
+                <button id="rethink-btn" class="btn btn-warning">
+                    <i class="fas fa-sync-alt me-2"></i>
+                    <span class="button-text">Rethink Analysis</span>
+                    <div class="spinner-border spinner-border-sm ms-2 d-none" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- History Pills (if any) -->
+            <div id="rethink-history" class="mt-3 d-none">
+                <div class="d-flex gap-2 overflow-auto pb-2">
+                    <!-- History pills will be added here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+    <!-- Navigation Buttons -->
+    <div class="d-flex justify-content-between mt-4">
+        <a href="#" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Previous
+        </a>
+        <a href="{% url 'pages:contract_extraction' contract.id %}?step=2" 
+           class="btn btn-primary next-btn">
+            Next <i class="fas fa-arrow-right ms-2"></i>
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // First ensure CONTRACT_ID is available
+    const CONTRACT_ID = {{ CONTRACT_ID }};
+    
+    // Initialize all functionality when document loads
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize main components
+        initializeChat();
+        initializeRethink();
+        initializeNavigation();
+        
+        // Add enhanced styling
+        addStylesToDocument();
+    });
+    
+    // Apply enhanced styling to the Context and Rethink sections
+    function addStylesToDocument() {
+        const styleElement = document.createElement('style');
+        styleElement.textContent = `
+            /* Chat section styling */
+            .chat-container {
+                background: linear-gradient(to right, #f8f9fa, #f1f3f5);
+                border-radius: 10px;
+                box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+                transition: all 0.3s ease;
+            }
+    
+            .message-animation {
+                transition: all 0.5s ease;
+            }
+    
+            /* Typing indicator styling */
+            .typing-indicator {
+                display: inline-flex;
+                align-items: center;
+            }
+    
+            .typing-indicator span {
+                height: 6px;
+                width: 6px;
+                background: #0d6efd;
+                border-radius: 50%;
+                display: inline-block;
+                margin-right: 3px;
+                animation: pulse 1.5s infinite ease-in-out;
+            }
+    
+            .typing-indicator span:nth-child(2) {
+                animation-delay: 0.2s;
+            }
+    
+            .typing-indicator span:nth-child(3) {
+                animation-delay: 0.4s;
+            }
+    
+            @keyframes pulse {
+                0%, 60%, 100% {
+                    transform: scale(1);
+                    opacity: 0.4;
+                }
+                30% {
+                    transform: scale(1.5);
+                    opacity: 1;
+                }
+            }
+    
+            /* Rethink section styling */
+            .rethink-content {
+                transition: all 0.5s ease;
+            }
+    
+            .rethink-analysis {
+                border-radius: 8px;
+                overflow: hidden;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+                margin: 1rem 0;
+            }
+    
+            .rethink-analysis .alert-warning {
+                background: linear-gradient(135deg, #fd7e14, #ffc107);
+                color: #212529;
+                border: none;
+            }
+    
+            .rethink-analysis .alert-info {
+                background: linear-gradient(135deg, #0d6efd, #17a2b8);
+                color: white;
+                border: none;
+            }
+    
+            .rethink-analysis .analysis-content {
+                padding: 1.5rem;
+                background: white;
+                font-size: 1rem;
+                line-height: 1.6;
+            }
+    
+            .rethink-analysis .analysis-content p {
+                margin-bottom: 1rem;
+            }
+    
+            .rethink-analysis .analysis-content ul {
+                padding-left: 1.5rem;
+            }
+    
+            .rethink-analysis .analysis-content li {
+                margin-bottom: 0.5rem;
+            }
+    
+            .rethink-button {
+                position: relative;
+                overflow: hidden;
+                transition: all 0.3s ease;
+            }
+    
+            .rethink-button:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            }
+    
+            .rethink-button.loading::after {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: -100%;
+                width: 100%;
+                height: 100%;
+                background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+                animation: loading-shine 1.5s infinite;
+            }
+    
+            @keyframes loading-shine {
+                100% {
+                    left: 100%;
+                }
+            }
+        `;
+        document.head.appendChild(styleElement);
+    
+        
+        // Apply classes to chat elements
+        const chatContainer = document.querySelector('.chat-container');
+        if (chatContainer) {
+            chatContainer.classList.add('enhanced-chat');
+            
+            // Apply to existing messages
+            const messages = document.querySelectorAll('#chat-messages .rounded-3');
+            messages.forEach((bubble, index) => {
+                bubble.classList.add('chat-message-bubble');
+                if (bubble.classList.contains('bg-primary')) {
+                    bubble.classList.add('user-bubble');
+                } else {
+                    bubble.classList.add('assistant-bubble');
+                }
+            });
+        }
+        
+        // Apply to chat input container
+        const inputContainer = document.querySelector('.border-top');
+        if (inputContainer) {
+            inputContainer.classList.add('chat-input-container');
+            
+            // Style the send button
+            const sendButton = inputContainer.querySelector('.btn-primary');
+            if (sendButton) {
+                sendButton.classList.add('chat-send-button');
+            }
+        }
+        
+        // Apply to rethink section
+        const rethinkCard = document.querySelector('#rethinkCollapse').closest('.card');
+        if (rethinkCard) {
+            rethinkCard.classList.add('rethink-section');
+            
+            // Style rethink content
+            const rethinkContent = document.getElementById('rethink-content');
+            if (rethinkContent) {
+                rethinkContent.classList.add('rethink-content');
+            }
+            
+            // Style rethink button
+            const rethinkButton = document.getElementById('rethink-btn');
+            if (rethinkButton) {
+                rethinkButton.classList.add('rethink-button');
+            }
+            
+            // Style history pills
+            const historyPills = document.querySelectorAll('#rethink-history .btn');
+            historyPills.forEach(pill => {
+                pill.classList.add('history-pill');
+            });
+        }
+    }
+    
+    // Enhanced Chat functionality
+    function initializeChat() {
+        const contextForm = document.getElementById('context-form');
+        const chatMessages = document.getElementById('chat-messages');
+    
+        if (contextForm) {
+            contextForm.addEventListener('submit', handleChatSubmit);
+            loadChatHistory();
+        }
+    }
+    
+    async function handleChatSubmit(e) {
+        e.preventDefault();
+        const messageInput = document.getElementById('user-message');
+        const message = messageInput.value.trim();
+        
+        if (!message) return;
+    
+        // Add user message with animation
+        addMessageToChat('user', message);
+        messageInput.value = '';
+        messageInput.disabled = true;
+        
+        // Add sending indicator
+        const sendButton = this.querySelector('button[type="submit"]');
+        const originalButtonHTML = sendButton.innerHTML;
+        sendButton.disabled = true;
+        sendButton.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+    
+        try {
+            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/context/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: new URLSearchParams({
+                    message: message
+                })
+            });
+    
+            const data = await response.json();
+            if (data.status === 'success') {
+                // Add a small delay to make it feel more natural
+                setTimeout(() => {
+                    addMessageToChat('assistant', data.response);
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }, 500);
+            } else {
+                throw new Error(data.message || 'Failed to get response');
+            }
+        } catch (error) {
+            addErrorMessage(error.message);
+        } finally {
+            messageInput.disabled = false;
+            messageInput.focus();
+            sendButton.disabled = false;
+            sendButton.innerHTML = originalButtonHTML;
+        }
+    }
+
+    function addMessageToChat(role, content) {
+        const chatMessages = document.getElementById('chat-messages');
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `d-flex ${role === 'user' ? 'justify-content-end' : ''} message-animation`;
+        messageDiv.style.opacity = '0';
+        messageDiv.style.transform = 'translateY(20px)';
+        
+        const bubble = document.createElement('div');
+        bubble.className = `rounded-3 p-3 shadow-sm ${role === 'user' ? 'bg-primary text-white' : 'bg-white'}`;
+        bubble.style.maxWidth = '80%';
+        bubble.style.transition = 'all 0.3s ease';
+        
+        if (role === 'assistant') {
+            const name = document.createElement('div');
+            name.className = 'text-primary fw-bold mb-1';
+            name.textContent = 'AI Assistant';
+            bubble.appendChild(name);
+        }
+        
+        // Add typing effect for assistant responses
+        const text = document.createElement('div');
+        if (role === 'assistant') {
+            // Add a typing indicator first
+            text.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+            
+            // Then replace with actual text character by character
+            let index = 0;
+            const typingEffect = setInterval(() => {
+                if (index < content.length) {
+                    // Remove typing indicator if it exists
+                    if (text.querySelector('.typing-indicator')) {
+                        text.innerHTML = '';
+                    }
+                    text.textContent += content[index];
+                    index++;
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                } else {
+                    clearInterval(typingEffect);
+                }
+            }, 20);
+        } else {
+            text.textContent = content;
+        }
+        bubble.appendChild(text);
+        
+        const time = document.createElement('small');
+        time.className = `${role === 'user' ? 'text-white-50' : 'text-muted'} d-block mt-1`;
+        time.textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        bubble.appendChild(time);
+        
+        messageDiv.appendChild(bubble);
+        chatMessages.appendChild(messageDiv);
+        
+        // Animate appearance
+        setTimeout(() => {
+            messageDiv.style.opacity = '1';
+            messageDiv.style.transform = 'translateY(0)';
+        }, 10);
+        
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    // Enhanced Rethink functionality
+    function initializeRethink() {
+        const rethinkBtn = document.getElementById('rethink-btn');
+        if (rethinkBtn) {
+            rethinkBtn.addEventListener('click', handleRethinkClick);
+        }
+    }
+    
+    async function handleRethinkClick() {
+        const button = this;
+        const buttonText = button.querySelector('.button-text');
+        const spinner = button.querySelector('.spinner-border');
+        const originalText = buttonText.textContent;
+        
+        // Prevent multiple clicks
+        if (button.disabled) return;
+        
+        // Show loading state
+        button.disabled = true;
+        button.classList.add('rethink-button', 'loading');
+        buttonText.textContent = 'Rethinking...';
+        if (spinner) spinner.classList.remove('d-none');
+        
+        const content = document.getElementById('rethink-content');
+        
+        try {
+            // Apply fade out effect
+            content.style.opacity = '0.5';
+            content.style.transform = 'scale(0.98)';
+            
+            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/rethink/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                }
+            });
+    
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                // Completely fade out before replacing content
+                content.style.opacity = '0';
+                content.style.transform = 'scale(0.95)';
+                
+                // Replace content after fade out
+                setTimeout(() => {
+                    content.innerHTML = data.analysis;
+                    
+                    // Add custom styling to rethink analysis
+                    const analysisElements = content.querySelectorAll('.rethink-analysis');
+                    analysisElements.forEach(element => {
+                        // Apply enhanced styles to each part
+                        const alertWarnings = element.querySelectorAll('.alert-warning');
+                        alertWarnings.forEach(alert => {
+                            alert.style.borderRadius = '8px 8px 0 0';
+                        });
+                        
+                        const alertInfos = element.querySelectorAll('.alert-info');
+                        alertInfos.forEach(alert => {
+                            alert.style.borderRadius = '0 0 8px 8px';
+                        });
+                        
+                        const analysisContent = element.querySelector('.analysis-content');
+                        if (analysisContent) {
+                            analysisContent.style.transition = 'all 0.3s ease';
+                        }
+                    });
+                    
+                    // Fade in the new content
+                    setTimeout(() => {
+                        content.style.opacity = '1';
+                        content.style.transform = 'scale(1)';
+                        
+                        // Update history
+                        addToRethinkHistory();
+                    }, 50);
+                }, 300);
+            } else {
+                throw new Error(data.message || 'Failed to rethink analysis');
+            }
+        } catch (error) {
+            showNotification(error.message, 'error');
+            content.style.opacity = '1';
+            content.style.transform = 'scale(1)';
+        } finally {
+            // Reset button state
+            setTimeout(() => {
+                button.disabled = false;
+                button.classList.remove('loading');
+                buttonText.textContent = originalText;
+                if (spinner) spinner.classList.add('d-none');
+            }, 500);
+        }
+    }
+    
+    function addToRethinkHistory() {
+        const rethinkHistory = document.getElementById('rethink-history');
+        if (rethinkHistory) {
+            rethinkHistory.classList.remove('d-none');
+            const container = rethinkHistory.querySelector('.d-flex');
+            const version = container.children.length + 1;
+            
+            const pill = document.createElement('button');
+            pill.className = 'btn btn-sm btn-outline-warning history-pill';
+            pill.textContent = `Version ${version}`;
+            pill.style.transform = 'scale(0)';
+            container.appendChild(pill);
+            
+            // Animate pill appearance
+            setTimeout(() => {
+                pill.style.transition = 'transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+                pill.style.transform = 'scale(1)';
+            }, 50);
+            
+            // Add click event to show that version
+            pill.addEventListener('click', function() {
+                // This would need backend support to retrieve previous versions
+                // For now, just show a notification
+                showNotification('Previous version support coming soon!', 'info');
+            });
+        }
+    }
+    
+    // Notification system
+    function showNotification(message, type = 'success') {
+        // Create notification container if it doesn't exist
+        let container = document.getElementById('notification-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'notification-container';
+            container.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                z-index: 1050;
+                max-width: 300px;
+            `;
+            document.body.appendChild(container);
+        }
+    
+        // Create notification toast
+        const toast = document.createElement('div');
+        toast.className = `alert alert-${type} alert-dismissible fade shadow-lg`;
+        toast.style.cssText = `
+            margin-bottom: 10px;
+            transform: translateX(100%);
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            border-radius: 8px;
+        `;
+    
+        // Add content
+        toast.innerHTML = `
+            <div class="d-flex align-items-center">
+                <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} me-2"></i>
+                <div>${message}</div>
+                <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        `;
+    
+        // Add to container
+        container.appendChild(toast);
+    
+        // Trigger animation after a small delay
+        setTimeout(() => {
+            toast.classList.add('show');
+            toast.style.transform = 'translateX(0)';
+            toast.style.opacity = '1';
+        }, 10);
+    
+        // Auto-dismiss after delay
+        setTimeout(() => {
+            toast.style.transform = 'translateX(100%)';
+            toast.style.opacity = '0';
+            
+            // Remove from DOM after animation completes
+            setTimeout(() => toast.remove(), 500);
+        }, 5000);
+    
+        // Handle close button
+        toast.querySelector('.btn-close').addEventListener('click', () => {
+            toast.style.transform = 'translateX(100%)';
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 500);
+        });
+    }
+    
+    // Other utility functions (keep these intact)
+    function showError(message) {
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'alert alert-danger alert-dismissible fade show mt-3';
+        errorDiv.innerHTML = `
+            <strong>Error:</strong> ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.querySelector('.container-fluid').insertAdjacentElement('afterbegin', errorDiv);
+    }
+    
+    function addErrorMessage(message) {
+        const chatMessages = document.getElementById('chat-messages');
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'alert alert-danger mb-0 mt-2';
+        errorDiv.textContent = `Error: ${message}`;
+        chatMessages.appendChild(errorDiv);
+    }
+    
+    async function loadChatHistory() {
+        try {
+            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/context/`);
+            const data = await response.json();
+            
+            if (data.status === 'success' && data.history) {
+                data.history.forEach(message => addMessageToChat(message.role, message.content));
+            }
+        } catch (error) {
+            console.error('Failed to load chat history:', error);
+        }
+    }
+    
+    // Keep navigation functionality intact
+    function initializeNavigation() {
+        const nextBtn = document.querySelector(".btn-primary.next-btn");
+        if (nextBtn) {
+            nextBtn.addEventListener("mouseenter", () => {
+                nextBtn.style.transform = "scale(1.1)";
+                nextBtn.style.transition = "transform 0.2s ease-in-out";
+            });
+    
+            nextBtn.addEventListener("mouseleave", () => {
+                nextBtn.style.transform = "scale(1)";
+            });
+    
+            nextBtn.addEventListener("click", handleNextClick);
+        }
+    }
+    
+    function handleNextClick(event) {
+        event.preventDefault();
+        const button = this;
+        const buttonContent = button.innerHTML;
+    
+        // Show loading state
+        button.disabled = true;
+        button.classList.add('position-relative');
+        button.style.width = `${button.offsetWidth}px`; // Prevent button width from changing
+        button.innerHTML = `
+            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+            Loading...
+        `;
+        
+        // Add transition effect
+        button.style.backgroundColor = '#0056b3';
+        button.style.transition = 'all 0.3s ease';
+    
+        // Redirect after animation
+        setTimeout(() => {
+            window.location.href = button.getAttribute("href");
+        }, 1000);
+    }
+    
+    </script>
+    
+{% endblock %}

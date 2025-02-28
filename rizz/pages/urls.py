@@ -1,0 +1,80 @@
+from django.urls import path
+from rizz.pages.views import (
+    CategoryRedoView,
+    ContractAnalyticsView,
+    ContractContextView,
+    ContractRatingView,
+    ContractRethinkView,
+    ContractStatisticsView,
+    DownloadExportView,
+    ExportCleanupView,
+    SectionEditView,
+    SectionRedoView,
+    ShareExportView,
+    TermEditView,
+    root_page_view, 
+    dynamic_pages_view, 
+    ContractUploadView,
+    SuccessView, 
+    ContractExtractionView,
+    ExportDataView  # Add this import
+)
+
+app_name = 'pages'
+
+urlpatterns = [
+    # Core Routes
+    path('dashboard/', root_page_view, name="dashboard"),
+    
+    # Contract Processing Routes
+    path('contracts/upload/', ContractUploadView.as_view(), name='contract_upload'),
+    path('contracts/success/<int:pk>/', SuccessView.as_view(), name='contract_success'),
+    path('contracts/<int:contract_id>/extraction/', ContractExtractionView.as_view(), name='contract_extraction'),
+    
+    # Export Routes
+    path('contracts/<int:contract_id>/export/<str:export_format>/', ExportDataView.as_view(), name='export_data'),
+    # JSON export
+    path('contracts/<int:contract_id>/export/json/', ExportDataView.as_view(), name='export_json'),
+    path('contracts/<int:contract_id>/share/', ShareExportView.as_view(), name='share_export'),
+    path('exports/<uuid:token>/<int:pk>/download/', DownloadExportView.as_view(), name='download_export'),
+    path('exports/cleanup/', ExportCleanupView.as_view(), name='export_cleanup'),
+    
+    # Section and Term Edit/Redo Routes
+    path('contracts/<int:contract_id>/sections/<str:section_key>/edit/', SectionEditView.as_view(), name='edit_section'),
+    path('contracts/<int:contract_id>/sections/<str:section_key>/redo/', SectionRedoView.as_view(), name='redo_section'),
+    path('contracts/<int:contract_id>/terms/<int:term_id>/edit/', TermEditView.as_view(), name='edit_term'),
+    path('contracts/<int:contract_id>/terms/<int:term_id>/redo/', TermEditView.as_view(), name='redo_term'),
+
+    path('contracts/<int:contract_id>/terms/<int:term_id>/', TermEditView.as_view(), name='edit_term'),
+    path('contracts/<int:contract_id>/terms/redo-all/', ContractExtractionView.as_view(), name='redo_all_terms'),
+
+    # Latest  redo url
+    path('contracts/<int:contract_id>/terms/<int:term_id>/redo/', ContractExtractionView.as_view(), {'action': 'redo_term'}, name='redo_term'),
+    path('contracts/<int:contract_id>/terms/redo-all/', ContractExtractionView.as_view(), {'action': 'redo_all_terms'}, name='redo_all_terms'),
+
+     # Add regenerate route
+    path('contracts/<int:contract_id>/regenerate/', ContractExtractionView.as_view(), name='regenerate'),
+  
+    
+    # Category and Analysis Routes
+    path('contracts/<int:contract_id>/categories/<str:category>/redo/', CategoryRedoView.as_view(), name='redo_category'),
+    path('contracts/<int:contract_id>/regenerate/', ContractExtractionView.as_view(), name='regenerate_analysis'),
+    
+    # Context and Rethink Routes
+    path('contracts/<int:contract_id>/context/', ContractContextView.as_view(), name='contract_context'),
+    path('contracts/<int:contract_id>/rethink/', ContractRethinkView.as_view(), name='contract_rethink'),
+
+    # Rating Route
+    path('contracts/<int:contract_id>/rate/', ContractRatingView.as_view(), name='contract_rating'),
+    
+    # Analytics Routes
+    path('analytics/', ContractAnalyticsView.as_view(), name='contract_analytics'),
+    path('analytics/<int:pk>/', ContractAnalyticsView.as_view(), name='contract_analytics_detail'),
+    path('analytics/export/<str:format>/', ContractAnalyticsView.as_view(), name='analytics_export'),
+    
+    # Statistics Route
+    path('contracts/<int:contract_id>/statistics/', ContractStatisticsView.as_view(), name='contract_statistics'),
+    
+    # Dynamic Pages Route
+    path('<str:template_name>/', dynamic_pages_view, name='dynamic_pages'),
+]

@@ -1,0 +1,806 @@
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+{% block title %}Contract Analytics Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Custom Statistics Cards */
+    .stat-card {
+        border-radius: 1rem;
+        transition: transform 0.2s;
+        overflow: hidden;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    /* Risk Level Indicators */
+    .risk-indicator {
+        padding: 0.5rem 1rem;
+        border-radius: 0.5rem;
+        font-weight: 500;
+        text-align: center;
+    }
+    
+    .risk-high {
+        background-color: rgba(220, 53, 69, 0.1);
+        color: #dc3545;
+    }
+    
+    .risk-medium {
+        background-color: rgba(255, 193, 7, 0.1);
+        color: #ffc107;
+    }
+    
+    .risk-low {
+        background-color: rgba(25, 135, 84, 0.1);
+        color: #198754;
+    }
+    
+    /* Chart Containers */
+    .chart-container {
+        min-height: 300px;
+        position: relative;
+    }
+    
+    /* Custom Table Styles */
+    .analytics-table th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+    }
+    
+    .analytics-table td {
+        vertical-align: middle;
+    }
+    
+    /* Progress Bars */
+    .custom-progress {
+        height: 8px;
+        border-radius: 4px;
+    }
+    
+    /* Trend Indicators */
+    .trend-indicator {
+        font-size: 0.875rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.25rem;
+    }
+    
+    .trend-up {
+        background-color: rgba(25, 135, 84, 0.1);
+        color: #198754;
+    }
+    
+    .trend-down {
+        background-color: rgba(220, 53, 69, 0.1);
+        color: #dc3545;
+    }
+</style>
+{% endblock %}
+
+{% block page_content %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+ 
+<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+
+<div class="container-fluid py-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">Contract Analytics Dashboard</h4>
+                    <div class="d-flex gap-2">
+                        <select class="form-select" id="timeRange" onchange="updateTimeRange()">
+                            <option value="7" {% if time_range == '7' %}selected{% endif %}>Last 7 Days</option>
+                            <option value="30" {% if time_range == '30' %}selected{% endif %}>Last 30 Days</option>
+                            <option value="90" {% if time_range == '90' %}selected{% endif %}>Last 90 Days</option>
+                        </select>
+                        <div class="dropdown">
+                            <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-download me-2"></i>Export
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="{% url 'pages:analytics_export' 'excel' %}">
+                                    <i class="fas fa-file-excel me-2"></i>Excel
+                                </a></li>
+                                <li><a class="dropdown-item" href="{% url 'pages:analytics_export' 'csv' %}">
+                                    <i class="fas fa-file-csv me-2"></i>CSV
+                                </a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Extracted Analytics Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0">Recent Extracted Analytics</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table analytics-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Date Extracted</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody> 
+                                {% for analytic in recent_analytics %}
+                                <tr>
+                                    <td>{{ analytic.id }}</td>
+                                    <td>{{ analytic.name }}</td>
+                                    <td>{{ analytic.date_extracted }}</td>
+                                    <td>
+                                        <button class="btn btn-danger btn-sm" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#deleteModal" 
+                                                onclick="setDeleteId({{ analytic.id }})">
+                                            Delete
+                                        </button>
+                                        <button class="btn btn-success btn-sm">
+                                                 
+                                            View
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="card stat-card shadow-sm bg-primary bg-gradient text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Total Contracts</h6>
+                            <h2 class="mb-0 mt-2">{{ total_contracts }}</h2>
+                        </div>
+                        <div class="stat-icon bg-white bg-opacity-25">
+                            <i class="fas fa-file-contract text-white fa-lg"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card stat-card shadow-sm bg-success bg-gradient text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Completed</h6>
+                            <h2 class="mb-0 mt-2">{{ completed_contracts }}</h2>
+                        </div>
+                        <div class="stat-icon bg-white bg-opacity-25">
+                            <i class="fas fa-check-circle text-white fa-lg"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card stat-card shadow-sm bg-warning bg-gradient text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Pending</h6>
+                            <h2 class="mb-0 mt-2">{{ pending_contracts }}</h2>
+                        </div>
+                        <div class="stat-icon bg-white bg-opacity-25">
+                            <i class="fas fa-clock text-white fa-lg"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card stat-card shadow-sm bg-info bg-gradient text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Compliance Rate</h6>
+                            <h2 class="mb-0 mt-2">{{ compliance_rate|floatformat:1 }}%</h2>
+                        </div>
+                        <div class="stat-icon bg-white bg-opacity-25">
+                            <i class="fas fa-shield-alt text-white fa-lg"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+   <!-- Charts Row -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0">Risk Distribution</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="riskChart" 
+        data-chart-data='{{ chart_data.risk_distribution|safe }}'></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0">Compliance Trend</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="complianceChart" 
+        data-chart-data='{{ chart_data.compliance_trend|safe }}'></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+    <!-- Category Analysis Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0">Category Analysis</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table analytics-table">
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Total Terms</th>
+                                    <th>High Risk</th>
+                                    <th>Non-Compliant</th>
+                                    <th>Distribution</th>
+                                     
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for category in category_data %}
+                                <tr>
+                                    <td>{{ category.category|title }}</td>
+                                    <td>{{ category.count }}</td>
+                                    <td>
+                                        <span class="badge bg-danger">{{ category.high_risk }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-warning">{{ category.non_compliant }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="flex-grow-1 me-2">
+                                                <div class="progress custom-progress">
+                                                    <div class="progress-bar" role="progressbar" 
+                                                         style="width: {{ category.percentage|floatformat:1 }}%"></div>
+                                                </div>
+                                            </div>
+                                            <span class="text-muted small">{{ category.percentage|floatformat:1 }}%</span>
+                                        </div>
+                                    </td>
+                                   
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Risk Analysis Cards -->
+    <div class="row g-3 mt-4">
+        <div class="col-xl-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="stat-icon bg-danger bg-opacity-10 me-3">
+                            <i class="fas fa-exclamation-triangle text-danger"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-0">High Risk Terms</h6>
+                            <h3 class="mb-0">{{ metrics.high_risk_terms }}</h3>
+                        </div>
+                    </div>
+                    <div class="progress custom-progress">
+                        <div class="progress-bar bg-danger" role="progressbar" 
+                             style="width: {{ metrics.high_risk_percentage|default:0|floatformat:1 }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="stat-icon bg-warning bg-opacity-10 me-3">
+                            <i class="fas fa-exclamation text-warning"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-0">Medium Risk Terms</h6>
+                            <h3 class="mb-0">{{ metrics.medium_risk_terms }}</h3>
+                        </div>
+                    </div>
+                    <div class="progress custom-progress">
+                        <div class="progress-bar bg-warning" role="progressbar" 
+                             style="width: {{ metrics.medium_risk_percentage|default:0|floatformat:1 }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="stat-icon bg-success bg-opacity-10 me-3">
+                            <i class="fas fa-check text-success"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-0">Low Risk Terms</h6>
+                            <h3 class="mb-0">{{ metrics.low_risk_terms }}</h3>
+                        </div>
+                    </div>
+                    <div class="progress custom-progress">
+                        <div class="progress-bar bg-success" role="progressbar" 
+                             style="width: {{ metrics.low_risk_percentage|default:0|floatformat:1 }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Term Analysis Cards -->
+    <div class="row g-3 mt-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0">Common Terms Analysis</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        {% for term in term_data %}
+                        <div class="col-xl-4 col-md-6">
+                            <div class="p-3 border rounded">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="mb-0">{{ term.term|title }}</h6>
+                                    <span class="badge {% if term.risk == 'HIGH' %}bg-danger{% elif term.risk == 'MEDIUM' %}bg-warning{% else %}bg-success{% endif %}">
+                                        {{ term.risk }}
+                                    </span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="text-muted">Occurrences</span>
+                                    <span class="fw-bold">{{ term.count }}</span>
+                                </div>
+                                <div class="progress custom-progress mt-2">
+                                    <div class="progress-bar" role="progressbar" 
+                                         style="width: {{ term.percentage|floatformat:1 }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteModalLabel">Delete Analytics Entry</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete this analytics entry?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <form method="post" action="{% url 'pages:contract_analytics' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="id" id="deleteAnalyticsId">
+                        <button type="submit" class="btn btn-danger">Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+{% endblock %}
+
+{% block extra_js %}
+ 
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Global variables
+let riskChart = null;
+let complianceChart = null;
+let deleteAnalyticsId = null;
+
+// Initialize everything when DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+    initializeCharts();
+    initializeEventHandlers();
+    initializeTooltips();
+    initializePopovers();
+});
+
+// Initialize all charts
+function initializeCharts() {
+    initializeRiskChart();
+    initializeComplianceChart();
+}
+
+// Initialize Risk Distribution Chart
+function initializeRiskChart() {
+    const riskCtx = document.getElementById('riskChart');
+    if (!riskCtx) return;
+
+    if (riskChart) {
+        riskChart.destroy();
+    }
+
+    const riskData = JSON.parse(riskCtx.dataset.chartData || '{}');
+    riskChart = new Chart(riskCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['High Risk', 'Medium Risk', 'Low Risk'],
+            datasets: [{
+                data: [
+                    riskData.high || 0,
+                    riskData.medium || 0,
+                    riskData.low || 0
+                ],
+                backgroundColor: [
+                    'rgba(220, 53, 69, 0.8)',  // Red for High Risk
+                    'rgba(255, 193, 7, 0.8)',  // Yellow for Medium Risk
+                    'rgba(25, 135, 84, 0.8)'   // Green for Low Risk
+                ],
+                borderWidth: 1,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const label = context.label || '';
+                            const value = context.formattedValue;
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = ((context.raw / total) * 100).toFixed(1);
+                            return `${label}: ${value} (${percentage}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Initialize Compliance Trend Chart
+function initializeComplianceChart() {
+    const complianceCtx = document.getElementById('complianceChart');
+    if (!complianceCtx) return;
+
+    if (complianceChart) {
+        complianceChart.destroy();
+    }
+
+    const complianceData = JSON.parse(complianceCtx.dataset.chartData || '{}');
+    complianceChart = new Chart(complianceCtx, {
+        type: 'line',
+        data: {
+            labels: complianceData.labels || [],
+            datasets: [{
+                label: 'Compliance Rate',
+                data: complianceData.data || [],
+                borderColor: 'rgba(13, 110, 253, 0.8)',
+                backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return `Compliance Rate: ${context.formattedValue}%`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        callback: value => value + '%'
+                    },
+                    title: {
+                        display: true,
+                        text: 'Compliance Rate (%)'
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Date'
+                    },
+                    ticks: {
+                        maxRotation: 45,
+                        minRotation: 45
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Initialize all event handlers
+function initializeEventHandlers() {
+    // Time range selector
+    const timeRangeSelect = document.getElementById('timeRange');
+    if (timeRangeSelect) {
+        timeRangeSelect.addEventListener('change', updateTimeRange);
+    }
+
+    // Delete buttons
+    const deleteButtons = document.querySelectorAll('.delete-analytics-btn');
+    deleteButtons.forEach(button => {
+        button.addEventListener('click', () => setDeleteId(button.dataset.id));
+    });
+
+    // Export buttons
+    const exportButtons = document.querySelectorAll('[data-export-format]');
+    exportButtons.forEach(button => {
+        button.addEventListener('click', (e) => {
+            e.preventDefault();
+            handleExport(button.dataset.exportFormat);
+        });
+    });
+
+    // Category filter
+    const categoryFilter = document.getElementById('categoryFilter');
+    if (categoryFilter) {
+        categoryFilter.addEventListener('change', filterCategories);
+    }
+
+    // Risk level filter
+    const riskFilter = document.getElementById('riskFilter');
+    if (riskFilter) {
+        riskFilter.addEventListener('change', filterRiskLevels);
+    }
+}
+
+// Handle time range updates
+function updateTimeRange() {
+    const timeRange = document.getElementById('timeRange').value;
+    showLoadingOverlay();
+    window.location.href = `?time_range=${timeRange}`;
+}
+
+// Handle analytics deletion
+function setDeleteId(id) {
+    deleteAnalyticsId = id;
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    deleteModal.show();
+}
+
+// Handle export functionality
+async function handleExport(format) {
+    try {
+        showLoadingOverlay();
+        const response = await fetch(`/analytics/export/${format}/`);
+        if (!response.ok) throw new Error('Export failed');
+
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `analytics_report.${format}`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        showNotification('Export completed successfully', 'success');
+    } catch (error) {
+        showNotification('Export failed: ' + error.message, 'error');
+    } finally {
+        hideLoadingOverlay();
+    }
+}
+
+// Filter data by category
+function filterCategories() {
+    const category = document.getElementById('categoryFilter').value;
+    const rows = document.querySelectorAll('.category-row');
+    
+    rows.forEach(row => {
+        if (category === 'all' || row.dataset.category === category) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+}
+
+// Filter data by risk level
+function filterRiskLevels() {
+    const riskLevel = document.getElementById('riskFilter').value;
+    const rows = document.querySelectorAll('.risk-row');
+    
+    rows.forEach(row => {
+        if (riskLevel === 'all' || row.dataset.risk === riskLevel) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+}
+
+// Initialize Bootstrap tooltips
+function initializeTooltips() {
+    const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+    tooltips.forEach(tooltip => {
+        new bootstrap.Tooltip(tooltip);
+    });
+}
+
+// Initialize Bootstrap popovers
+function initializePopovers() {
+    const popovers = document.querySelectorAll('[data-bs-toggle="popover"]');
+    popovers.forEach(popover => {
+        new bootstrap.Popover(popover);
+    });
+}
+
+// Show loading overlay
+function showLoadingOverlay() {
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) {
+        overlay.style.display = 'flex';
+    }
+}
+
+// Hide loading overlay
+function hideLoadingOverlay() {
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) {
+        overlay.style.display = 'none';
+    }
+}
+
+// Show notification
+function showNotification(message, type = 'success') {
+    const notification = document.createElement('div');
+    notification.className = `notification bg-${type} text-white`;
+    notification.textContent = message;
+    
+    document.body.appendChild(notification);
+    
+    requestAnimationFrame(() => {
+        notification.style.display = 'block';
+        notification.style.opacity = '1';
+    });
+    
+    setTimeout(() => {
+        notification.style.opacity = '0';
+        setTimeout(() => notification.remove(), 300);
+    }, 3000);
+}
+
+// Format numbers with commas
+function formatNumber(number) {
+    return number.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+// Format percentage
+function formatPercentage(value) {
+    return parseFloat(value).toFixed(1) + '%';
+}
+
+// Refresh data
+async function refreshData() {
+    try {
+        showLoadingOverlay();
+        const response = await fetch(window.location.href);
+        if (!response.ok) throw new Error('Refresh failed');
+        window.location.reload();
+    } catch (error) {
+        showNotification('Refresh failed: ' + error.message, 'error');
+        hideLoadingOverlay();
+    }
+}
+
+// Add to existing JavaScript
+function deleteAnalytics(id) {
+    if (confirm('Are you sure you want to delete this analytics report?')) {
+        fetch(`/analytics/${id}/delete/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': CSRF_TOKEN,
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                location.reload();
+            }
+        });
+    }
+}
+
+function viewAnalytics(id) {
+    window.location.href = `/analytics/${id}/`;
+}
+
+// Add event listeners 
+document.querySelectorAll('.delete-analytics-btn').forEach(btn => {
+    btn.addEventListener('click', () => deleteAnalytics(btn.dataset.id));
+});
+
+document.querySelectorAll('.view-analytics-btn').forEach(btn => {
+    btn.addEventListener('click', () => viewAnalytics(btn.dataset.id));
+});
+
+</script>
+{% endblock extra_js %}

@@ -1,0 +1,94 @@
+
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+{% block title %}Privacy Policy{% endblock %}
+
+{% block page_content  %}
+<section class="hero-section text-center text-white py-5" style="background: linear-gradient(135deg, #4F46E5, #10B981); min-height: 400px;">
+    <div class="container">
+        <h1 class="display-4 fw-bold animate__animated animate__fadeInDown">Privacy Policy</h1>
+        <p class="lead animate__animated animate__fadeInUp">
+            Your privacy is important to us. This policy explains how we collect, use, and protect your information.
+        </p>
+    </div>
+</section>
+
+<section class="container py-5">
+    <h2 class="text-center text-3xl font-bold mb-5">1. Information We Collect</h2>
+    <p class="text-gray-700 fs-5">
+        We collect various types of information to improve our services, including:
+    </p>
+    <ul class="list-group">
+        <li class="list-group-item">Personal information (name, email, contact details).</li>
+        <li class="list-group-item">Uploaded contract files (processed temporarily and not stored).</li>
+        <li class="list-group-item">Usage data (IP address, device type, browsing behavior).</li>
+        <li class="list-group-item">Cookies and tracking technologies to enhance user experience.</li>
+    </ul>
+</section>
+
+<section class="bg-light py-5">
+    <div class="container">
+        <h2 class="text-center text-3xl font-bold mb-4">2. How We Use Your Information</h2>
+        <p class="text-gray-700 fs-5">We use the collected data to:</p>
+        <ul class="list-group">
+            <li class="list-group-item">Provide and improve our AI-powered contract analysis services.</li>
+            <li class="list-group-item">Ensure security and fraud prevention.</li>
+            <li class="list-group-item">Personalize user experience and customer support.</li>
+            <li class="list-group-item">Comply with legal and regulatory obligations.</li>
+        </ul>
+    </div>
+</section>
+
+<section class="container py-5">
+    <h2 class="text-center text-3xl font-bold mb-5">3. Data Security & Protection</h2>
+    <p class="text-gray-700 fs-5">
+        We implement industry-standard security measures to safeguard user data, including:
+    </p>
+    <ul class="list-group">
+        <li class="list-group-item">End-to-end encryption of uploaded files.</li>
+        <li class="list-group-item">Strict access controls and authentication mechanisms.</li>
+        <li class="list-group-item">Regular security audits and compliance monitoring.</li>
+    </ul>
+</section>
+
+<section class="bg-light py-5">
+    <div class="container">
+        <h2 class="text-center text-3xl font-bold mb-4">4. Data Sharing & Third Parties</h2>
+        <p class="text-gray-700 fs-5">
+            We do not sell or trade your personal data. However, we may share data with:
+        </p>
+        <ul class="list-group">
+            <li class="list-group-item">Trusted service providers that assist in platform functionality.</li>
+            <li class="list-group-item">Legal authorities when required by law.</li>
+            <li class="list-group-item">Third-party analytics and security providers.</li>
+        </ul>
+    </div>
+</section>
+
+<section class="container py-5">
+    <h2 class="text-center text-3xl font-bold mb-5">5. Your Rights & Choices</h2>
+    <p class="text-gray-700 fs-5">
+        Users have control over their personal data, including:
+    </p>
+    <ul class="list-group">
+        <li class="list-group-item">The right to request access, correction, or deletion of personal data.</li>
+        <li class="list-group-item">Opt-out options for marketing communications.</li>
+        <li class="list-group-item">Cookie preferences to limit tracking.</li>
+    </ul>
+</section>
+
+<section class="bg-light py-5 text-center">
+    <div class="container">
+        <h2 class="text-3xl font-bold mb-4">6. Changes to This Privacy Policy</h2>
+        <p class="text-gray-700 fs-5">We may update this policy from time to time. Any changes will be communicated via email or on our platform.</p>
+    </div>
+</section>
+
+<section class="container py-5 mb-4 text-center">
+    <h2 class="text-3xl font-bold mb-4">7. Contact Us</h2>
+    <p class="text-gray-700 fs-5">If you have any questions regarding our privacy practices, please reach out to us.</p>
+    <a href="{% url 'users:contact_us' %}" class="btn btn-primary mt-3">Contact Us</a>
+</section>
+
+{% endblock %}

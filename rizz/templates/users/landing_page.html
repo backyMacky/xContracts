@@ -1,0 +1,961 @@
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+{% block title %}AI-Powered Contract Analysis Platform | Prompt{% endblock %}
+
+<!-- Add SweetAlert2 to the head section -->
+{% block head_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Modern Color Palette */
+    :root {
+        --primary: #4F46E5;
+        --primary-dark: #3730A3;
+        --secondary: #06B6D4;
+        --accent: #10B981;
+        --light: #F3F4F6;
+        --dark: #1F2937;
+        --gray: #6B7280;
+        --gray-light: #E5E7EB;
+        --danger: #EF4444;
+        --success: #10B981;
+        --warning: #F59E0B;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4, h5, h6 {
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .display-1 {
+        font-size: 4rem;
+        font-weight: 800;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+    }
+
+    .gradient-text {
+        background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        text-fill-color: transparent;
+    }
+
+    /* Custom Components */
+    .glass-card {
+        background: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(10px);
+        border-radius: 16px;
+        box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        transition: all 0.3s ease;
+    }
+
+    .glass-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    }
+
+    .feature-icon {
+        height: 60px;
+        width: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: white;
+        margin-bottom: 1.25rem;
+        background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        box-shadow: 0 8px 16px -4px rgba(79, 70, 229, 0.2);
+    }
+
+    /* Hero Section */
+    .hero-gradient {
+        background: radial-gradient(50% 50% at 50% 50%, rgba(79, 70, 229, 0.05) 0%, rgba(79, 70, 229, 0) 100%);
+    }
+
+    .hero-container {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .hero-shape {
+        position: absolute;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+        filter: blur(80px);
+        opacity: 0.2;
+        z-index: -1;
+    }
+
+    .shape-1 {
+        height: 300px;
+        width: 300px;
+        top: -100px;
+        right: -50px;
+    }
+
+    .shape-2 {
+        height: 200px;
+        width: 200px;
+        bottom: -50px;
+        left: -50px;
+    }
+
+    /* Animations */
+    .floating {
+        animation: floating 3s ease-in-out infinite;
+    }
+
+    @keyframes floating {
+        0% { transform: translateY(0px); }
+        50% { transform: translateY(-20px); }
+        100% { transform: translateY(0px); }
+    }
+
+    .pulse {
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+
+    /* Testimonial section */
+    .testimonial-card {
+        position: relative;
+        padding: 2rem;
+        border-radius: 1rem;
+        background-color: white;
+        box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+    }
+
+    .testimonial-card::before {
+        content: '"';
+        position: absolute;
+        top: -10px;
+        left: 20px;
+        font-size: 5rem;
+        color: var(--primary);
+        line-height: 1;
+        opacity: 0.2;
+    }
+ 
+    /* Analytics Chart Animation */
+    .analytics-chart {
+        position: relative;
+        height: 200px;
+        overflow: hidden;
+    }
+
+    .chart-bar {
+        position: absolute;
+        bottom: 0;
+        width: 8%;
+        border-radius: 6px 6px 0 0;
+        background: linear-gradient(to top, var(--secondary), var(--primary));
+        animation: chart-grow 2s ease-out forwards;
+        opacity: 0;
+    }
+
+    @keyframes chart-grow {
+        0% {
+            height: 0;
+            opacity: 0;
+        }
+        100% {
+            opacity: 1;
+        }
+    }
+
+    /* CTA Section - Fixed styling */
+    .cta-section {
+        background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+        border-radius: 16px;
+        margin: 2rem 0;
+        padding: 3rem 0;
+        color: white;
+    }
+
+    .cta-custom {
+        position: relative;
+        z-index: 1;
+        color: white !important; /* Force text to be white */
+    }
+    
+    .cta-custom h2, .cta-custom p {
+        color: white !important; /* Ensure heading and text are white */
+    }
+    
+    .cta-custom::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+        z-index: -1;
+    }
+    
+    .cta-custom .btn {
+        position: relative;
+        z-index: 2;
+        transition: all 0.3s ease;
+    }
+    
+    .cta-custom .btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2) !important;
+    }
+
+    /* Footer improvements */
+    .footer-link {
+        color: var(--gray-light);
+        text-decoration: none;
+        transition: color 0.2s ease;
+    }
+
+    .footer-link:hover {
+        color: white;
+    }
+
+    /* Notification Toast */
+    .custom-toast {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 15px 25px;
+        background: white;
+        border-left: 4px solid var(--success);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        transform: translateX(120%);
+        transition: transform 0.3s ease;
+        z-index: 1050;
+    }
+
+    .custom-toast.show {
+        transform: translateX(0);
+    }
+
+    .custom-toast.success {
+        border-left-color: var(--success);
+    }
+
+    .custom-toast.error {
+        border-left-color: var(--danger);
+    }
+ 
+    /* Browser styling for carousel */
+    .demo-browser {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+    
+    .browser-bar {
+        background-color: #f8fafc;
+        padding: 8px 16px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+    }
+    
+    .browser-buttons {
+        display: flex;
+        gap: 6px;
+    }
+    
+    .browser-button {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+    }
+    
+    .button-red {
+        background-color: #f87171;
+    }
+    
+    .button-yellow {
+        background-color: #fbbf24;
+    }
+    
+    .button-green {
+        background-color: #34d399;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .display-1 {
+            font-size: 2.5rem;
+        }
+        
+        .hero-section {
+            text-align: center;
+            padding-top: 2rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block page_content %}
+<!-- Hero Section -->
+<section class="hero-section hero-gradient pt-5 pb-5">
+    <div class="hero-container container position-relative">
+        <!-- Background Shapes -->
+        <div class="hero-shape shape-1"></div>
+        <div class="hero-shape shape-2"></div>
+        
+        <div class="row align-items-center flex-column-reverse flex-lg-row">
+            <!-- Left Side - Content -->
+            <div class="col-lg-6 mb-5 mb-lg-0">
+                <div data-aos="fade-right">
+                    <h2 class="display-1 fw-bold mb-4">
+                        Transform <span class="gradient-text">Contract Analysis</span> with AI
+                    </h2>
+                    <p class="fs-5 text-gray mb-4">
+                        Our AI platform analyzes contracts, legal documents in seconds, extracting critical clauses,
+                         spotting risks, and ensuring compliance - saving you hours of manual review.
+                    </p>
+                    
+                    <!-- Feature Points -->
+                    <div class="d-flex flex-column gap-3 mb-4">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge rounded-pill py-2 px-3">
+                                <i class="fas fa-bolt me-1 text-info"></i> 90% Faster Analysis
+                            </span>
+                            <span class="badge rounded-pill py-2 px-3">
+                                <i class="fas fa-shield-alt me-1 text-info"></i> 99.8% Accuracy
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <!-- Free Trial Form -->
+                    <div class="glass-card p-4 mt-4">
+                        <h5 class="fw-bold mb-3">Start Your Free 14-Day Trial</h5>
+                        <form id="freeTrialForm" class="mt-2">
+                            {% csrf_token %}
+                            <div class="input-group">
+                                <input type="email" 
+                                       id="emailInput"
+                                       name="email" 
+                                       class="form-control form-control-lg shadow-none" 
+                                       placeholder="Enter Your Email" 
+                                       required>
+                                <button type="submit" class="btn btn-lg px-4 bg-success" style="background-color: var(--primary); color: white;">
+                                    <span class="button-text">Start Now</span>
+                                    <span class="spinner-border spinner-border-sm d-none ms-2" role="status"></span>
+                                </button>
+                            </div>
+                        </form>
+                        <h5 class="text-dark small mt-2 mb-0">🔒 No credit card required | Cancel anytime</h5>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6 text-center mx-0 px-0">
+                <div id="imageCarousel" class="carousel slide demo-browser mb-4" data-bs-ride="carousel" data-aos="fade-left">
+                    <div class="browser-bar">
+                        <div class="browser-buttons">
+                            <div class="browser-button button-red"></div>
+                            <div class="browser-button button-yellow"></div>
+                            <div class="browser-button button-green"></div>
+                        </div>
+                    </div>
+                    <div class="carousel-inner">
+                        <div class="carousel-item active">
+                            <img src="{% static 'assets/images/contract.jpg' %}" 
+                                 alt="AI Contract Analysis Dashboard" 
+                                 class="img-fluid"
+                                 style="width: 100%;">
+                        </div>
+                        <div class="carousel-item">
+                            <img src="{% static 'assets/images/landing.png' %}" 
+                                 alt="Contract Analysis Results" 
+                                 class="img-fluid"
+                                 style="width: 100%;">
+                        </div>
+                        <div class="carousel-item">
+                            <img src="{% static 'assets/images/extractor.png' %}" 
+                                 alt="AI Risk Assessment" 
+                                 class="img-fluid"
+                                 style="width: 100%;">
+                        </div>
+                    </div>
+                </div>
+                <h4 class="text-muted small">Interactive AI-powered contract analysis dashboard</h4>
+            </div>
+        </div>
+    </div>
+</section>
+ 
+
+<!-- How It Works Section -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="badge rounded-pill py-2 px-3 mb-2" style="background-color: var(--primary);">HOW IT WORKS</span>
+            <h2 class="fs-1 fw-bold">Simple, Powerful Contract Analysis</h2>
+            <p class="text-muted">Our AI handles the complexity so you don't have to</p>
+        </div>
+        
+        <div class="row g-4">
+            <!-- Step 1 -->
+            <div class="col-md-4" data-aos="fade-up">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="d-flex align-items-center justify-content-center rounded-circle text-white fw-bold fs-5 me-3" 
+                                 style="width: 40px; height: 40px; background-color: var(--primary);">1</div>
+                            <h3 class="h4 mb-0">Upload Your Contract</h3>
+                        </div>
+                        <p class="text-muted mb-3">Securely upload any contract document in PDF or DOCX format. Our system supports multiple languages and document structures.</p>
+                        <ul class="list-unstyled">
+                            <li class="d-flex align-items-center mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>Drag & drop interface</span>
+                            </li>
+                            <li class="d-flex align-items-center mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>Batch uploading</span>
+                            </li>
+                            <li class="d-flex align-items-center">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>End-to-end encryption</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Step 2 -->
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="100">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="d-flex align-items-center justify-content-center rounded-circle text-white fw-bold fs-5 me-3" 
+                                 style="width: 40px; height: 40px; background-color: var(--primary);">2</div>
+                            <h3 class="h4 mb-0">AI Analysis Engine</h3>
+                        </div>
+                        <p class="text-muted mb-3">Our advanced AI models scan every clause, extracting key data points and analyzing for potential risks in seconds.</p>
+                        <ul class="list-unstyled">
+                            <li class="d-flex align-items-center mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>Clause categorization</span>
+                            </li>
+                            <li class="d-flex align-items-center mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>Risk assessment</span>
+                            </li>
+                            <li class="d-flex align-items-center">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>Compliance verification</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Step 3 -->
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="200">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="d-flex align-items-center justify-content-center rounded-circle text-white fw-bold fs-5 me-3" 
+                                 style="width: 40px; height: 40px; background-color: var(--primary);">3</div>
+                            <h3 class="h4 mb-0">Review & Export</h3>
+                        </div>
+                        <p class="text-muted mb-3">Get detailed, interactive reports highlighting key terms, obligations, and potential risks with recommended actions.</p>
+                        <ul class="list-unstyled">
+                            <li class="d-flex align-items-center mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>Interactive dashboard</span>
+                            </li>
+                            <li class="d-flex align-items-center mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>Multiple export formats</span>
+                            </li>
+                            <li class="d-flex align-items-center">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>Automatic report generation</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Call to Action Section - Fixed to ensure visibility -->
+<section style="padding: 2rem 0; background-color:rgb(155, 169, 182); margin-bottom: 1.5rem; color: #ffffff;">
+    <div style="max-width: 1140px; padding-left: 1.5rem; padding-right: 1.5rem; text-align: center; margin: auto;">
+        <h2 style="font-size: 2.5rem; font-weight: bold; margin-bottom: 1.5rem;">Ready to Transform Your Contract Analysis?</h2>
+        <p style="font-size: 1.25rem; margin-bottom: 1.5rem;">Join thousands of legal teams saving time and reducing risk with our AI-powered platform.</p>
+        <p style="margin-bottom: 1.5rem;">This platform analyse your legal documents including business contracts.</p>
+        <a href="{% url 'pages:contract_upload' %}" class="btn btn-success" style="color: #ffffff; padding: 0.75rem 2.5rem; text-decoration: none; font-size: 1.25rem;">Try It Now</a>
+    </div>
+</section>
+
+
+
+<!-- Features Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="badge rounded-pill py-2 px-3 mb-2" style="background-color: var(--secondary);">FEATURES</span>
+            <h2 class="fs-1 fw-bold">AI-Powered Contract Intelligence</h2>
+            <p class="text-muted">Everything you need to transform your contract review process</p>
+        </div>
+        
+        <div class="row g-4">
+            <!-- Feature 1 -->
+            <div class="col-md-4" data-aos="fade-up">
+                <div class="glass-card p-4 h-100">
+                    <div class="d-flex align-items-center justify-content-center mb-3">
+                        <div class="feature-icon">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                    </div>
+                    <h3 class="h5 fw-bold mb-3">AI Entity Extraction</h3>
+                    <p class="text-muted">Automatically identify and extract key information including parties, dates, payment terms, and legal obligations.</p>
+                </div>
+            </div>
+            
+            <!-- Feature 2 -->
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="100">
+                <div class="glass-card p-4 h-100">
+                    <div class="d-flex align-items-center justify-content-center mb-3">
+                        <div class="feature-icon">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                    </div>
+                    <h3 class="h5 fw-bold mb-3">Risk Analysis Engine</h3>
+                    <p class="text-muted">Sophisticated AI models identify risky clauses, unfavorable terms, and regulatory compliance issues with confidence scores.</p>
+                </div>
+            </div>
+            
+            <!-- Feature 3 -->
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="200">
+                <div class="glass-card p-4 h-100">
+                    <div class="d-flex align-items-center justify-content-center mb-3">
+                        <div class="feature-icon">
+                            <i class="fas fa-exchange-alt"></i>
+                        </div>
+                    </div>
+                    <h3 class="h5 fw-bold mb-3">Clause Comparison</h3>
+                    <p class="text-muted">Compare clauses across multiple contracts or against your standard templates to identify variations and non-standard terms.</p>
+                </div>
+            </div>
+            
+            <!-- Feature 4 -->
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="300">
+                <div class="glass-card p-4 h-100">
+                    <div class="d-flex align-items-center justify-content-center mb-3">
+                        <div class="feature-icon">
+                            <i class="fas fa-language"></i>
+                        </div>
+                    </div>
+                    <h3 class="h5 fw-bold mb-3">Multi-Language Support</h3>
+                    <p class="text-muted">Analyze contracts in multiple languages including English, Spanish, French, German, and Chinese with the same level of accuracy.</p>
+                </div>
+            </div>
+            
+            <!-- Feature 5 -->
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="400">
+                <div class="glass-card p-4 h-100">
+                    <div class="d-flex align-items-center justify-content-center mb-3">
+                        <div class="feature-icon">
+                            <i class="fas fa-lock"></i>
+                        </div>
+                    </div>
+                    <h3 class="h5 fw-bold mb-3">Enterprise Security</h3>
+                    <p class="text-muted">Bank-level encryption, SOC 2 compliance, and GDPR-ready data handling to ensure your sensitive documents remain secure.</p>
+                </div>
+            </div>
+            
+            <!-- Feature 6 -->
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="500">
+                <div class="glass-card p-4 h-100">
+                    <div class="d-flex align-items-center justify-content-center mb-3">
+                        <div class="feature-icon">
+                            <i class="fas fa-chart-bar"></i>
+                        </div>
+                    </div>
+                    <h3 class="h5 fw-bold mb-3">Analytics Dashboard</h3>
+                    <p class="text-muted">Gain insights across your contract portfolio with visualization tools showing risk profiles, obligation tracking, and key metrics.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+ 
+
+<!-- Security Section -->
+<section style="padding: 2rem 0; background-color:rgb(137, 172, 202); margin-bottom: 1.5rem; color: #ffffff;">
+    <div style="max-width: 1140px; padding-left: 1.5rem; padding-right: 1.5rem; text-align: center; margin: auto;">
+        <h2 style="font-size: 2.5rem; font-weight: bold; margin-bottom: 1.5rem;">Security & Compliance</h2>
+        <p style="font-size: 1.25rem; margin-bottom: 1.5rem;">Your data is protected with end-to-end encryption and strict GDPR compliance.</p>
+        <p style="margin-bottom: 1.5rem;">We ensure your documents remain private, confidential, and accessible only to authorized users.</p>
+        <a href="{% url 'users:documentation' %}" style="border: 1px solid #ffffff; padding: 0.75rem 2.5rem; color: #ffffff; text-decoration: none; font-size: 1.25rem;">Learn More</a>
+    </div>
+</section>
+
+<!-- Testimonials Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="badge rounded-pill py-2 px-3 mb-2" style="background-color: var(--accent);">TESTIMONIALS</span>
+            <h2 class="fs-1 fw-bold">What Our Clients Say</h2>
+            <p class="text-muted">Trusted by legal teams and contract professionals worldwide</p>
+        </div>
+        
+        <div class="row g-4">
+            <!-- Testimonial 1 -->
+            <div class="col-md-4" data-aos="fade-up">
+                <div class="testimonial-card h-100">
+                    <div class="d-flex align-items-center mb-4">
+                        <img src="{% static 'assets/images/users/finance.png' %}" 
+                             alt="Client Avatar" 
+                             class="rounded-circle me-3"
+                             style="width: 60px; height: 60px; object-fit: cover;">
+                        <div>
+                            <h5 class="mb-1">Sarah Johnson</h5>
+                            <p class="text-muted mb-0">Legal Director, TechCorp</p>
+                        </div>
+                    </div>
+                    <p class="mb-0">"This AI tool has transformed our legal department. What used to take days now takes minutes, and the risk assessment is more thorough than our manual process ever was."</p>
+                    <div class="mt-3 text-warning">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Testimonial 2 -->
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="100">
+                <div class="testimonial-card h-100">
+                    <div class="d-flex align-items-center mb-4">
+                        <img src="{% static 'assets/images/users/director.png' %}" 
+                             alt="Client Avatar" 
+                             class="rounded-circle me-3"
+                             style="width: 60px; height: 60px; object-fit: cover;">
+                        <div>
+                            <h5 class="mb-1">Michael Chen</h5>
+                            <p class="text-muted mb-0">Contract Manager, Global Finance</p>
+                        </div>
+                    </div>
+                    <p class="mb-0">"We've reduced our contract review costs by 60% while simultaneously catching issues our team previously missed. The ROI was evident within the first month."</p>
+                    <div class="mt-3 text-warning">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Testimonial 3 -->
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="200">
+                <div class="testimonial-card h-100">
+                    <div class="d-flex align-items-center mb-4">
+                        <img src="{% static 'assets/images/users/manager.jpg' %}" 
+                             alt="Client Avatar" 
+                             class="rounded-circle me-3"
+                             style="width: 60px; height: 60px; object-fit: cover;">
+                        <div>
+                            <h5 class="mb-1">Samson Johnson</h5>
+                            <p class="text-muted mb-0">General Counsel, Retail Group</p>
+                        </div>
+                    </div>
+                    <p class="mb-0">"The platform's ability to analyze contracts in multiple languages has been game-changing for our international operations. It's like having an expert legal team available 24/7."</p>
+                    <div class="mt-3 text-warning">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star-half-alt"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+ 
+
+<!-- FAQ Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="badge rounded-pill py-2 px-3 mb-2" style="background-color: var(--secondary);">FAQs</span>
+            <h2 class="fs-1 fw-bold">Frequently Asked Questions</h2>
+            <p class="text-muted">Everything you need to know about our AI contract analysis platform</p>
+        </div>
+        
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="accordion" id="faqAccordion">
+                    <!-- Question 1 -->
+                    <div class="accordion-item border-0 mb-3 shadow-sm">
+                        <h3 class="accordion-header" id="headingOne">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="false" aria-controls="collapseOne">
+                                How secure is your platform?
+                            </button>
+                        </h3>
+                        <div id="collapseOne" class="accordion-collapse collapse" aria-labelledby="headingOne" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                <p>Our platform employs bank-level security measures including end-to-end encryption, SOC 2 Type II compliance, and GDPR-ready data handling. All documents are encrypted at rest and in transit, and we maintain strict access controls. We never share your data with third parties, and your documents are automatically deleted from our servers after processing unless you choose to store them in your encrypted repository.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Question 2 -->
+                    <div class="accordion-item border-0 mb-3 shadow-sm">
+                        <h3 class="accordion-header" id="headingTwo">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
+                                What types of contracts can the AI analyze?
+                            </button>
+                        </h3>
+                        <div id="collapseTwo" class="accordion-collapse collapse" aria-labelledby="headingTwo" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                <p>Our AI system can analyze virtually any type of contract, including but not limited to: NDAs, employment agreements, service agreements, sales contracts, partnership agreements, licensing agreements, lease agreements, loan agreements, and more. The platform is trained on millions of legal documents across industries and can handle complex legal language, specialized terms, and industry-specific clauses.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Question 3 -->
+                    <div class="accordion-item border-0 mb-3 shadow-sm">
+                        <h3 class="accordion-header" id="headingThree">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
+                                How accurate is the AI analysis?
+                            </button>
+                        </h3>
+                        <div id="collapseThree" class="accordion-collapse collapse" aria-labelledby="headingThree" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                <p>Our AI models consistently achieve accuracy rates of 98%+ in clause extraction and risk assessment, which is comparable to or better than human review. The system also provides confidence scores for each analysis point, allowing users to focus human review where it matters most. Our AI models are continuously improving through machine learning and regular updates based on the latest legal standards and requirements.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Question 4 -->
+                    <div class="accordion-item border-0 mb-3 shadow-sm">
+                        <h3 class="accordion-header" id="headingFour">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFour" aria-expanded="false" aria-controls="collapseFour">
+                                Do I need technical expertise to use the platform?
+                            </button>
+                        </h3>
+                        <div id="collapseFour" class="accordion-collapse collapse" aria-labelledby="headingFour" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                <p>Not at all. Our platform is designed with user experience in mind and requires no technical expertise. The intuitive interface guides you through the process, from document upload to reviewing the analysis results. We also provide comprehensive onboarding and support to ensure your team can immediately start benefiting from the platform's capabilities.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Question 5 -->
+                    <div class="accordion-item border-0 shadow-sm">
+                        <h3 class="accordion-header" id="headingFive">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFive" aria-expanded="false" aria-controls="collapseFive">
+                                Can I customize the analysis to my company's standards?
+                            </button>
+                        </h3>
+                        <div id="collapseFive" class="accordion-collapse collapse" aria-labelledby="headingFive" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                <p>Yes, platform offer customization options. You can create custom playbooks based on your organization's specific legal requirements, risk tolerance, and preferred contract language. Enterprise users can also benefit from custom AI training on your historical contracts to identify company-specific patterns and preferences.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+ 
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize AOS animations
+    AOS.init({
+        duration: 800,
+        once: true
+    });
+    
+    // Initialize carousel with 3-second interval
+    const carouselElement = document.getElementById('imageCarousel');
+    if (carouselElement) {
+        const imageCarousel = new bootstrap.Carousel(carouselElement, {
+            interval: 3000,
+            wrap: true
+        });
+    }
+    
+    // Initialize free trial form submission
+    const freeTrialForm = document.getElementById('freeTrialForm');
+    if (freeTrialForm) {
+        freeTrialForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const buttonText = submitBtn.querySelector('.button-text');
+            const spinner = submitBtn.querySelector('.spinner-border');
+            const emailInput = this.querySelector('#emailInput');
+            
+            try {
+                // Disable button and show spinner
+                submitBtn.disabled = true;
+                spinner.classList.remove('d-none');
+                buttonText.textContent = 'Processing...';
+
+                const response = await fetch("{% url 'users:start_free_trial' %}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: new URLSearchParams({
+                        'email': emailInput.value
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Submission failed');
+                }
+
+                // Reset form
+                freeTrialForm.reset();
+                
+                // Show success popup with SweetAlert2
+                Swal.fire({
+                    title: 'Free Trial Started!',
+                    text: 'Your 14-day free trial has been activated successfully.',
+                    icon: 'success',
+                    confirmButtonText: 'Continue to Dashboard',
+                    confirmButtonColor: '#4F46E5',
+                    timer: 5000,
+                    timerProgressBar: true,
+                    allowOutsideClick: false
+                }).then((result) => {
+                    // Redirect only after user clicks the button or timer expires
+                    window.location.href = "{% url 'pages:contract_upload' %}";
+                });
+
+            } catch (error) {
+                // Show error popup
+                Swal.fire({
+                    title: 'Oops!',
+                    text: 'There was an error starting your free trial. Please try again.',
+                    icon: 'error',
+                    confirmButtonText: 'Try Again',
+                    confirmButtonColor: '#4F46E5'
+                });
+            } finally {
+                // Reset button state
+                submitBtn.disabled = false;
+                spinner.classList.add('d-none');
+                buttonText.textContent = 'Start Now';
+            }
+        });
+    }
+    
+    // CTA form at bottom of page
+    const ctaForm = document.getElementById('ctaForm');
+    if (ctaForm) {
+        ctaForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const emailInput = this.querySelector('input[type="email"]');
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const buttonText = submitBtn.querySelector('.button-text');
+            
+            try {
+                submitBtn.disabled = true;
+                buttonText.textContent = 'Processing...';
+
+                const response = await fetch("{% url 'users:start_free_trial' %}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: new URLSearchParams({
+                        'email': emailInput.value
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Submission failed');
+                }
+
+                ctaForm.reset();
+                
+                // Show success popup with SweetAlert2
+                Swal.fire({
+                    title: 'Free Trial Started!',
+                    text: 'Your 14-day free trial has been activated successfully.',
+                    icon: 'success',
+                    confirmButtonText: 'Continue to Dashboard',
+                    confirmButtonColor: '#4F46E5',
+                    timer: 5000,
+                    timerProgressBar: true,
+                    allowOutsideClick: false
+                }).then((result) => {
+                    // Redirect only after user clicks the button or timer expires
+                    window.location.href = "{% url 'pages:contract_upload' %}";
+                });
+
+            } catch (error) {
+                // Show error popup
+                Swal.fire({
+                    title: 'Oops!',
+                    text: 'There was an error starting your free trial. Please try again.',
+                    icon: 'error',
+                    confirmButtonText: 'Try Again',
+                    confirmButtonColor: '#4F46E5'
+                });
+            } finally {
+                submitBtn.disabled = false;
+                buttonText.textContent = 'Start Free Trial';
+            }
+        });
+    }
+    
+    // Function to show notifications
+    function showNotification(message, type = 'success') {
+        const toast = document.createElement('div');
+        toast.className = `custom-toast ${type}`;
+        toast.innerHTML = `
+            <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i>
+            <div>${message}</div>
+        `;
+        document.body.appendChild(toast);
+        
+        // Trigger animation
+        setTimeout(() => toast.classList.add('show'), 100);
+        
+        // Remove after 5 seconds
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 300);
+        }, 5000);
+    }
+});
+</script>
+{% endblock %}

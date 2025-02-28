@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block page_content  %}
+<div class="container mt-3">
+    <h2>Delete Email</h2>
+    <p>Are you sure you want to delete {{ email.email }}?</p>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Delete</button>
+        <a href="{% url 'manage_emails' %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

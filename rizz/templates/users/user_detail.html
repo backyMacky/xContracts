@@ -1,0 +1,24 @@
+{% extends 'layout-vertical.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "User Profile" %}{% endblock %}
+
+{% block page_content  %}
+<div class="container mt-4">
+    <h1 class="mb-3">{% trans "Profile Details" %}</h1>
+    <div class="card">
+        <div class="card-body">
+            <p><strong>{% trans "Name:" %}</strong> {{ user.name }}</p>
+            <p><strong>{% trans "Email:" %}</strong> {{ user.email }}</p>
+            <p><strong>{% trans "Address:" %}</strong> {{ user.profile.address }}</p>
+            <p><strong>{% trans "Date of Birth:" %}</strong> {{ user.profile.date_of_birth|date:"Y-m-d" }}</p>
+            <p><strong>{% trans "Bio:" %}</strong> {{ user.profile.bio }}</p>
+            <p><strong>{% trans "Professional Title:" %}</strong> {{ user.profile.professional_title }}</p>
+            {% if user.profile.profile_picture %}
+                <img src="{{ user.profile.profile_picture.url }}" alt="{% trans 'Profile Picture' %}" class="img-fluid mt-3">
+            {% endif %}
+        </div>
+    </div>
+    <a href="{% url 'users:user_update' %}" class="btn btn-primary mt-3">{% trans "Edit Profile" %}</a>
+</div>
+{% endblock %}

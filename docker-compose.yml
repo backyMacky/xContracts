@@ -1,14 +1,14 @@
 x-common-variables: &common-variables
-  DJANGO_SETTINGS_MODULE: config.settings.local
+  DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE}
   DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
   DB_NAME: ${DB_NAME}
   DB_USER: ${DB_USER}
   DB_PASSWORD: ${DB_PASSWORD}
-  DB_HOST: postgres  
-  DB_PORT: 5432
-  REDIS_URL: redis://redis:6379/0
-  CELERY_BROKER_URL: redis://redis:6379/0
-  CELERY_RESULT_BACKEND: redis://redis:6379/0
+  DB_HOST: ${DB_HOST}
+  DB_PORT: ${DB_PORT}
+  REDIS_URL: redis://redis:${REDIS_PORT}/0
+  CELERY_BROKER_URL: ${CELERY_BROKER_URL}
+  CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND}
   CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP: "true"
   OPENAI_API_KEY: ${OPENAI_API_KEY}
   MPLCONFIGDIR: "/tmp"
@@ -24,9 +24,10 @@ services:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_PORT: ${DB_PORT}
       PGDATA: /var/lib/postgresql/data/pgdata
     ports:
-      - "5433:5432"
+      - "${DB_HOST_PORT:-5432}:${DB_PORT:-5432}"
     networks:
       - app_network
     volumes:
@@ -36,14 +37,14 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-
+      
   redis:
     image: redis:7-alpine
     container_name: redis
     restart: always
     command: redis-server --appendonly yes
     ports:
-      - "6379:6379"
+      - "${REDIS_HOST_PORT:-6679}:${REDIS_PORT:-6379}"
     networks:
       - app_network
     volumes:
@@ -53,7 +54,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-
+      
   web:
     build:
       context: .
@@ -87,7 +88,7 @@ services:
     env_file:
       - .env
     ports:
-      - "8001:8000"
+      - "${WEB_PORT:-8001}:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -95,7 +96,7 @@ services:
         condition: service_healthy
     networks:
       - app_network
-
+      
   daphne:
     build:
       context: .
@@ -111,13 +112,13 @@ services:
     env_file:
       - .env
     ports:
-      - "8000:8000"
+      - "${DAPHNE_PORT:-8000}:8000"
     depends_on:
       - web
       - redis
     networks:
       - app_network
-
+      
   celery:
     build:
       context: .
@@ -147,7 +148,7 @@ services:
         condition: service_healthy
     networks:
       - app_network
-
+      
   celery-beat:
     build:
       context: .
@@ -180,11 +181,11 @@ services:
         condition: service_started
     networks:
       - app_network
-
+      
 networks:
   app_network:
     driver: bridge
-
+    
 volumes:
   postgres_data:
   redis_data:

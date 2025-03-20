@@ -154,7 +154,28 @@ function addMessageToChat(role, content) {
     }
     
     const text = document.createElement('div');
-    text.textContent = content;
+    if (role === 'assistant') {
+        // Add typing indicator first
+        text.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+        
+        // Then replace with actual text character by character
+        let index = 0;
+        const typingEffect = setInterval(() => {
+            if (index < content.length) {
+                // Remove typing indicator if it exists
+                if (text.querySelector('.typing-indicator')) {
+                    text.innerHTML = '';
+                }
+                text.textContent += content[index];
+                index++;
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            } else {
+                clearInterval(typingEffect);
+            }
+        }, 20);
+    } else {
+        text.textContent = content;
+    }
     bubble.appendChild(text);
     
     const time = document.createElement('small');
@@ -173,6 +194,53 @@ function addMessageToChat(role, content) {
     
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
+
+// Add styles for typing animation
+const style = document.createElement('style');
+style.textContent = `
+    .typing-indicator {
+        display: flex;
+        gap: 4px;
+    }
+    
+    .typing-indicator span {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #4F46E5;
+        opacity: 0.6;
+        animation: typing-animation 1.4s infinite ease-in-out both;
+    }
+    
+    .typing-indicator span:nth-child(1) {
+        animation-delay: 0s;
+    }
+    
+    .typing-indicator span:nth-child(2) {
+        animation-delay: 0.2s;
+    }
+    
+    .typing-indicator span:nth-child(3) {
+        animation-delay: 0.4s;
+    }
+    
+    @keyframes typing-animation {
+        0%, 80%, 100% { 
+            transform: scale(0.6);
+            opacity: 0.4;
+        }
+        40% { 
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+    
+    .message-animation {
+        transition: all 0.5s ease;
+    }
+`;
+document.head.appendChild(style);
 
 // Wait until DOM is fully loaded
 document.addEventListener("DOMContentLoaded", function () {
@@ -215,7 +283,42 @@ document.addEventListener("DOMContentLoaded", function () {
         wsManager.on("message", (data) => {
             debug.log('CHAT', 'New WebSocket message received', data);
             if (data.type === 'chat_reply' || data.type === 'chat_message') {
-                addMessageToChat('assistant', data.message || data.reply);
+                const chatMessages = document.getElementById("chat-messages");
+                if (chatMessages) {
+                    const messageDiv = document.createElement('div');
+                    messageDiv.className = 'd-flex justify-content-start message-animation';
+                    messageDiv.style.opacity = '0';
+                    messageDiv.style.transform = 'translateY(20px)';
+                    
+                    const bubble = document.createElement('div');
+                    bubble.className = 'rounded-3 p-3 shadow-sm bg-white';
+                    bubble.style.maxWidth = '80%';
+                    bubble.style.transition = 'all 0.3s ease';
+                    
+                    const name = document.createElement('div');
+                    name.className = 'text-primary fw-bold mb-1';
+                    name.textContent = 'AI Assistant';
+                    bubble.appendChild(name);
+                    
+                    const text = document.createElement('div');
+                    text.textContent = data.message || data.reply;
+                    bubble.appendChild(text);
+                    
+                    const time = document.createElement('small');
+                    time.className = 'text-muted d-block mt-1';
+                    time.textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    bubble.appendChild(time);
+                    
+                    messageDiv.appendChild(bubble);
+                    chatMessages.appendChild(messageDiv);
+                    
+                    setTimeout(() => {
+                        messageDiv.style.opacity = '1';
+                        messageDiv.style.transform = 'translateY(0)';
+                    }, 10);
+                    
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }
             }
         });
 
@@ -232,7 +335,37 @@ document.addEventListener("DOMContentLoaded", function () {
                         debug.log('CHAT', 'Sending message', message);
                         
                         // Add user message to UI immediately
-                        addMessageToChat('user', message);
+                        const chatMessages = document.getElementById("chat-messages");
+                        if (chatMessages) {
+                            const messageDiv = document.createElement('div');
+                            messageDiv.className = 'd-flex justify-content-end message-animation';
+                            messageDiv.style.opacity = '0';
+                            messageDiv.style.transform = 'translateY(20px)';
+                            
+                            const bubble = document.createElement('div');
+                            bubble.className = 'rounded-3 p-3 shadow-sm bg-primary text-white';
+                            bubble.style.maxWidth = '80%';
+                            bubble.style.transition = 'all 0.3s ease';
+                            
+                            const text = document.createElement('div');
+                            text.textContent = message;
+                            bubble.appendChild(text);
+                            
+                            const time = document.createElement('small');
+                            time.className = 'text-white-50 d-block mt-1';
+                            time.textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                            bubble.appendChild(time);
+                            
+                            messageDiv.appendChild(bubble);
+                            chatMessages.appendChild(messageDiv);
+                            
+                            setTimeout(() => {
+                                messageDiv.style.opacity = '1';
+                                messageDiv.style.transform = 'translateY(0)';
+                            }, 10);
+                            
+                            chatMessages.scrollTop = chatMessages.scrollHeight;
+                        }
                         
                         // Send to WebSocket
                         wsManager.sendMessage({ 

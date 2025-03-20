@@ -6,9 +6,9 @@ class EnhancedWebSocketManager {
     constructor(contractId = null, options = {}) {
         this.contractId = contractId || "default";
         
-        // Don't attempt to connect with 'default' contract ID
-        if (this.contractId === "default") {
-            console.log(`[WebSocket] No valid contract ID provided. WebSocket connection will not be established.`);
+        // Better validation: Don't attempt to connect with invalid contract IDs
+        if (this.contractId === "default" || this.contractId === "undefined" || this.contractId === "" || !this.contractId) {
+            console.warn(`[WebSocket] No valid contract ID provided (${this.contractId}). WebSocket connection will not be established.`);
             this.url = null;
             this.isValid = false;
         } else {
@@ -22,11 +22,11 @@ class EnhancedWebSocketManager {
         this.socket = null;
         this.eventHandlers = {};
         this.reconnectAttempts = 0;
-        this.maxReconnectAttempts = options.maxReconnectAttempts || 10;
-        this.reconnectInterval = options.reconnectInterval || 3000;
-        this.heartbeatInterval = options.heartbeatInterval || 30000; // 30 seconds
+        this.maxReconnectAttempts = options.maxReconnectAttempts || 20;
+        this.reconnectInterval = options.reconnectInterval || 5000;
+        this.heartbeatInterval = options.heartbeatInterval || 60000; // 30 seconds
         this.heartbeatTimer = null;
-        this.connectionTimeout = options.connectionTimeout || 20000; // Increased from 10s to 20s
+        this.connectionTimeout = options.connectionTimeout || 120000; // Increased from 10s to 20s
         this.connectionTimer = null;
         this.isConnecting = false;
         this.isNavigating = false; // Flag to track page navigation

@@ -158,25 +158,6 @@
 {% block page_content %}
 <!-- Hidden input for contract ID - added for persistence -->
 <input type="hidden" id="contract-id-field" value="{{ contract.id }}">
-<!-- Floating Navigation Menu -->
-<div class="floating-nav">
-    <div class="nav-item" onclick="scrollToSection('deliverables-section')">
-        <i class="fas fa-tasks"></i>
-        <span class="nav-tooltip">Key Deliverables</span>
-    </div>
-    <div class="nav-item" onclick="scrollToSection('standard-clauses-section')">
-        <i class="fas fa-file-alt"></i>
-        <span class="nav-tooltip">Standard Clauses</span>
-    </div>
-    <div class="nav-item" onclick="scrollToSection('conversation-section')">
-        <i class="fas fa-comments"></i>
-        <span class="nav-tooltip">Conversation</span>
-    </div>
-    <div class="nav-item" onclick="scrollToSection('rethink-section')">
-        <i class="fas fa-lightbulb"></i>
-        <span class="nav-tooltip">Rethink Analysis</span>
-    </div>
-</div>
 
 <!-- Compact Header -->
 <div class="container-fluid p-4">

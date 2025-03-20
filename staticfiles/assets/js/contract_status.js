@@ -253,4 +253,25 @@ window.addEventListener('beforeunload', () => {
     
     // Force save to storage
     TransitionLogger.saveToStorage();
-}); 
+});
+
+// Set up WebSocket listener for response if not already set up
+if (window.wsManager && !window.chatListenerSetup) {
+    ContractDebug.log('CHAT', 'Setting up WebSocket chat listener');
+    window.wsManager.on('message', function(data) {
+        ContractDebug.log('CHAT', 'WebSocket message received', data);
+        
+        // Handle chat response
+        if (data.type === 'chat_reply' || data.type === 'chat_message') {
+            // Remove typing indicator if it exists
+            const typingIndicator = document.querySelector('.typing-indicator');
+            if (typingIndicator) typingIndicator.remove();
+            
+            // Add AI response
+            if (data.message || data.reply) {
+                addChatMessage(data.message || data.reply, 'ai');
+            }
+        }
+    });
+    window.chatListenerSetup = true;
+} 

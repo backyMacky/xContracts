@@ -72,4 +72,14 @@ document.addEventListener("DOMContentLoaded", function () {
     } else {
         console.log("Chat functionality not used on this page - skipping initialization");
     }
+
+    // Also allow Enter key to send message
+    if (elements.messageInput) {
+        elements.messageInput.addEventListener("keydown", function(e) {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+    }
 });

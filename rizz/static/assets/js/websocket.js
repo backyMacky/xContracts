@@ -1,3 +1,7 @@
+/**
+ * WebSocketManager Class
+ * Handles WebSocket connections with automatic reconnection.
+ */
 class WebSocketManager {
     constructor(contractId = null, options = {}) {
         this.contractId = contractId || "default";  // Set a default if not provided
@@ -18,6 +22,9 @@ class WebSocketManager {
         }
     }
 
+    /**
+     * Establish WebSocket connection with error handling
+     */
     connect() {
         // Don't connect if contract ID is default
         if (this.contractId === "default") {
@@ -73,6 +80,11 @@ class WebSocketManager {
         this.eventHandlers[event].push(callback);
     }
 
+    /**
+     * Trigger event handlers
+     * @param {string} event - Event name to trigger
+     * @param {*} data - Event data
+     */
     triggerEvent(event, data = null) {
         if (this.eventHandlers[event]) {
             this.eventHandlers[event].forEach(callback => callback(data));

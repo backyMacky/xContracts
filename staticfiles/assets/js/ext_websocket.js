@@ -24,7 +24,7 @@ class EnhancedWebSocketManager {
         this.reconnectAttempts = 0;
         this.maxReconnectAttempts = options.maxReconnectAttempts || 20;
         this.reconnectInterval = options.reconnectInterval || 5000;
-        this.heartbeatInterval = options.heartbeatInterval || 60000; // 30 seconds
+        this.heartbeatInterval = options.heartbeatInterval || 120000; // 120 seconds
         this.heartbeatTimer = null;
         this.connectionTimeout = options.connectionTimeout || 120000; // Increased from 10s to 20s
         this.connectionTimer = null;

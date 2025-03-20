@@ -7,6 +7,13 @@ from django.http import HttpRequest
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.conf import settings
 import aiohttp
+from openai import OpenAI
+import logging
+
+logger = logging.getLogger(__name__)
+
+# Initialize OpenAI client
+client = OpenAI(api_key=settings.OPENAI_API_KEY)
 
 class MetadataConsumer(AsyncWebsocketConsumer):
     async def connect(self):

@@ -153,6 +153,23 @@
     #chat-messages .d-flex {
         margin-bottom: 10px;
     }
+    
+    /* Message animations */
+    .message-content {
+        opacity: 0;
+        animation: fadeIn 0.3s ease-in-out forwards;
+    }
+    
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
 </style>
 {% endblock %}
 {% block page_content %}
@@ -415,11 +432,12 @@
                 
                 <!-- Chat Input -->
                 <div class="p-3 border-top">
-                    <form id="context-form" class="mb-0">
+                    <form id="context-form" class="mb-0" onsubmit="return false;" data-contract-id="{{ contract.id }}">
                         {% csrf_token %}
+                        <input type="hidden" name="contract_id" value="{{ contract.id }}">
                         <div class="input-group">
                             <input type="text" id="user-message" class="form-control border-primary" 
-                                   placeholder="Ask about the contract..." required>
+                                   placeholder="Ask about the contract..." required autocomplete="off">
                             <button class="btn btn-primary px-4" type="submit">
                                 <i class="fas fa-paper-plane"></i>
                             </button>
@@ -908,6 +926,12 @@
     
     // Initialize WebSocket only once
     document.addEventListener('DOMContentLoaded', function() {
+        // Check for custom chat implementation first
+        if (window.customChatImplementation) {
+            ContractDebug.log('CHAT', 'Custom chat implementation detected, skipping initialization');
+            return;
+        }
+
         ContractDebug.log('LIFECYCLE', 'Document loaded, initializing application');
         
         // Force resolution of CONTRACT_ID again to ensure we have the most up-to-date value
@@ -961,9 +985,27 @@
                 });
                 ContractDebug.log('WEBSOCKET', 'WebSocket manager created successfully');
                 
-                // Add additional event listeners for debugging
+                // Add WebSocket event listeners
                 window.wsManager.on('open', () => {
                     ContractDebug.log('WEBSOCKET', 'Connection opened successfully');
+                });
+                
+                window.wsManager.on('message', (data) => {
+                    ContractDebug.log('WEBSOCKET', 'Message received', data);
+                    if (data.type === 'chat_reply' || data.type === 'chat_message') {
+                        // Handle chat messages
+                        const messagesContainer = document.getElementById('chat-messages');
+                        if (messagesContainer) {
+                            // Remove typing indicator if it exists
+                            const typingIndicator = messagesContainer.querySelector('.typing-indicator');
+                            if (typingIndicator) typingIndicator.remove();
+                            
+                            // Add AI response
+                            if (data.message || data.reply) {
+                                addChatMessage(data.message || data.reply, 'ai');
+                            }
+                        }
+                    }
                 });
                 
                 window.wsManager.on('error', (error) => {
@@ -1009,25 +1051,10 @@
             window.ChatConfig.contractId = window.CONTRACT_ID;
             ContractDebug.log('CHAT', 'Set ChatConfig.contractId', window.ChatConfig.contractId);
             
-            // Check if chat functionality is needed before initializing
-            if (typeof initializeChat === 'function') {
-                // Ensure we have a valid contract ID before initializing chat
-                if (window.CONTRACT_ID && window.CONTRACT_ID !== "undefined" && window.CONTRACT_ID !== "" && window.CONTRACT_ID !== "default") {
-                    ContractDebug.log('CHAT', 'Initializing chat functionality with CONTRACT_ID', window.CONTRACT_ID);
-                    initializeChat();
-                } else {
-                    ContractDebug.error('CHAT', 'Cannot initialize chat - invalid CONTRACT_ID', window.CONTRACT_ID);
-                    // Try once more with the URL path as a last resort
-                    const pathContractId = ContractDebug.extractContractIdFromUrl();
-                    if (pathContractId) {
-                        ContractDebug.log('CHAT', 'Recovered contract ID from URL path, retrying chat initialization', pathContractId);
-                        window.CONTRACT_ID = pathContractId;
-                        window.ChatConfig.contractId = pathContractId;
-                        initializeChat();
-                    }
-                }
-            } else {
-                ContractDebug.log('CHAT', 'Chat functionality not used on this page - skipping initialization');
+            // Initialize chat functionality only once
+            if (typeof initializeChat === 'function' && !window.chatInitialized) {
+                window.chatInitialized = true;
+                initializeChat();
             }
             
             // Check if rethink functionality is needed before initializing
@@ -1816,11 +1843,5 @@
             });
         }
     });
-
-    // At the beginning of the DOMContentLoaded handler
-    if (window.customChatImplementation) {
-        debug.log('CHAT', 'Custom chat implementation detected, skipping initialization');
-        return;
-    }
 </script>
 {% endblock %}

@@ -88,8 +88,7 @@ class LandingPageView(AccessMixin, TemplateView):
     template_name = 'users/landing_page.html'
 
     def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated:
-            return redirect('pages:contract_upload')  # Or wherever you want logged-in users to go
+        # Remove the redirection for logged in users to allow them to access the homepage
         return super().dispatch(request, *args, **kwargs)
 
 
@@ -412,4 +411,41 @@ class HelpCenter(TemplateView):
     template_name = 'users/help_center.html'    
 
 
+class TrialSessionView(View):
+    """
+    View that creates a trial session for users who want to try the system without login.
+    """
+    
+    def get(self, request):
+        if not request.user.is_authenticated:
+            # Import User model
+            from django.contrib.auth import get_user_model, login
+            User = get_user_model()
+            
+            # Create a unique temp username
+            import uuid
+            temp_username = f"trial_user_{uuid.uuid4().hex[:8]}"
+            
+            # Create and save a new user
+            user, created = User.objects.get_or_create(
+                username=temp_username,
+                defaults={
+                    'email': f"{temp_username}@example.com",
+                    'is_active': True,
+                    'is_staff': False,  # Explicitly set as non-staff
+                    'is_superuser': False,  # Ensure they can't be superusers
+                }
+            )
+            
+            # Log the user in
+            login(request, user)
+            
+            # Mark this session as a trial session
+            request.session['is_trial_session'] = True
+            request.session['temp_username'] = temp_username
+            request.session.modified = True
+        
+        # Redirect to contract upload page
+        return redirect('pages:contract_upload')
+    
     

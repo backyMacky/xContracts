@@ -6,6 +6,7 @@ from rizz.pages.views import (
     ContractRatingView,
     ContractRethinkView,
     ContractStatisticsView,
+    ContractStatusView,
     DownloadExportView,
     ExportCleanupView,
     SectionEditView,
@@ -17,7 +18,8 @@ from rizz.pages.views import (
     ContractUploadView,
     SuccessView, 
     ContractExtractionView,
-    ExportDataView  # Add this import
+    ExportDataView,
+    RecentContractsView  # Add this import
 )
 
 app_name = 'pages'
@@ -30,6 +32,9 @@ urlpatterns = [
     path('contracts/upload/', ContractUploadView.as_view(), name='contract_upload'),
     path('contracts/success/<int:pk>/', SuccessView.as_view(), name='contract_success'),
     path('contracts/<int:contract_id>/extraction/', ContractExtractionView.as_view(), name='contract_extraction'),
+    
+    # Contract Status Check Route
+    path('contracts/<int:contract_id>/status/', ContractStatusView.as_view(), name='contract_status'),
     
     # Export Routes
     path('contracts/<int:contract_id>/export/<str:export_format>/', ExportDataView.as_view(), name='export_data'),
@@ -77,4 +82,6 @@ urlpatterns = [
     
     # Dynamic Pages Route
     path('<str:template_name>/', dynamic_pages_view, name='dynamic_pages'),
+
+    path('contracts/recent/', RecentContractsView.as_view(), name='recent_contracts'),
 ]

@@ -594,12 +594,10 @@
             <div class="container py-5">
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <h3 class="text-center mb-0">General Summary & Analysis</h3>
-                    <!--
                     <button class="btn btn-primary" id="regenerateAllBtn">
                         <i class="fas fa-sync-alt me-2"></i>Regenerate All
                         <span class="spinner-border spinner-border-sm d-none ms-2" role="status"></span>
                     </button>
-                    -->
                 </div>
             
                 {% for section_key, section in summary_sections.items %}
@@ -918,7 +916,9 @@
 
 {% block extra_js %}
 <script>
-    const CONTRACT_ID = {{ contract.id }};
+    // Make CONTRACT_ID available globally
+    window.CONTRACT_ID = "{{ contract.id }}";
+    
 // Initialize all functionality when document loads
 document.addEventListener('DOMContentLoaded', function() {
     initializeAnalysisSection();
@@ -945,7 +945,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function getContractId() {
-        return CONTRACT_ID;
+        return window.CONTRACT_ID;
     }
 
     // Update export initialization
@@ -1069,7 +1069,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const saveBtn = form.querySelector('.save-edit');
         const content = form.querySelector('textarea').value;
         
+        console.log('[EXTRACTION] Saving section:', sectionKey);
+        Logger.info('Extraction', `Saving section: ${sectionKey}`);
+        
         if (!content.trim()) {
+            console.warn('[EXTRACTION] Empty content for section:', sectionKey);
+            Logger.warn('Extraction', `Empty content for section: ${sectionKey}`);
             showNotification('Content cannot be empty', 'error');
             return;
         }
@@ -1077,6 +1082,9 @@ document.addEventListener('DOMContentLoaded', function() {
         setLoadingState(saveBtn, true);
         
         try {
+            console.log('[EXTRACTION] Sending save request for section:', sectionKey);
+            Logger.debug('Extraction', `Sending save request for section: ${sectionKey}`);
+            
             const response = await fetch(`/pages/contracts/${CONTRACT_ID}/sections/${sectionKey}/edit/`, {
                 method: 'POST',
                 headers: {
@@ -1089,6 +1097,8 @@ document.addEventListener('DOMContentLoaded', function() {
             const data = await response.json();
             
             if (data.status === 'success') {
+                console.log('[EXTRACTION] Section saved successfully:', sectionKey);
+                Logger.info('Extraction', `Section saved successfully: ${sectionKey}`);
                 // Update content view
                 const contentView = card.querySelector('.content-view .content-text');
                 if (contentView) {
@@ -1137,36 +1147,48 @@ document.addEventListener('DOMContentLoaded', function() {
             setLoadingState(button, true);
             if (spinner) spinner.classList.remove('d-none');
             
-            const formData = new FormData();
-            formData.append('section_key', sectionKey);
+            Logger.info('Contract', `Redoing section: ${sectionKey}`);
             
+            // Changed to use form data instead of JSON
             const response = await fetch(`/pages/contracts/${CONTRACT_ID}/sections/${sectionKey}/redo/`, {
                 method: 'POST',
-                body: formData,
                 headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
                     'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                }
+                },
+                body: new URLSearchParams({
+                    'section_key': sectionKey,
+                    'update_database': 'true' // Explicit flag for server to update DB
+                })
             });
-    
+
             if (!response.ok) {
-                const text = await response.text();
-                console.error('Server response:', text);
-                throw new Error(`Request failed: ${response.status} ${response.statusText}`);
+                throw new Error(`Request failed: ${response.statusText}`);
             }
             
             const data = await response.json();
             
             if (data.status === 'success') {
+                Logger.info('Contract', `Section updated in database: ${sectionKey}`);
+                
                 const contentView = card.querySelector('.content-view .content-text');
                 if (contentView) {
                     contentView.innerHTML = data.content.replace(/\n/g, '<br>');
                 }
-                showNotification('Section regenerated successfully', 'success');
+                
+                // Also update the edit form textarea if it exists
+                const editTextarea = card.querySelector('.content-edit textarea');
+                if (editTextarea) {
+                    editTextarea.value = data.content;
+                }
+                
+                showNotification('Section regenerated and saved to database', 'success');
             } else {
                 throw new Error(data.message || 'Failed to regenerate section');
             }
         } catch (error) {
-            console.error('Section redo error:', error);
+            console.error('Redo error:', error);
+            Logger.error('Contract', `Failed to update section in database: ${error.message}`);
             showNotification('Error redoing section: ' + error.message, 'error');
         } finally {
             setLoadingState(button, false);
@@ -1174,8 +1196,9 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+
     async function handleRegenerateAll(feedback = '') {
-        const button = document.getElementById('regenerateBtn') || document.getElementById('regenerateAllBtn');
+        const button = document.getElementById('regenerateAllBtn');
         if (!button) return;
     
         const spinner = button.querySelector('.spinner-border');
@@ -1188,34 +1211,35 @@ document.addEventListener('DOMContentLoaded', function() {
             setLoadingState(button, true);
             if (spinner) spinner.classList.remove('d-none');
             
-            const formData = new FormData();
-            formData.append('action', 'regenerate');
-            formData.append('feedback', feedback);
-            
             const response = await fetch(`/pages/contracts/${CONTRACT_ID}/regenerate/`, {
                 method: 'POST',
-                body: formData,
                 headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
                     'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                }
+                },
+                body: new URLSearchParams({
+                    'action': 'regenerate',
+                    'feedback': feedback,
+                    'update_database': 'true' // Explicit flag for server to update DB
+                })
             });
     
             if (!response.ok) {
-                const text = await response.text();
-                console.error('Server response:', text);
-                throw new Error(`HTTP error! status: ${response.status} ${response.statusText}`);
+                throw new Error(`HTTP error! status: ${response.status}`);
             }
     
             const data = await response.json();
             
             if (data.status === 'success') {
-                showNotification('Analysis regenerated successfully. Reloading...', 'success');
+                Logger.info('Contract', `All sections updated in database for contract: ${CONTRACT_ID}`);
+                showNotification('Analysis regenerated and saved to database. Reloading...', 'success');
                 setTimeout(() => location.reload(), 1500);
             } else {
                 throw new Error(data.message || 'Failed to regenerate analysis');
             }
         } catch (error) {
             console.error('Regenerate error:', error);
+            Logger.error('Contract', `Failed to update all sections in database: ${error.message}`);
             showNotification('Error regenerating analysis: ' + error.message, 'error');
         } finally {
             // Reset loading state
@@ -1324,42 +1348,78 @@ document.addEventListener('DOMContentLoaded', function() {
         try {
             setLoadingState(button, true);
             if (spinner) spinner.classList.remove('d-none');
-    
-            const formData = new FormData();
-            formData.append('action', 'redo_term');
-            formData.append('term_id', termId);
             
+            Logger.info('Contract', `Redoing term with ID: ${termId}`);
+    
+            // Changed to use form data instead of JSON
             const response = await fetch(`/pages/contracts/${CONTRACT_ID}/terms/${termId}/redo/`, {
                 method: 'POST',
-                body: formData,
                 headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
                     'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                }
+                },
+                body: new URLSearchParams({
+                    'action': 'redo_term',
+                    'term_id': termId,
+                    'update_database': 'true' // Explicit flag for server to update DB
+                })
             });
     
             if (!response.ok) {
-                const text = await response.text();
-                console.error('Server response:', text);
-                throw new Error(`Request failed: ${response.status} ${response.statusText}`);
+                throw new Error(`Request failed: ${response.statusText}`);
             }
             
             const data = await response.json();
             
             if (data.status === 'success') {
-                // Update the term UI with new data
+                Logger.info('Contract', `Term updated in database for ID: ${termId}`);
+                
+                // Update the term UI with new data from database
                 if (data.term) {
                     updateTermRow(row, data.term);
+                    // Update any form inputs to match the database values
+                    updateTermEditForm(row, data.term);
                 }
-                showNotification('Term regenerated successfully', 'success');
+                showNotification('Term regenerated and saved to database', 'success');
             } else {
                 throw new Error(data.message || 'Failed to regenerate term');
             } 
         } catch (error) {
             console.error('Term redo error:', error);
+            Logger.error('Contract', `Failed to update term in database: ${error.message}`);
             showNotification('Error redoing term: ' + error.message, 'error');
         } finally {
             setLoadingState(button, false);
             if (spinner) spinner.classList.add('d-none');
+        }
+    }
+
+    // Helper function to also update the edit form with the latest values from database
+    function updateTermEditForm(row, termData) {
+        if (!termData) return;
+        
+        // Update term input
+        const termInput = row.querySelector('.term-edit [data-field="term"]');
+        if (termInput && termData.term) {
+            termInput.value = termData.term;
+        }
+        
+        // Update description textarea
+        const descriptionTextarea = row.querySelector('.term-edit [data-field="description"]');
+        if (descriptionTextarea && termData.description) {
+            descriptionTextarea.value = termData.description;
+        }
+        
+        // Update risk select
+        const riskSelect = row.querySelector('.term-edit [data-field="risk"]');
+        if (riskSelect && termData.risk) {
+            riskSelect.value = termData.risk;
+        }
+        
+        // Update compliance select
+        const complianceSelect = row.querySelector('.term-edit [data-field="compliance"]');
+        if (complianceSelect && termData.compliance) {
+            complianceSelect.value = termData.compliance;
         }
     }
 
@@ -1408,36 +1468,45 @@ function updateTermRow(row, termData) {
     }
 }
 
-async function handleCategoryRedo(button) {
-    const category = button.dataset.category;
-    const section = button.closest('.category-section');
-    const spinner = button.querySelector('.spinner-border');
-    
-    setLoadingState(button, true);
-    section.classList.add('loading');
-    
-    try {
-        const response = await fetch(`/pages/contracts/${CONTRACT_ID}/categories/${category}/redo/`, {
-            method: 'POST',
-            headers: {
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-            }
-        });
-
-        const data = await response.json();
+    async function handleCategoryRedo(button) {
+        const category = button.dataset.category;
+        const section = button.closest('.category-section');
+        const spinner = button.querySelector('.spinner-border');
         
-        if (data.status === 'success') {
-            showNotification('Category regenerated successfully. Reloading...', 'success');
-            setTimeout(() => location.reload(), 1500);
-        } else {
-            throw new Error(data.message || 'Failed to regenerate category');
+        setLoadingState(button, true);
+        section.classList.add('loading');
+        
+        try {
+            Logger.info('Contract', `Redoing category: ${category}`);
+            
+            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/categories/${category}/redo/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: new URLSearchParams({
+                    'category': category,
+                    'update_database': 'true' // Explicit flag for server to update DB
+                })
+            });
+
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                Logger.info('Contract', `Category terms updated in database: ${category}`);
+                showNotification('Category regenerated and saved to database. Reloading...', 'success');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                throw new Error(data.message || 'Failed to regenerate category');
+            }
+        } catch (error) {
+            Logger.error('Contract', `Failed to update category in database: ${error.message}`);
+            showNotification(error.message, 'error');
+            setLoadingState(button, false);
+            section.classList.remove('loading');
         }
-    } catch (error) {
-        showNotification(error.message, 'error');
-        setLoadingState(button, false);
-        section.classList.remove('loading');
     }
-}
 
     function handleRedoAllTerms() {
         const button = document.getElementById('redoAllTermsBtn');
@@ -1447,11 +1516,17 @@ async function handleCategoryRedo(button) {
         
         button.addEventListener('click', async function(e) {
             e.preventDefault();
+            
+            // Show progress overlay
+            const progress = showProgressIndicator('Regenerating all terms...');
+            
             try {
                 // Show loading state
                 this.disabled = true;
                 if (spinner) spinner.classList.remove('d-none');
     
+                Logger.info('Contract', `Redoing all terms for contract: ${CONTRACT_ID}`);
+                
                 const response = await fetch(`/pages/contracts/${CONTRACT_ID}/terms/redo-all/`, {
                     method: 'POST',
                     headers: {
@@ -1459,24 +1534,35 @@ async function handleCategoryRedo(button) {
                         'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
                     },
                     body: new URLSearchParams({
-                        'action': 'redo_all_terms'
+                        'action': 'redo_all_terms',
+                        'update_database': 'true' // Explicit flag for server to update DB
                     })
                 });
-    
+
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
-    
+
                 const data = await response.json();
                 
                 if (data.status === 'success') {
-                    showNotification('All terms regenerated successfully. Reloading...', 'success');
+                    Logger.info('Contract', `All terms updated in database for contract: ${CONTRACT_ID}`);
+                    
+                    progress.update('All terms regenerated and saved to database!');
+                    progress.complete('Reloading page...', false);
+                    
+                    showNotification('All terms regenerated and saved to database. Reloading...', 'success');
                     setTimeout(() => location.reload(), 1500);
                 } else {
                     throw new Error(data.message || 'Failed to regenerate terms');
                 }
             } catch (error) {
                 console.error('Error regenerating terms:', error);
+                Logger.error('Contract', `Failed to update all terms in database: ${error.message}`);
+                
+                if (progress && progress.complete) {
+                    progress.complete('Error regenerating terms: ' + error.message, true);
+                }
                 showNotification('Error regenerating terms: ' + error.message, 'error');
             } finally {
                 // Reset loading state
@@ -1526,34 +1612,24 @@ async function handleCategoryRedo(button) {
         }
     }
     
-    async function handleApiCall(url, method = 'POST', formData = null) {
+    async function handleApiCall(url, method = 'POST', data = null) {
         try {
             const options = {
                 method,
                 headers: {
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                    'Content-Type': 'application/json'
                 }
             };
             
-            if (formData) {
-                options.body = formData;
+            if (data) {
+                options.body = JSON.stringify(data);
             }
             
             const response = await fetch(url, options);
             
             if (!response.ok) {
-                let errorMessage = '';
-                try {
-                    // Try to get JSON error
-                    const errorData = await response.json();
-                    errorMessage = errorData.message || `Error: ${response.status} ${response.statusText}`;
-                } catch (e) {
-                    // If not JSON, get text
-                    const errorText = await response.text();
-                    console.error('Server error text:', errorText);
-                    errorMessage = `Error: ${response.status} ${response.statusText}`;
-                }
-                throw new Error(errorMessage);
+                throw new Error(`Request failed: ${response.statusText}`);
             }
             
             return await response.json();
@@ -1993,6 +2069,361 @@ initializeSharing();
             setLoadingState(button, false);
         }
     }
+
+    // Logger implementation
+    window.Logger = {
+        logs: [],
+        maxLogSize: 1000,
+        
+        debug: function(component, message, data) {
+            this.log('DEBUG', component, message, data);
+        },
+        
+        info: function(component, message, data) {
+            this.log('INFO', component, message, data);
+        },
+        
+        warn: function(component, message, data) {
+            this.log('WARN', component, message, data);
+        },
+        
+        error: function(component, message, data) {
+            this.log('ERROR', component, message, data);
+        },
+        
+        log: function(level, component, message, data) {
+            const timestamp = new Date().toISOString();
+            
+            const logEntry = {
+                timestamp: timestamp,
+                level: level,
+                component: component,
+                message: message,
+                data: data
+            };
+            
+            this.logs.push(logEntry);
+            
+            // Keep logs under the maximum size
+            if (this.logs.length > this.maxLogSize) {
+                this.logs.shift();
+            }
+            
+            // Output to console if debug is enabled
+            if (window.DEBUG && window.DEBUG.enabled && window.DEBUG.logToConsole) {
+                if (window.DEBUG.logLevels[level] && 
+                    (window.DEBUG.logEvents[component.toLowerCase()] || true)) {
+                    console.log(`[${level}] [${component}] ${message}`, data || '');
+                }
+            }
+        },
+        
+        getLogs: function() {
+            return this.logs;
+        },
+        
+        clearLogs: function() {
+            this.logs = [];
+        }
+    };
+    
+    // Debug logging configuration
+    window.DEBUG = {
+        enabled: true,
+        logToConsole: true,
+        logToServer: true,
+        logLevels: {
+            DEBUG: true,
+            INFO: true,
+            WARN: true,
+            ERROR: true
+        },
+        logEvents: {
+            websocket: true,
+            network: true,
+            ui: true,
+            performance: true,
+            errors: true
+        },
+        maxLogSize: 1000
+    };
+    
+    // Load any persisted logs from localStorage
+    try {
+        const persistedLogs = localStorage.getItem('persistentLogs');
+        if (persistedLogs) {
+            const logs = JSON.parse(persistedLogs);
+            console.log(`[DEBUG] Loaded ${logs.length} persisted logs from previous page`);
+            
+            // Add a separator for logs from previous page
+            Logger.info('Debug', '---------------------- LOGS FROM PREVIOUS PAGE ----------------------');
+            
+            // Add persisted logs to current logs
+            logs.forEach(log => {
+                Logger.logs.push(log);
+            });
+            
+            Logger.info('Debug', '---------------------- CURRENT PAGE LOGS ----------------------');
+        }
+    } catch (e) {
+        console.error('Error loading persisted logs:', e);
+    }
+    
+    // Setup debug tools
+    function setupDebugTools() {
+        // Add global access to logger
+        window.Logger = Logger;
+        
+        // Create debug panel (hidden by default)
+        const debugPanel = document.createElement('div');
+        debugPanel.id = 'debug-panel';
+        debugPanel.style.cssText = `
+            position: fixed;
+            bottom: -500px;
+            right: 20px;
+            width: 80%;
+            max-width: 1000px;
+            height: 500px;
+            background: rgba(0,0,0,0.9);
+            color: #0f0;
+            border: 1px solid #0f0;
+            border-bottom: none;
+            z-index: 9999;
+            font-family: monospace;
+            padding: 10px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            transition: bottom 0.3s ease;
+            border-radius: 10px 10px 0 0;
+        `;
+        
+        // Add content
+        debugPanel.innerHTML = `
+            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                <h3 style="margin: 0; color: #0f0;">Debug Console</h3>
+                <div>
+                    <button id="debug-persist" style="background: #030; color: white; border: 1px solid #0f0; margin-right: 5px;">Persist Logs</button>
+                    <button id="debug-clear" style="background: #300; color: white; border: 1px solid #f00; margin-right: 5px;">Clear</button>
+                    <button id="debug-close" style="background: #300; color: white; border: 1px solid #f00;">Close</button>
+                </div>
+            </div>
+            <div id="debug-content" style="flex: 1; overflow-y: auto; background: rgba(0,0,0,0.8); padding: 10px; border-radius: 5px;"></div>
+            <div style="margin-top: 10px;">
+                <input id="debug-filter" type="text" placeholder="Filter logs..." style="width: 100%; background: #111; color: #0f0; border: 1px solid #0f0; padding: 5px;">
+            </div>
+        `;
+        
+        document.body.appendChild(debugPanel);
+        
+        // Add toggle button
+        const toggleButton = document.createElement('button');
+        toggleButton.id = 'debug-toggle';
+        toggleButton.innerText = 'Debug';
+        toggleButton.style.cssText = `
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            color: #0f0;
+            border: 1px solid #0f0;
+            padding: 5px 10px;
+            border-radius: 5px;
+            z-index: 9999;
+            font-family: monospace;
+            cursor: pointer;
+        `;
+        
+        document.body.appendChild(toggleButton);
+        
+        // Toggle debug panel
+        toggleButton.addEventListener('click', function() {
+            const panel = document.getElementById('debug-panel');
+            if (panel.style.bottom === '0px') {
+                panel.style.bottom = '-500px';
+            } else {
+                panel.style.bottom = '0px';
+                updateDebugPanel();
+            }
+        });
+        
+        // Close debug panel
+        document.getElementById('debug-close').addEventListener('click', function() {
+            document.getElementById('debug-panel').style.bottom = '-500px';
+        });
+        
+        // Clear logs
+        document.getElementById('debug-clear').addEventListener('click', function() {
+            Logger.clearLogs();
+            localStorage.removeItem('persistentLogs');
+            updateDebugPanel();
+        });
+        
+        // Persist logs across page loads
+        document.getElementById('debug-persist').addEventListener('click', function() {
+            const logs = Logger.getLogs();
+            localStorage.setItem('persistentLogs', JSON.stringify(logs));
+            console.log('[DEBUG] Logs persisted to localStorage for cross-page debugging');
+            this.style.backgroundColor = '#0a0';
+            setTimeout(() => {
+                this.style.backgroundColor = '#030';
+            }, 500);
+        });
+        
+        // Filter logs
+        document.getElementById('debug-filter').addEventListener('input', function() {
+            updateDebugPanel();
+        });
+        
+        // Function to update debug panel with logs
+        function updateDebugPanel() {
+            const content = document.getElementById('debug-content');
+            const filter = document.getElementById('debug-filter').value.toLowerCase();
+            
+            content.innerHTML = '';
+            
+            const logs = Logger.getLogs();
+            logs.forEach(log => {
+                // Apply filter
+                const logString = `${log.timestamp} [${log.level}] [${log.component}] ${log.message}`;
+                if (filter && !logString.toLowerCase().includes(filter)) {
+                    return;
+                }
+                
+                const logEntry = document.createElement('div');
+                logEntry.className = `log-entry log-${log.level.toLowerCase()}`;
+                logEntry.style.marginBottom = '5px';
+                logEntry.style.borderLeft = `3px solid ${getLevelColor(log.level)}`;
+                logEntry.style.paddingLeft = '5px';
+                
+                logEntry.innerHTML = `
+                    <span style="color: #999;">${formatTimestamp(log.timestamp)}</span>
+                    <span style="color: ${getLevelColor(log.level)};">[${log.level}]</span>
+                    <span style="color: #9cf;">[${log.component}]</span>
+                    <span style="color: #fff;">${log.message}</span>
+                    ${log.data ? `<pre style="margin: 5px 0 0 10px; font-size: 12px; color: #ddd;">${typeof log.data === 'object' ? JSON.stringify(log.data, null, 2) : log.data}</pre>` : ''}
+                `;
+                
+                content.appendChild(logEntry);
+            });
+            
+            // Auto-scroll to bottom
+            content.scrollTop = content.scrollHeight;
+        }
+        
+        // Format timestamp for display
+        function formatTimestamp(timestamp) {
+            const date = new Date(timestamp);
+            return date.toLocaleTimeString('en-US', {
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                fractionalSecondDigits: 3
+            });
+        }
+        
+        // Get color for log level
+        function getLevelColor(level) {
+            switch(level) {
+                case 'DEBUG': return '#59f';
+                case 'INFO': return '#5f9';
+                case 'WARN': return '#fc3';
+                case 'ERROR': return '#f44';
+                default: return '#fff';
+            }
+        }
+    }
+    
+    // Initialize debug tools
+    setupDebugTools();
+    
+    // Add some initial debug logs
+    Logger.info('Application', 'Extraction Step 2 initialized');
+    Logger.debug('Page', 'Debug console available - click the Debug button in the bottom right');
+    
+    // Add general application logging
+    console.log('[INFO] Extraction Step 2 application initialized');
+    console.log('[DEBUG] Logging system active - check browser console for updates');
+    
+    // Log any contract data that might be available
+    if (window.CONTRACT_ID) {
+        console.log('[INFO] Working with contract ID:', window.CONTRACT_ID);
+        Logger.info('Contract', `Active contract ID: ${window.CONTRACT_ID}`);
+    }
+    
+    // Create periodic status logging
+    setInterval(() => {
+        console.log('[STATUS] Application running - ' + new Date().toLocaleTimeString());
+        Logger.debug('System', 'Heartbeat check - application active');
+    }, 60000); // Log status every minute
+    
+    // Log network activity
+    const originalFetch = window.fetch;
+    window.fetch = function() {
+        const url = arguments[0];
+        console.log('[NETWORK] Fetch request to:', url);
+        Logger.debug('Network', `Fetch request to: ${url}`);
+        return originalFetch.apply(this, arguments).then(response => {
+            console.log('[NETWORK] Response received from:', url, response.status);
+            Logger.debug('Network', `Response from ${url}: ${response.status}`);
+            return response;
+        }).catch(error => {
+            console.error('[NETWORK] Error in fetch request:', url, error);
+            Logger.error('Network', `Error fetching ${url}`, error);
+            throw error;
+        });
+    };
+    
+    // Log XMLHttpRequest
+    const originalXHROpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function() {
+        const method = arguments[0];
+        const url = arguments[1];
+        console.log('[NETWORK] XHR request:', method, url);
+        Logger.debug('Network', `XHR ${method} request to: ${url}`);
+        return originalXHROpen.apply(this, arguments);
+    };
+    
+    // Log user interactions
+    document.addEventListener('click', function(e) {
+        const target = e.target.tagName;
+        const id = e.target.id || '';
+        const className = e.target.className || '';
+        console.log('[UI] User clicked:', target, id ? `#${id}` : '', className ? `.${className}` : '');
+        Logger.debug('UI', `User clicked: ${target}${id ? ` #${id}` : ''}${className ? ` .${className}` : ''}`);
+    }, true);
+    
+    // Log form submissions
+    document.addEventListener('submit', function(e) {
+        const formId = e.target.id || 'unknown-form';
+        console.log('[USER] Form submitted:', formId);
+        Logger.info('Form', `Form submitted: ${formId}`);
+    }, true);
+    
+    // Performance monitoring
+    if (window.performance) {
+        console.log('[PERFORMANCE] Page load time:', 
+            Math.round(performance.now()), 'ms');
+        Logger.info('Performance', `Page loaded in ${Math.round(performance.now())}ms`);
+        
+        // Monitor long tasks
+        const observer = new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+                console.log('[PERFORMANCE] Long task detected:', 
+                    Math.round(entry.duration), 'ms');
+                Logger.warn('Performance', `Long task: ${Math.round(entry.duration)}ms`);
+            }
+        });
+        
+        try {
+            observer.observe({entryTypes: ['longtask']});
+        } catch (e) {
+            console.warn('[PERFORMANCE] LongTask observation not supported');
+        }
+    }
+    
+    console.log('[INFO] Logging system fully initialized');
 });
 </script>
 {% endblock %}

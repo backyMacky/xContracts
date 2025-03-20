@@ -157,7 +157,7 @@
                                                 onclick="setDeleteId({{ analytic.id }})">
                                             Delete
                                         </button>
-                                        <button class="btn btn-success btn-sm">
+                                        <button class="btn btn-success btn-sm view-analytics-btn" data-id="{{ analytic.id }}">
                                                  
                                             View
                                         </button>
@@ -395,28 +395,38 @@
                     <h5 class="mb-0">Common Terms Analysis</h5>
                 </div>
                 <div class="card-body">
+                    {% if term_data %}
                     <div class="row g-3">
                         {% for term in term_data %}
                         <div class="col-xl-4 col-md-6">
                             <div class="p-3 border rounded">
                                 <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <h6 class="mb-0">{{ term.term|title }}</h6>
+                                    <h6 class="mb-0">{{ term.term|default:"Unknown Term"|title }}</h6>
                                     <span class="badge {% if term.risk == 'HIGH' %}bg-danger{% elif term.risk == 'MEDIUM' %}bg-warning{% else %}bg-success{% endif %}">
-                                        {{ term.risk }}
+                                        {{ term.risk|default:"LOW" }}
                                     </span>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center">
                                     <span class="text-muted">Occurrences</span>
-                                    <span class="fw-bold">{{ term.count }}</span>
+                                    <span class="fw-bold">{{ term.count|default:0 }}</span>
                                 </div>
                                 <div class="progress custom-progress mt-2">
-                                    <div class="progress-bar" role="progressbar" 
-                                         style="width: {{ term.percentage|floatformat:1 }}%"></div>
+                                    <div class="progress-bar bg-primary" role="progressbar" 
+                                         style="width: {{ term.percentage|default:0|floatformat:1 }}%" 
+                                         aria-valuenow="{{ term.percentage|default:0|floatformat:1 }}" 
+                                         aria-valuemin="0" 
+                                         aria-valuemax="100"></div>
                                 </div>
                             </div>
                         </div>
                         {% endfor %}
                     </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        No term data available. Please make sure you have contract data with extracted terms.
+                    </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -460,6 +470,7 @@
 let riskChart = null;
 let complianceChart = null;
 let deleteAnalyticsId = null;
+const CSRF_TOKEN = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
 // Initialize everything when DOM is loaded
 document.addEventListener('DOMContentLoaded', function() {
@@ -484,50 +495,56 @@ function initializeRiskChart() {
         riskChart.destroy();
     }
 
-    const riskData = JSON.parse(riskCtx.dataset.chartData || '{}');
-    riskChart = new Chart(riskCtx, {
-        type: 'doughnut',
-        data: {
-            labels: ['High Risk', 'Medium Risk', 'Low Risk'],
-            datasets: [{
-                data: [
-                    riskData.high || 0,
-                    riskData.medium || 0,
-                    riskData.low || 0
-                ],
-                backgroundColor: [
-                    'rgba(220, 53, 69, 0.8)',  // Red for High Risk
-                    'rgba(255, 193, 7, 0.8)',  // Yellow for Medium Risk
-                    'rgba(25, 135, 84, 0.8)'   // Green for Low Risk
-                ],
-                borderWidth: 1,
-                borderColor: '#fff'
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: {
-                        padding: 20
-                    }
-                },
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            const label = context.label || '';
-                            const value = context.formattedValue;
-                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                            const percentage = ((context.raw / total) * 100).toFixed(1);
-                            return `${label}: ${value} (${percentage}%)`;
+    try {
+        const riskData = JSON.parse(riskCtx.dataset.chartData || '{}');
+        
+        // Extract data from the backend format
+        const highRisk = riskData.HIGH || 0;
+        const mediumRisk = riskData.MEDIUM || 0;
+        const lowRisk = riskData.LOW || 0;
+        
+        riskChart = new Chart(riskCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['High Risk', 'Medium Risk', 'Low Risk'],
+                datasets: [{
+                    data: [highRisk, mediumRisk, lowRisk],
+                    backgroundColor: [
+                        'rgba(220, 53, 69, 0.8)',  // Red for High Risk
+                        'rgba(255, 193, 7, 0.8)',  // Yellow for Medium Risk
+                        'rgba(25, 135, 84, 0.8)'   // Green for Low Risk
+                    ],
+                    borderWidth: 1,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 20
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.formattedValue;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((context.raw / total) * 100).toFixed(1);
+                                return `${label}: ${value} (${percentage}%)`;
+                            }
                         }
                     }
                 }
             }
-        }
-    });
+        });
+    } catch (error) {
+        console.error('Error initializing risk chart:', error);
+    }
 }
 
 // Initialize Compliance Trend Chart

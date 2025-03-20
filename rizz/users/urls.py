@@ -5,7 +5,7 @@ from rizz.users.views import (AboutPageView, AdminContactRequestsView, BasePageV
                     LoginView, LogoutView, SubmitRatingView, SubscribersListView, TermsConditionsView, UserDetailView,
                     UserUpdateView, ProfileUpdateView, ManageAdminsView,StartFreeTrialView, 
                     ManageEmailsView, UpdateEmailView,DeleteEmailView, HowItWorksView, FeaturesView,
-                    AdminProfileView, AdminProfileUpdateView)
+                    AdminProfileView, AdminProfileUpdateView, TrialSessionView)
 
  
 #Name of the installed app
@@ -69,5 +69,7 @@ urlpatterns = [
     
     # Rating feedback mechanism
    path('submit-rating/', SubmitRatingView.as_view(), name='submit_rating'),
+
+    path("trial/", view=TrialSessionView.as_view(), name="trial_session"),
 
 ]

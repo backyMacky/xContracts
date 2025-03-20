@@ -916,7 +916,9 @@
 
 {% block extra_js %}
 <script>
-    const CONTRACT_ID = {{ contract.id }};
+    // Make CONTRACT_ID available globally
+    window.CONTRACT_ID = "{{ contract.id }}";
+    
 // Initialize all functionality when document loads
 document.addEventListener('DOMContentLoaded', function() {
     initializeAnalysisSection();
@@ -943,7 +945,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function getContractId() {
-        return CONTRACT_ID;
+        return window.CONTRACT_ID;
     }
 
     // Update export initialization

@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.coverage
+.tox/
+.pytest_cache/
+htmlcov/
+*.log
+
+# Environment
+.env
+.venv
+venv/
+ENV/
+
+# IDE
+.idea/
+.vscode/
+
+# Local development
+media/
+static/
+staticfiles/
+
+# Node
+node_modules/
+
+# OS
+.DS_Store

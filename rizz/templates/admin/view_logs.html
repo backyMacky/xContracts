@@ -1,0 +1,180 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}
+<style>
+  .log-container {
+    margin-top: 20px;
+    display: flex;
+  }
+  .log-list {
+    width: 30%;
+    padding-right: 20px;
+  }
+  .log-content {
+    width: 70%;
+  }
+  .log-file {
+    font-family: monospace;
+    background: #f8f8f8;
+    border: 1px solid #ddd;
+    padding: 15px;
+    overflow: auto;
+    max-height: 600px;
+    white-space: pre-wrap;
+  }
+  .log-item {
+    margin-bottom: 5px;
+    padding: 5px;
+    background: #f4f4f4;
+    border-radius: 3px;
+  }
+  .log-item a {
+    display: block;
+    text-decoration: none;
+  }
+  .log-item a:hover {
+    background: #e8e8e8;
+  }
+  .log-item.selected {
+    background: #79aec8;
+    color: white;
+  }
+  .log-item.selected a {
+    color: white;
+  }
+  .log-meta {
+    font-size: 0.8em;
+    color: #666;
+    margin-top: 3px;
+  }
+  .log-actions {
+    display: flex;
+    margin-bottom: 15px;
+    gap: 10px;
+  }
+  .log-filter {
+    display: flex;
+    margin-bottom: 15px;
+    max-width: 100%;
+  }
+  .log-filter input {
+    flex-grow: 1;
+    padding: 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px 0 0 4px;
+  }
+  .log-filter button {
+    padding: 8px 15px;
+    background: #79aec8;
+    color: white;
+    border: none;
+    border-radius: 0 4px 4px 0;
+    cursor: pointer;
+  }
+  .error-line {
+    background-color: #ffecec;
+    color: #c00;
+  }
+  .warning-line {
+    background-color: #fffbe5;
+    color: #c90;
+  }
+  .info-line {
+    background-color: #e7f5fe;
+    color: #07b;
+  }
+  .debug-line {
+    color: #888;
+  }
+  .highlight {
+    background-color: #ffff99;
+    font-weight: bold;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="module">
+  <h1>Log Viewer</h1>
+  
+  <div class="log-actions">
+    <a href="{% url 'admin:pages_logentry_changelist' %}" class="button">Refresh Logs</a>
+    <a href="{% url 'admin:clear_logs' %}" class="button" onclick="return confirm('Are you sure you want to clear all logs except the most recent one?')">Clear Old Logs</a>
+    {% if selected_log %}
+    <a href="{% url 'admin:download_log' log_name=selected_log %}" class="button">Download Log</a>
+    {% endif %}
+  </div>
+  
+  <div class="log-container">
+    <div class="log-list">
+      <h3>Available Logs</h3>
+      {% if logs %}
+        <ul>
+          {% for log in logs %}
+            <li class="log-item {% if log.name == selected_log %}selected{% endif %}">
+              <a href="?log={{ log.name }}{% if filter_term %}&filter={{ filter_term }}{% endif %}">
+                {{ log.name }}
+                <div class="log-meta">
+                  {{ log.size }} - {{ log.modified_date }}
+                </div>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>No logs found.</p>
+      {% endif %}
+    </div>
+    
+    <div class="log-content">
+      {% if selected_log %}
+        <h3>Contents of {{ selected_log }}</h3>
+        
+        <form class="log-filter" method="get" action="">
+          <input type="hidden" name="log" value="{{ selected_log }}">
+          <input type="text" name="filter" placeholder="Filter log content..." value="{{ filter_term }}">
+          <button type="submit">Filter</button>
+        </form>
+        
+        <div class="log-file" id="logContent">
+          {% if log_content %}
+            {{ log_content|linebreaks }}
+          {% else %}
+            <p>Log file is empty.</p>
+          {% endif %}
+        </div>
+      {% else %}
+        <p>Select a log file from the list to view its contents.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if selected_log %}
+<script>
+  // Highlight different log levels
+  document.addEventListener('DOMContentLoaded', function() {
+    const logContent = document.getElementById('logContent');
+    if (logContent) {
+      let content = logContent.innerHTML;
+      
+      // Add classes for different log levels
+      content = content.replace(/ERROR|CRITICAL/g, '<span class="error-line">$&</span>');
+      content = content.replace(/WARNING/g, '<span class="warning-line">$&</span>');
+      content = content.replace(/INFO/g, '<span class="info-line">$&</span>');
+      content = content.replace(/DEBUG/g, '<span class="debug-line">$&</span>');
+      
+      // Highlight filter term if present
+      const filterTerm = '{{ filter_term }}';
+      if (filterTerm) {
+        const regex = new RegExp(filterTerm, 'gi');
+        content = content.replace(regex, '<span class="highlight">$&</span>');
+      }
+      
+      logContent.innerHTML = content;
+    }
+  });
+</script>
+{% endif %}
+{% endblock %} 

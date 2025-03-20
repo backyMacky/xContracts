@@ -3,29 +3,165 @@
 
 {% block title %}Contract Analysis{% endblock %}
 
+{% block extra_css %}
+<style>
+    /* Floating Navigation Menu */
+    .floating-nav {
+        position: fixed;
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 1000;
+        background: white;
+        border-radius: 50px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .nav-item {
+        width: 45px;
+        height: 45px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: white;
+        color: #4F46E5;
+        border: 2px solid #4F46E5;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+
+    .nav-item:hover {
+        background: #4F46E5;
+        color: white;
+        transform: scale(1.1);
+    }
+
+    .nav-item .tooltip {
+        position: absolute;
+        right: 60px;
+        background: #4F46E5;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 12px;
+        white-space: nowrap;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s ease;
+    }
+
+    .nav-item:hover .tooltip {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    /* Section IDs for scroll targets */
+    #deliverables-section,
+    #standard-clauses-section,
+    #conversation-section,
+    #rethink-section {
+        scroll-margin-top: 20px;
+    }
+
+    /* Smooth scroll behavior */
+    html {
+        scroll-behavior: smooth;
+    }
+
+    .link-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: rgba(13, 110, 253, 0.1);
+        margin: 0 4px;
+        transition: all 0.3s ease;
+    }
+    
+    .link-icon:hover {
+        background: rgba(13, 110, 253, 0.2);
+        transform: translateY(-2px);
+    }
+    
+    .link-icon i {
+        font-size: 14px;
+        color: #0d6efd;
+    }
+    
+    /* Tooltip customization */
+    .tooltip {
+        font-size: 12px;
+    }
+    
+    .tooltip-inner {
+        background-color: #0d6efd;
+        padding: 8px 12px;
+        border-radius: 6px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .tooltip.bs-tooltip-top .arrow::before {
+        border-top-color: #0d6efd;
+    }
+</style>
+{% endblock %}
+
 {% block page_content %}
+<!-- Floating Navigation Menu -->
+<div class="floating-nav">
+    <div class="nav-item" onclick="scrollToSection('deliverables-section')">
+        <i class="fas fa-tasks"></i>
+        <span class="tooltip">Key Deliverables</span>
+    </div>
+    <div class="nav-item" onclick="scrollToSection('standard-clauses-section')">
+        <i class="fas fa-file-alt"></i>
+        <span class="tooltip">Standard Clauses</span>
+    </div>
+    <div class="nav-item" onclick="scrollToSection('conversation-section')">
+        <i class="fas fa-comments"></i>
+        <span class="tooltip">Conversation</span>
+    </div>
+    <div class="nav-item" onclick="scrollToSection('rethink-section')">
+        <i class="fas fa-lightbulb"></i>
+        <span class="tooltip">Rethink Analysis</span>
+    </div>
+</div>
+
+<div class="jumbotron bg-gradient-primary text-black text-center py-4 mb-4">
+    <h1 class="display-5">Contract Extraction - Step 1</h1>
+    <p class="lead">Review and verify extracted partner and contract details</p>
+</div>
 <div class="container-fluid p-4">
     <!-- Partner Information Card -->
     <div class="card shadow mb-4">
         <div class="card-header bg-gradient-primary py-3">
-            <h6 class="m-0 font-weight-bold text-center text-primary">Partner Information</h6>
+            <!-- Updated Partner Information Header with icon -->
+            <h6 class="m-0 font-weight-bold text-center text-primary"><i class="fas fa-address-card me-2"></i>Partner Information</h6>
         </div>
         <div class="card-body">
             <div class="row">
                 <div class="col-md-6">
                     <div class="info-item mb-3">
                         <label class="text-dark mb-1">Company Name</label>
-                        <div class="h5 mb-0 h5 mb-0 text-info">{{ partner_info.company_name|default:"Not provided" }}</div>
+                        <div class="h5 mb-0 text-info">{{ partner_info.company_name|default:"Not provided" }}</div>
                     </div>
                     <div class="info-item mb-3">
                         <label class="text-dark mb-1">Phone Number</label>
-                        <div class="h5 mb-0 h5 mb-0 text-info">{{ partner_info.phone|default:"Not provided" }}</div>
+                        <div class="h5 mb-0 text-info">{{ partner_info.phone|default:"Not provided" }}</div>
                     </div>
                 </div>
                 <div class="col-md-6">
                     <div class="info-item mb-3">
                         <label class="text-dark mb-1">Company Address</label>
-                        <div class="h5 mb-0 h5 mb-0 text-info">{{ partner_info.address|default:"Not provided" }}</div>
+                        <div class="h5 mb-0 text-info">{{ partner_info.address|default:"Not provided" }}</div>
                     </div>
                     <div class="info-item mb-3">
                         <label class="text-dark mb-1">Email</label>
@@ -36,10 +172,54 @@
         </div>
     </div>
 
+    <!-- Perplexity AI Company Information Card -->
+    {% if partner_info.company_name and partner_info.company_name != "Not provided" %}
+    <div class="card shadow mb-4" id="perplexity-card" style="display: none;">
+        <div class="card-header bg-gradient-primary py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-center text-white"><i class="fas fa-info-circle me-2"></i>Company Insights</h6>
+            <span class="badge bg-white text-primary">Powered by Perplexity AI</span>
+        </div>
+        <div class="card-body">
+            <div id="perplexity-loading" class="text-center py-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2 text-muted">Gathering company insights...</p>
+            </div>
+            <div id="perplexity-error" class="alert alert-danger" style="display: none;">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <span id="perplexity-error-message">Unable to retrieve company information</span>
+            </div>
+            <div id="perplexity-content" style="display: none;">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="30%">Information Type</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="perplexity-table-body">
+                            <!-- Table content will be populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="perplexity-sources" class="mt-3">
+                    <h6 class="text-primary mb-2">Sources:</h6>
+                    <div id="perplexity-sources-list" class="d-flex flex-wrap gap-2">
+                        <!-- Sources will be populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Deliverables Table Card -->
-    <div class="card mb-4">
+    <div class="card mb-4" id="deliverables-section">
         <div class="card-header bg-success text-white">
-            <h5 class="mb-0">Key Contract Deliverables</h5>
+            <!-- Updated Deliverables Header with icon -->
+            <h5 class="mb-0"><i class="fas fa-tasks me-2"></i>Key Contract Deliverables</h5>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -63,7 +243,6 @@
                                     {{ deliverable.status|title }}
                                 </span>
                             </td>
-                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -72,25 +251,23 @@
         </div>
     </div>
 
-      <!-- Clauses Section -->
+    <!-- Clauses Section -->
     <div class="row">
         <!-- Standard Clauses -->
-        <div class="col-md-6">
+        <div class="col-md-6" id="standard-clauses-section">
             <div class="card mb-4">
                 <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">Standard Clauses</h5>
+                    <!-- Updated Standard Clauses Header with icon -->
+                    <h5 class="mb-0"><i class="fas fa-file-alt me-2"></i>Standard Clauses</h5>
                 </div>
                 <div class="card-body">
                     {% if standard_clauses %}
                         {% for clause in standard_clauses %}
                         <div class="mb-4 pb-3 border-bottom">
-                            <!-- Clause Header -->
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <h6 class="text-primary mb-0">{{ clause.title }}</h6>
                                 <span class="badge bg-light text-dark">Standard</span>
                             </div>
-                        
-                            <!-- Clause Content -->
                             {% if clause.content %}
                             <div class="mb-3">
                                 <p class="mb-2">{{ clause.content }}</p>
@@ -111,26 +288,22 @@
         <div class="col-md-6">
             <div class="card mb-4">
                 <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">Advanced Clauses</h5>
+                    <!-- Updated Advanced Clauses Header with icon -->
+                    <h5 class="mb-0"><i class="fas fa-gavel me-2"></i>Advanced Clauses</h5>
                 </div>
                 <div class="card-body">
                     {% if advanced_clauses %}
                         {% for clause in advanced_clauses %}
                         <div class="mb-4 pb-3 border-bottom">
-                            <!-- Clause Header -->
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <h6 class="text-warning mb-0">{{ clause.title }}</h6>
                                 <span class="badge bg-light text-dark">Advanced</span>
                             </div>
-
-                            <!-- Clause Content -->
                             {% if clause.content %}
                             <div class="mb-3">
                                 <p class="mb-2">{{ clause.content }}</p>
                             </div>
                             {% endif %}
-
-                            <!-- Minimum Commitment -->
                             {% if clause.minimum_commitment %}
                             <div class="mb-2">
                                 <div class="alert alert-warning py-2">
@@ -140,8 +313,6 @@
                                 </div>
                             </div>
                             {% endif %}
-
-                            <!-- Volume Discounts -->
                             {% if clause.volume_discounts %}
                             <div class="mb-2">
                                 <div class="alert alert-info py-2">
@@ -151,8 +322,6 @@
                                 </div>
                             </div>
                             {% endif %}
-
-                            <!-- Governing Law -->
                             {% if clause.governing_law %}
                             <div class="mb-2">
                                 <div class="alert alert-secondary py-2">
@@ -172,90 +341,88 @@
         </div>
     </div>
 
-
     <!-- Context/Conversation Section -->
-<div class="card shadow-lg mb-4">
-    <div class="card-header bg-primary bg-gradient d-flex justify-content-between align-items-center py-3">
-        <h6 class="m-0 font-weight-bold text-white">
-            <i class="fas fa-comments me-2"></i>Context & Conversation
-        </h6>
-        <button class="btn btn-sm btn-light" data-bs-toggle="collapse" data-bs-target="#chatCollapse">
-            <i class="fas fa-chevron-down"></i>
-        </button>
-    </div>
-    <div id="chatCollapse" class="collapse show">
-        <div class="card-body p-0">
-            <!-- Chat Messages Area -->
-            <div class="chat-container bg-light p-3" style="height: 300px; overflow-y: auto;">
-                <div id="chat-messages" class="d-flex flex-column gap-3">
-                    <!-- Welcome Message -->
-                    <div class="d-flex">
-                        <div class="rounded-3 p-3 bg-white shadow-sm" style="max-width: 80%;">
-                            <div class="text-primary fw-bold mb-1">AI Assistant</div>
-                            <div>Hello! I can help you understand this contract better. What would you like to know?</div>
-                            <small class="text-muted d-block mt-1">Just now</small>
+    <div class="card shadow-lg mb-4" id="conversation-section">
+        <div class="card-header bg-primary bg-gradient d-flex justify-content-between align-items-center py-3">
+            <h6 class="m-0 font-weight-bold text-white">
+                <i class="fas fa-comments me-2"></i>Context & Conversation
+            </h6>
+            <button class="btn btn-sm btn-light" data-bs-toggle="collapse" data-bs-target="#chatCollapse">
+                <i class="fas fa-chevron-down"></i>
+            </button>
+        </div>
+        <div id="chatCollapse" class="collapse show">
+            <div class="card-body p-0">
+                <!-- Chat Messages Area -->
+                <div class="chat-container bg-light p-3" style="height: 300px; overflow-y: auto;">
+                    <div id="chat-messages" class="d-flex flex-column gap-3">
+                        <!-- Welcome Message -->
+                        <div class="d-flex">
+                            <div class="rounded-3 p-3 bg-white shadow-sm" style="max-width: 80%;">
+                                <div class="text-primary fw-bold mb-1">AI Assistant</div>
+                                <div>Hello! I can help you understand this contract better. What would you like to know?</div>
+                                <small class="text-muted d-block mt-1">Just now</small>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-            
-            <!-- Chat Input -->
-            <div class="p-3 border-top">
-                <form id="context-form" class="mb-0">
-                    {% csrf_token %}
-                    <div class="input-group">
-                        <input type="text" id="user-message" class="form-control border-primary" 
-                               placeholder="Ask about the contract..." required>
-                        <button class="btn btn-primary px-4" type="submit">
-                            <i class="fas fa-paper-plane"></i>
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Rethink Section -->
-<div class="card shadow-lg mb-4">
-    <div class="card-header bg-warning bg-gradient d-flex justify-content-between align-items-center py-3">
-        <h6 class="m-0 font-weight-bold text-dark">
-            <i class="fas fa-lightbulb me-2"></i>Rethink Analysis
-        </h6>
-        <button class="btn btn-sm btn-light" data-bs-toggle="collapse" data-bs-target="#rethinkCollapse">
-            <i class="fas fa-chevron-down"></i>
-        </button>
-    </div>
-    <div id="rethinkCollapse" class="collapse show">
-        <div class="card-body">
-            <div id="rethink-content" class="mb-3">
-                <div class="alert alert-light border text-center mb-0">
-                    <i class="fas fa-info-circle me-2"></i>
-                    Click rethink to get an alternative analysis of the contract
-                </div>
-            </div>
-            
-            <!-- Rethink Button -->
-            <div class="text-center">
-                <button id="rethink-btn" class="btn btn-warning">
-                    <i class="fas fa-sync-alt me-2"></i>
-                    <span class="button-text">Rethink Analysis</span>
-                    <div class="spinner-border spinner-border-sm ms-2 d-none" role="status">
-                        <span class="visually-hidden">Loading...</span>
-                    </div>
-                </button>
-            </div>
-
-            <!-- History Pills (if any) -->
-            <div id="rethink-history" class="mt-3 d-none">
-                <div class="d-flex gap-2 overflow-auto pb-2">
-                    <!-- History pills will be added here -->
+                
+                <!-- Chat Input -->
+                <div class="p-3 border-top">
+                    <form id="context-form" class="mb-0">
+                        {% csrf_token %}
+                        <div class="input-group">
+                            <input type="text" id="user-message" class="form-control border-primary" 
+                                   placeholder="Ask about the contract..." required>
+                            <button class="btn btn-primary px-4" type="submit">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
     </div>
-</div>
 
+    <!-- Rethink Section -->
+    <div class="card shadow-lg mb-4" id="rethink-section">
+        <div class="card-header bg-warning bg-gradient d-flex justify-content-between align-items-center py-3">
+            <h6 class="m-0 font-weight-bold text-dark">
+                <i class="fas fa-lightbulb me-2"></i>Rethink Analysis
+            </h6>
+            <button class="btn btn-sm btn-light" data-bs-toggle="collapse" data-bs-target="#rethinkCollapse">
+                <i class="fas fa-chevron-down"></i>
+            </button>
+        </div>
+        <div id="rethinkCollapse" class="collapse show">
+            <div class="card-body">
+                <div id="rethink-content" class="mb-3">
+                    <div class="alert alert-light border text-center mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Click rethink to get an alternative analysis of the contract
+                    </div>
+                </div>
+                
+                <!-- Rethink Button -->
+                <div class="text-center">
+                    <button id="rethink-btn" class="btn btn-warning">
+                        <i class="fas fa-sync-alt me-2"></i>
+                        <span class="button-text">Rethink Analysis</span>
+                        <div class="spinner-border spinner-border-sm ms-2 d-none" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- History Pills (if any) -->
+                <div id="rethink-history" class="mt-3 d-none">
+                    <div class="d-flex gap-2 overflow-auto pb-2">
+                        <!-- History pills will be added here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Navigation Buttons -->
     <div class="d-flex justify-content-between mt-4">
@@ -271,583 +438,310 @@
 {% endblock %}
 
 {% block extra_js %}
+<!-- Load WebSocket scripts first -->
+<script src="{% static 'assets/js/websocket.js' %}"></script>
+<script src="{% static 'assets/js/ext_websocket.js' %}"></script>
+<script src="{% static 'assets/js/contract_status.js' %}"></script>
+<script src="{% static 'assets/js/chat.js' %}"></script>
+
 <script>
-    // First ensure CONTRACT_ID is available
-    const CONTRACT_ID = {{ CONTRACT_ID }};
+    // First ensure CONTRACT_ID is available globally
+    window.CONTRACT_ID = "{{ contract.id }}";
+    console.info('Initialized CONTRACT_ID:', window.CONTRACT_ID);
     
-    // Initialize all functionality when document loads
+    // Try to retrieve unique view link from localStorage if available
+    try {
+        window.UNIQUE_VIEW_LINK = localStorage.getItem(`contract_view_link_${window.CONTRACT_ID}`);
+        if (window.UNIQUE_VIEW_LINK) {
+            console.log('Retrieved unique view link from localStorage:', window.UNIQUE_VIEW_LINK);
+            
+            // Create a "Share" button in the page header
+            document.addEventListener('DOMContentLoaded', function() {
+                const jumbotron = document.querySelector('.jumbotron');
+                if (jumbotron) {
+                    const shareButton = document.createElement('a');
+                    shareButton.href = window.UNIQUE_VIEW_LINK;
+                    shareButton.className = 'btn btn-sm btn-light ms-3';
+                    shareButton.target = '_blank';
+                    shareButton.innerHTML = '<i class="fas fa-share-alt me-1"></i> Share';
+                    shareButton.title = 'Share this contract analysis using unique link';
+                    
+                    // Add tooltip
+                    shareButton.setAttribute('data-bs-toggle', 'tooltip');
+                    shareButton.setAttribute('data-bs-placement', 'bottom');
+                    
+                    // Add to the jumbotron heading
+                    const heading = jumbotron.querySelector('h1') || jumbotron.querySelector('.display-5');
+                    if (heading) {
+                        heading.style.display = 'inline-block';
+                        heading.insertAdjacentElement('afterend', shareButton);
+                    } else {
+                        jumbotron.appendChild(shareButton);
+                    }
+                }
+            });
+        } else {
+            console.log('No unique view link found in localStorage');
+        }
+    } catch (error) {
+        console.warn('Error retrieving unique view link:', error);
+    }
+    
+    // Initialize WebSocket only once
     document.addEventListener('DOMContentLoaded', function() {
-        // Initialize main components
-        initializeChat();
-        initializeRethink();
-        initializeNavigation();
+        console.info('Document loaded, initializing application');
         
-        // Add enhanced styling
-        addStylesToDocument();
-    });
-    
-    // Apply enhanced styling to the Context and Rethink sections
-    function addStylesToDocument() {
-        const styleElement = document.createElement('style');
-        styleElement.textContent = `
-            /* Chat section styling */
-            .chat-container {
-                background: linear-gradient(to right, #f8f9fa, #f1f3f5);
-                border-radius: 10px;
-                box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
-                transition: all 0.3s ease;
-            }
-    
-            .message-animation {
-                transition: all 0.5s ease;
-            }
-    
-            /* Typing indicator styling */
-            .typing-indicator {
-                display: inline-flex;
-                align-items: center;
-            }
-    
-            .typing-indicator span {
-                height: 6px;
-                width: 6px;
-                background: #0d6efd;
-                border-radius: 50%;
-                display: inline-block;
-                margin-right: 3px;
-                animation: pulse 1.5s infinite ease-in-out;
-            }
-    
-            .typing-indicator span:nth-child(2) {
-                animation-delay: 0.2s;
-            }
-    
-            .typing-indicator span:nth-child(3) {
-                animation-delay: 0.4s;
-            }
-    
-            @keyframes pulse {
-                0%, 60%, 100% {
-                    transform: scale(1);
-                    opacity: 0.4;
-                }
-                30% {
-                    transform: scale(1.5);
-                    opacity: 1;
-                }
-            }
-    
-            /* Rethink section styling */
-            .rethink-content {
-                transition: all 0.5s ease;
-            }
-    
-            .rethink-analysis {
-                border-radius: 8px;
-                overflow: hidden;
-                box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-                margin: 1rem 0;
-            }
-    
-            .rethink-analysis .alert-warning {
-                background: linear-gradient(135deg, #fd7e14, #ffc107);
-                color: #212529;
-                border: none;
-            }
-    
-            .rethink-analysis .alert-info {
-                background: linear-gradient(135deg, #0d6efd, #17a2b8);
-                color: white;
-                border: none;
-            }
-    
-            .rethink-analysis .analysis-content {
-                padding: 1.5rem;
-                background: white;
-                font-size: 1rem;
-                line-height: 1.6;
-            }
-    
-            .rethink-analysis .analysis-content p {
-                margin-bottom: 1rem;
-            }
-    
-            .rethink-analysis .analysis-content ul {
-                padding-left: 1.5rem;
-            }
-    
-            .rethink-analysis .analysis-content li {
-                margin-bottom: 0.5rem;
-            }
-    
-            .rethink-button {
-                position: relative;
-                overflow: hidden;
-                transition: all 0.3s ease;
-            }
-    
-            .rethink-button:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 4px 8px rgba(0,0,0,0.2);
-            }
-    
-            .rethink-button.loading::after {
-                content: '';
-                position: absolute;
-                top: 0;
-                left: -100%;
-                width: 100%;
-                height: 100%;
-                background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
-                animation: loading-shine 1.5s infinite;
-            }
-    
-            @keyframes loading-shine {
-                100% {
-                    left: 100%;
-                }
-            }
-        `;
-        document.head.appendChild(styleElement);
-    
-        
-        // Apply classes to chat elements
-        const chatContainer = document.querySelector('.chat-container');
-        if (chatContainer) {
-            chatContainer.classList.add('enhanced-chat');
-            
-            // Apply to existing messages
-            const messages = document.querySelectorAll('#chat-messages .rounded-3');
-            messages.forEach((bubble, index) => {
-                bubble.classList.add('chat-message-bubble');
-                if (bubble.classList.contains('bg-primary')) {
-                    bubble.classList.add('user-bubble');
-                } else {
-                    bubble.classList.add('assistant-bubble');
-                }
-            });
+        // Ensure CONTRACT_ID is set correctly
+        if (!window.CONTRACT_ID) {
+            console.error('No CONTRACT_ID found in the page');
+            window.CONTRACT_ID = "{{ contract.id }}";
+            console.info(`Set CONTRACT_ID to: ${window.CONTRACT_ID}`);
+        } else {
+            console.info('CONTRACT_ID is available:', window.CONTRACT_ID);
         }
         
-        // Apply to chat input container
-        const inputContainer = document.querySelector('.border-top');
-        if (inputContainer) {
-            inputContainer.classList.add('chat-input-container');
-            
-            // Style the send button
-            const sendButton = inputContainer.querySelector('.btn-primary');
-            if (sendButton) {
-                sendButton.classList.add('chat-send-button');
-            }
-        }
+        // Initialize Perplexity AI Company Information
+        initializePerplexityAI();
         
-        // Apply to rethink section
-        const rethinkCard = document.querySelector('#rethinkCollapse').closest('.card');
-        if (rethinkCard) {
-            rethinkCard.classList.add('rethink-section');
-            
-            // Style rethink content
-            const rethinkContent = document.getElementById('rethink-content');
-            if (rethinkContent) {
-                rethinkContent.classList.add('rethink-content');
-            }
-            
-            // Style rethink button
-            const rethinkButton = document.getElementById('rethink-btn');
-            if (rethinkButton) {
-                rethinkButton.classList.add('rethink-button');
-            }
-            
-            // Style history pills
-            const historyPills = document.querySelectorAll('#rethink-history .btn');
-            historyPills.forEach(pill => {
-                pill.classList.add('history-pill');
-            });
-        }
-    }
-    
-    // Enhanced Chat functionality
-    function initializeChat() {
-        const contextForm = document.getElementById('context-form');
-        const chatMessages = document.getElementById('chat-messages');
-    
-        if (contextForm) {
-            contextForm.addEventListener('submit', handleChatSubmit);
-            loadChatHistory();
-        }
-    }
-    
-    async function handleChatSubmit(e) {
-        e.preventDefault();
-        const messageInput = document.getElementById('user-message');
-        const message = messageInput.value.trim();
-        
-        if (!message) return;
-    
-        // Add user message with animation
-        addMessageToChat('user', message);
-        messageInput.value = '';
-        messageInput.disabled = true;
-        
-        // Add sending indicator
-        const sendButton = this.querySelector('button[type="submit"]');
-        const originalButtonHTML = sendButton.innerHTML;
-        sendButton.disabled = true;
-        sendButton.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
-    
         try {
-            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/context/`, {
+            // Initialize WebSocket using our external module
+            if (!window.wsManager) {
+                console.log('Creating new WebSocket manager with CONTRACT_ID:', window.CONTRACT_ID);
+                window.wsManager = new EnhancedWebSocketManager(window.CONTRACT_ID, {
+                    heartbeatInterval: 30000,
+                    reconnectInterval: 3000,
+                    maxReconnectAttempts: 20
+                });
+                console.log('WebSocket manager created successfully');
+            }
+            
+            // Initialize contract navigation
+            ContractStatus.setupNavigation('.btn-primary.next-btn');
+            
+            // Check if chat functionality is needed before initializing
+            if (typeof initializeChat === 'function') {
+                console.log('Initializing chat functionality');
+                initializeChat();
+            } else {
+                console.log('Chat functionality not used on this page - skipping initialization');
+            }
+            
+            // Check if rethink functionality is needed before initializing
+            if (typeof initializeRethink === 'function') {
+                console.log('Initializing rethink functionality');
+                initializeRethink();
+            } else {
+                console.log('Rethink functionality not used on this page - skipping initialization');
+            }
+            
+            // Rest of initialization...
+        } catch (error) {
+            console.error('Error during initialization', error);
+            showError('An error occurred during application initialization. Please try refreshing the page.');
+        }
+    });
+
+    // Fix Perplexity API call
+    async function fetchCompanyInfo(companyName) {
+        Logger.info('PerplexityAI', 'Fetching company information', { companyName });
+        performance.mark('perplexity-fetch-start');
+        
+        try {
+            const options = {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    'Authorization': 'Bearer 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',
+                    'Content-Type': 'application/json'
                 },
-                body: new URLSearchParams({
-                    message: message
+                body: JSON.stringify({
+                    temperature: 0.2,
+                    top_p: 0.9,
+                    return_images: false,
+                    return_related_questions: false,
+                    top_k: 0,
+                    stream: false,
+                    presence_penalty: 0,
+                    frequency_penalty: 1,
+                    model: "sonar",
+                    messages: [
+                        {
+                            content: `Compile information about company: ${companyName}`,
+                            role: "user"
+                        },
+                        {
+                            role: "system",
+                            content: "you're c-suite researcher paid to obtain financial and other information about the mentioned company - financial, dates, important persons, stock info - for procurement and C-suite"
+                        }
+                    ]
                 })
-            });
-    
-            const data = await response.json();
-            if (data.status === 'success') {
-                // Add a small delay to make it feel more natural
-                setTimeout(() => {
-                    addMessageToChat('assistant', data.response);
-                    chatMessages.scrollTop = chatMessages.scrollHeight;
-                }, 500);
-            } else {
-                throw new Error(data.message || 'Failed to get response');
+            };
+            
+            const response = await fetch('https://api.perplexity.ai/chat/completions', options);
+            if (!response.ok) {
+                throw new Error(`Perplexity API error: ${response.status}`);
             }
+            const data = await response.json();
+            
+            // Process and display the data
+            displayCompanyInfo(data);
+            
         } catch (error) {
-            addErrorMessage(error.message);
+            Logger.error('PerplexityAI', 'Error fetching company information', error);
+            showPerplexityError(error.message || 'Failed to retrieve company information');
         } finally {
-            messageInput.disabled = false;
-            messageInput.focus();
-            sendButton.disabled = false;
-            sendButton.innerHTML = originalButtonHTML;
+            performance.mark('perplexity-fetch-end');
+            performance.measure('perplexity-fetch', 'perplexity-fetch-start', 'perplexity-fetch-end');
+            
+            const measure = performance.getEntriesByName('perplexity-fetch')[0];
+            Logger.debug('Performance', 'Perplexity API fetch complete', { 
+                duration: `${measure.duration.toFixed(2)}ms` 
+            });
         }
     }
 
-    function addMessageToChat(role, content) {
-        const chatMessages = document.getElementById('chat-messages');
-        const messageDiv = document.createElement('div');
-        messageDiv.className = `d-flex ${role === 'user' ? 'justify-content-end' : ''} message-animation`;
-        messageDiv.style.opacity = '0';
-        messageDiv.style.transform = 'translateY(20px)';
-        
-        const bubble = document.createElement('div');
-        bubble.className = `rounded-3 p-3 shadow-sm ${role === 'user' ? 'bg-primary text-white' : 'bg-white'}`;
-        bubble.style.maxWidth = '80%';
-        bubble.style.transition = 'all 0.3s ease';
-        
-        if (role === 'assistant') {
-            const name = document.createElement('div');
-            name.className = 'text-primary fw-bold mb-1';
-            name.textContent = 'AI Assistant';
-            bubble.appendChild(name);
-        }
-        
-        // Add typing effect for assistant responses
-        const text = document.createElement('div');
-        if (role === 'assistant') {
-            // Add a typing indicator first
-            text.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
-            
-            // Then replace with actual text character by character
-            let index = 0;
-            const typingEffect = setInterval(() => {
-                if (index < content.length) {
-                    // Remove typing indicator if it exists
-                    if (text.querySelector('.typing-indicator')) {
-                        text.innerHTML = '';
-                    }
-                    text.textContent += content[index];
-                    index++;
-                    chatMessages.scrollTop = chatMessages.scrollHeight;
-                } else {
-                    clearInterval(typingEffect);
-                }
-            }, 20);
-        } else {
-            text.textContent = content;
-        }
-        bubble.appendChild(text);
-        
-        const time = document.createElement('small');
-        time.className = `${role === 'user' ? 'text-white-50' : 'text-muted'} d-block mt-1`;
-        time.textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-        bubble.appendChild(time);
-        
-        messageDiv.appendChild(bubble);
-        chatMessages.appendChild(messageDiv);
-        
-        // Animate appearance
-        setTimeout(() => {
-            messageDiv.style.opacity = '1';
-            messageDiv.style.transform = 'translateY(0)';
-        }, 10);
-        
-        chatMessages.scrollTop = chatMessages.scrollHeight;
-    }
-    
-    // Enhanced Rethink functionality
-    function initializeRethink() {
-        const rethinkBtn = document.getElementById('rethink-btn');
-        if (rethinkBtn) {
-            rethinkBtn.addEventListener('click', handleRethinkClick);
+    // Add smooth scroll function
+    function scrollToSection(sectionId) {
+        const section = document.getElementById(sectionId);
+        if (section) {
+            section.scrollIntoView({ behavior: 'smooth' });
         }
     }
-    
-    async function handleRethinkClick() {
-        const button = this;
-        const buttonText = button.querySelector('.button-text');
-        const spinner = button.querySelector('.spinner-border');
-        const originalText = buttonText.textContent;
+
+    // Add scroll progress indicator
+    document.addEventListener('DOMContentLoaded', function() {
+        const sections = document.querySelectorAll('[id$="-section"]');
         
-        // Prevent multiple clicks
-        if (button.disabled) return;
-        
-        // Show loading state
-        button.disabled = true;
-        button.classList.add('rethink-button', 'loading');
-        buttonText.textContent = 'Rethinking...';
-        if (spinner) spinner.classList.remove('d-none');
-        
-        const content = document.getElementById('rethink-content');
-        
-        try {
-            // Apply fade out effect
-            content.style.opacity = '0.5';
-            content.style.transform = 'scale(0.98)';
+        function scrollActive() {
+            const scrollY = window.pageYOffset;
             
-            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/rethink/`, {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                }
-            });
-    
-            const data = await response.json();
-            
-            if (data.status === 'success') {
-                // Completely fade out before replacing content
-                content.style.opacity = '0';
-                content.style.transform = 'scale(0.95)';
+            sections.forEach(section => {
+                const sectionHeight = section.offsetHeight;
+                const sectionTop = section.offsetTop - 100;
+                const sectionId = section.getAttribute('id');
                 
-                // Replace content after fade out
-                setTimeout(() => {
-                    content.innerHTML = data.analysis;
-                    
-                    // Add custom styling to rethink analysis
-                    const analysisElements = content.querySelectorAll('.rethink-analysis');
-                    analysisElements.forEach(element => {
-                        // Apply enhanced styles to each part
-                        const alertWarnings = element.querySelectorAll('.alert-warning');
-                        alertWarnings.forEach(alert => {
-                            alert.style.borderRadius = '8px 8px 0 0';
-                        });
-                        
-                        const alertInfos = element.querySelectorAll('.alert-info');
-                        alertInfos.forEach(alert => {
-                            alert.style.borderRadius = '0 0 8px 8px';
-                        });
-                        
-                        const analysisContent = element.querySelector('.analysis-content');
-                        if (analysisContent) {
-                            analysisContent.style.transition = 'all 0.3s ease';
-                        }
-                    });
-                    
-                    // Fade in the new content
-                    setTimeout(() => {
-                        content.style.opacity = '1';
-                        content.style.transform = 'scale(1)';
-                        
-                        // Update history
-                        addToRethinkHistory();
-                    }, 50);
-                }, 300);
-            } else {
-                throw new Error(data.message || 'Failed to rethink analysis');
-            }
-        } catch (error) {
-            showNotification(error.message, 'error');
-            content.style.opacity = '1';
-            content.style.transform = 'scale(1)';
-        } finally {
-            // Reset button state
-            setTimeout(() => {
-                button.disabled = false;
-                button.classList.remove('loading');
-                buttonText.textContent = originalText;
-                if (spinner) spinner.classList.add('d-none');
-            }, 500);
-        }
-    }
-    
-    function addToRethinkHistory() {
-        const rethinkHistory = document.getElementById('rethink-history');
-        if (rethinkHistory) {
-            rethinkHistory.classList.remove('d-none');
-            const container = rethinkHistory.querySelector('.d-flex');
-            const version = container.children.length + 1;
-            
-            const pill = document.createElement('button');
-            pill.className = 'btn btn-sm btn-outline-warning history-pill';
-            pill.textContent = `Version ${version}`;
-            pill.style.transform = 'scale(0)';
-            container.appendChild(pill);
-            
-            // Animate pill appearance
-            setTimeout(() => {
-                pill.style.transition = 'transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
-                pill.style.transform = 'scale(1)';
-            }, 50);
-            
-            // Add click event to show that version
-            pill.addEventListener('click', function() {
-                // This would need backend support to retrieve previous versions
-                // For now, just show a notification
-                showNotification('Previous version support coming soon!', 'info');
+                if (scrollY > sectionTop && scrollY <= sectionTop + sectionHeight) {
+                    const navItem = document.querySelector(`.nav-item[onclick*="${sectionId}"]`);
+                    if (navItem) {
+                        navItem.classList.add('active');
+                    }
+                } else {
+                    const navItem = document.querySelector(`.nav-item[onclick*="${sectionId}"]`);
+                    if (navItem) {
+                        navItem.classList.remove('active');
+                    }
+                }
             });
         }
-    }
-    
-    // Notification system
-    function showNotification(message, type = 'success') {
-        // Create notification container if it doesn't exist
-        let container = document.getElementById('notification-container');
-        if (!container) {
-            container = document.createElement('div');
-            container.id = 'notification-container';
-            container.style.cssText = `
-                position: fixed;
-                top: 20px;
-                right: 20px;
-                z-index: 1050;
-                max-width: 300px;
-            `;
-            document.body.appendChild(container);
-        }
-    
-        // Create notification toast
-        const toast = document.createElement('div');
-        toast.className = `alert alert-${type} alert-dismissible fade shadow-lg`;
-        toast.style.cssText = `
-            margin-bottom: 10px;
-            transform: translateX(100%);
-            opacity: 0;
-            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-            border-radius: 8px;
-        `;
-    
-        // Add content
-        toast.innerHTML = `
-            <div class="d-flex align-items-center">
-                <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} me-2"></i>
-                <div>${message}</div>
-                <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        `;
-    
-        // Add to container
-        container.appendChild(toast);
-    
-        // Trigger animation after a small delay
-        setTimeout(() => {
-            toast.classList.add('show');
-            toast.style.transform = 'translateX(0)';
-            toast.style.opacity = '1';
-        }, 10);
-    
-        // Auto-dismiss after delay
-        setTimeout(() => {
-            toast.style.transform = 'translateX(100%)';
-            toast.style.opacity = '0';
-            
-            // Remove from DOM after animation completes
-            setTimeout(() => toast.remove(), 500);
-        }, 5000);
-    
-        // Handle close button
-        toast.querySelector('.btn-close').addEventListener('click', () => {
-            toast.style.transform = 'translateX(100%)';
-            toast.style.opacity = '0';
-            setTimeout(() => toast.remove(), 500);
-        });
-    }
-    
-    // Other utility functions (keep these intact)
-    function showError(message) {
-        const errorDiv = document.createElement('div');
-        errorDiv.className = 'alert alert-danger alert-dismissible fade show mt-3';
-        errorDiv.innerHTML = `
-            <strong>Error:</strong> ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        `;
-        document.querySelector('.container-fluid').insertAdjacentElement('afterbegin', errorDiv);
-    }
-    
-    function addErrorMessage(message) {
-        const chatMessages = document.getElementById('chat-messages');
-        const errorDiv = document.createElement('div');
-        errorDiv.className = 'alert alert-danger mb-0 mt-2';
-        errorDiv.textContent = `Error: ${message}`;
-        chatMessages.appendChild(errorDiv);
-    }
-    
-    async function loadChatHistory() {
-        try {
-            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/context/`);
-            const data = await response.json();
-            
-            if (data.status === 'success' && data.history) {
-                data.history.forEach(message => addMessageToChat(message.role, message.content));
-            }
-        } catch (error) {
-            console.error('Failed to load chat history:', error);
-        }
-    }
-    
-    // Keep navigation functionality intact
-    function initializeNavigation() {
-        const nextBtn = document.querySelector(".btn-primary.next-btn");
-        if (nextBtn) {
-            nextBtn.addEventListener("mouseenter", () => {
-                nextBtn.style.transform = "scale(1.1)";
-                nextBtn.style.transition = "transform 0.2s ease-in-out";
-            });
-    
-            nextBtn.addEventListener("mouseleave", () => {
-                nextBtn.style.transform = "scale(1)";
-            });
-    
-            nextBtn.addEventListener("click", handleNextClick);
-        }
-    }
-    
-    function handleNextClick(event) {
-        event.preventDefault();
-        const button = this;
-        const buttonContent = button.innerHTML;
-    
-        // Show loading state
-        button.disabled = true;
-        button.classList.add('position-relative');
-        button.style.width = `${button.offsetWidth}px`; // Prevent button width from changing
-        button.innerHTML = `
-            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-            Loading...
-        `;
         
-        // Add transition effect
-        button.style.backgroundColor = '#0056b3';
-        button.style.transition = 'all 0.3s ease';
-    
-        // Redirect after animation
-        setTimeout(() => {
-            window.location.href = button.getAttribute("href");
-        }, 1000);
+        window.addEventListener('scroll', scrollActive);
+        // Initial check
+        scrollActive();
+    });
+
+    function displayCompanyInfo(data) {
+        Logger.info('PerplexityAI', 'Displaying company information');
+        
+        // Hide loading indicator
+        const loadingElement = document.getElementById('perplexity-loading');
+        if (loadingElement) {
+            loadingElement.style.display = 'none';
+        }
+        
+        // Show content container
+        const contentElement = document.getElementById('perplexity-content');
+        if (contentElement) {
+            contentElement.style.display = 'block';
+        }
+        
+        // Get table body
+        const tableBody = document.getElementById('perplexity-table-body');
+        if (!tableBody) {
+            Logger.error('PerplexityAI', 'Table body element not found');
+            return;
+        }
+
+        // Extract content from the response
+        const content = data.choices[0].message.content;
+        
+        // Process the content into sections
+        const sections = content.split('\n\n').filter(section => section.trim());
+        
+        // Clear existing content
+        tableBody.innerHTML = '';
+        
+        // Add each section to the table
+        sections.forEach(section => {
+            const title = section.split('\n')[0].replace('**', '').trim();
+            const details = section.split('\n').slice(1).join('\n').trim();
+            
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="fw-bold text-primary">${title}</td>
+                <td>${formatInfoContent(details)}</td>
+            `;
+            tableBody.appendChild(row);
+        });
+
+        // Display sources if available
+        if (data.citations && data.citations.length > 0) {
+            const sourcesList = document.getElementById('perplexity-sources-list');
+            if (sourcesList) {
+                sourcesList.innerHTML = data.citations.map(source => `
+                    <a href="${source}" target="_blank" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-external-link-alt me-1"></i>${new URL(source).hostname}
+                    </a>
+                `).join('');
+            }
+        }
     }
-    
-    </script>
-    
+
+    function formatInfoContent(content) {
+        if (!content) return 'Information not available';
+        
+        // Convert markdown links to HTML with icons and tooltips
+        content = content.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, text, url) => {
+            const hostname = new URL(url).hostname;
+            let icon = 'fa-external-link-alt'; // default icon
+            
+            // Map hostnames to specific icons
+            if (hostname.includes('sec.gov')) icon = 'fa-file-invoice-dollar';
+            else if (hostname.includes('bbb.org')) icon = 'fa-certificate';
+            else if (hostname.includes('lexisnexis')) icon = 'fa-book';
+            else if (hostname.includes('e-verify')) icon = 'fa-user-check';
+            else if (hostname.includes('searchinc')) icon = 'fa-search';
+            
+            return `
+                <a href="${url}" target="_blank" class="text-primary link-icon" 
+                   data-bs-toggle="tooltip" data-bs-placement="top" 
+                   title="${text}">
+                    <i class="fas ${icon}"></i>
+                    <span class="visually-hidden">${text}</span>
+                </a>
+            `;
+        });
+        
+        // Convert bullet points to HTML list
+        content = content.replace(/^[-*]\s+(.+)$/gm, '<li>$1</li>');
+        if (content.includes('<li>')) {
+            content = '<ul class="mb-0 ps-3">' + content + '</ul>';
+        }
+        
+        // Highlight key metrics and numbers
+        content = content.replace(
+            /(\$[0-9,.]+|[0-9,.]+%|[0-9,.]+\s+(billion|million|trillion))/g,
+            '<span class="fw-bold text-primary">$1</span>'
+        );
+        
+        return content;
+    }
+
+    // Add this to your DOMContentLoaded event listener
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize tooltips
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    });
+</script>
 {% endblock %}

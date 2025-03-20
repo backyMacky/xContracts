@@ -49,23 +49,25 @@
     </div>
 </div>
 
+<!-- Hidden input to pass contract ID to JavaScript -->
+<input type="hidden" id="CONTRACT_ID" value="{{ contract.id }}">
+
+{% endblock %}
+
+{% block extra_js %}
 <script>
-    // Function to show the loading spinner when button is clicked
+    // Make CONTRACT_ID available in the global scope for any scripts that need it
+    window.CONTRACT_ID = "{{ contract.id }}";
+    
     function showProcessingAnimation(event) {
-        // Prevent the default action (navigation) so the spinner shows first
-        event.preventDefault();
-
-        // Show the processing spinner
-        document.getElementById('processing-spinner').style.display = 'block';
-
-        // Hide the "Extract Contract Information" button
-        document.getElementById('extract-btn').style.display = 'none';
-
-        // Simulate processing delay and then navigate to the extraction page
-        setTimeout(function() {
-            window.location.href = event.target.href;  // Proceed with the navigation after processing
-        }, 2000); // Simulating a 2-second processing delay (adjust as needed)
+        const spinner = document.getElementById('processing-spinner');
+        const button = document.getElementById('extract-btn');
+        
+        if (spinner && button) {
+            spinner.style.display = 'block';
+            button.classList.add('disabled');
+            // Allow navigation to continue
+        }
     }
 </script>
-
-{% endblock page_content %}
+{% endblock %}

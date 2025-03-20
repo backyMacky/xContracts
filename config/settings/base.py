@@ -184,16 +184,21 @@ AUTH_PASSWORD_VALIDATORS = [
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#middleware
 MIDDLEWARE = [
-    "django.middleware.security.SecurityMiddleware",
-    "whitenoise.middleware.WhiteNoiseMiddleware",
-    "django.contrib.sessions.middleware.SessionMiddleware",
-    "django.middleware.locale.LocaleMiddleware",
-    "django.middleware.common.CommonMiddleware",
-    "django.middleware.csrf.CsrfViewMiddleware",
-    "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "django.contrib.messages.middleware.MessageMiddleware",
-    "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "allauth.account.middleware.AccountMiddleware",
+    'log_middleware.FileLoggerMiddleware',  # Add our custom logging middleware first
+    'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',
+    'rizz.users.middleware.SafeSessionMiddleware',  # Add our custom session middleware
+    'django.middleware.locale.LocaleMiddleware',
+    'django.middleware.common.CommonMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
+    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.contrib.messages.middleware.MessageMiddleware',
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'allauth.account.middleware.AccountMiddleware',
+    'rizz.pages.middleware.PrivacyComplianceMiddleware',
+    'rizz.pages.middleware.AnonymousTrialMiddleware',
+    'rizz.pages.middleware.AdminAccessMiddleware',  # Add admin security middleware
 ]
 
 # STATIC
@@ -209,6 +214,14 @@ STATICFILES_FINDERS = [
     "django.contrib.staticfiles.finders.FileSystemFinder",
     "django.contrib.staticfiles.finders.AppDirectoriesFinder",
 ]
+
+# SESSION CONFIGURATION
+# ------------------------------------------------------------------------------
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'
+SESSION_COOKIE_AGE = 1209600  # 2 weeks in seconds
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+SESSION_COOKIE_HTTPONLY = True
 
 # MEDIA
 # ------------------------------------------------------------------------------
@@ -257,7 +270,7 @@ CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
 # Ensure this setting is enabled
 CSRF_USE_SESSIONS = True
 
-# Include the CSRF token in the cookies
+# Include the CSRF token in the cookies - set to False for JavaScript access
 CSRF_COOKIE_HTTPONLY = False
 
 
@@ -271,7 +284,7 @@ FIXTURE_DIRS = (str(APPS_DIR / "fixtures"),)
 # https://docs.djangoproject.com/en/dev/ref/settings/#session-cookie-httponly
 SESSION_COOKIE_HTTPONLY = True
 # https://docs.djangoproject.com/en/dev/ref/settings/#csrf-cookie-httponly
-CSRF_COOKIE_HTTPONLY = True
+# CSRF_COOKIE_HTTPONLY = True  # Commented out as duplicate
 # https://docs.djangoproject.com/en/dev/ref/settings/#x-frame-options
 X_FRAME_OPTIONS = "DENY"
 
@@ -335,8 +348,8 @@ SOCIALACCOUNT_FORMS = {"signup": "rizz.users.forms.UserSocialSignupForm"}
 
 
 
-# Maximum file upload size in bytes (example: 5MB)
-MAX_UPLOAD_SIZE = 5 * 1024 * 1024  # 5MB
+# Maximum file upload size in bytes (10MB)
+MAX_UPLOAD_SIZE = 10 * 1024 * 1024  # 10MB
 
 # Your stuff...
 # ------------------------------------------------------------------------------
@@ -381,8 +394,8 @@ ADMINS = [('Technical Admin', EMAIL_HOST_USER)]  # at technical admin replace wi
 
  
 # Celery Configuration
-CELERY_BROKER_URL = 'redis://localhost:6379/0'  # Use your actual broker URL
-CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'
+CELERY_BROKER_URL = 'redis://redis:6379/0'
+CELERY_RESULT_BACKEND = 'redis://redis:6379/0'
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
@@ -397,7 +410,7 @@ PRIVACY_SETTINGS = {
     'REQUIRE_CONSENT': True,
     'ANONYMIZATION_ENABLED': True,
     'ALLOWED_DOCUMENT_TYPES': ['pdf', 'docx'],
-    'MAX_DOCUMENT_SIZE_MB': 10,
+    'MAX_DOCUMENT_SIZE_MB': 10,  # Update to match new MAX_UPLOAD_SIZE
 }
 
 # Add PrivacyComplianceMiddleware to MIDDLEWARE

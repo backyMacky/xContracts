@@ -544,9 +544,9 @@
 
 {% block extra_js %}
 <!-- Load WebSocket scripts first -->
-<script src="{% static 'assets/js/websocket.js' %}"></script>
-<script src="{% static 'assets/js/ext_websocket.js' %}"></script>
-<script src="{% static 'assets/js/contract_status.js' %}"></script>
+<script type="module" src="{% static 'assets/js/websocket.js' %}"></script>
+<script type="module" src="{% static 'assets/js/ext_websocket.js' %}"></script>
+<script type="module" src="{% static 'assets/js/contract_status.js' %}"></script>
 
 <script>
     // Add global error handling for WebSocket JSON parse errors
@@ -561,6 +561,20 @@
             return true; // Indicate we've handled it
         }
     });
+
+    // Enable debug mode for better diagnostics
+    const DEBUG_MODE = true;
+
+    // Debug logger function
+    function debugLog(message, data) {
+        if (DEBUG_MODE) {
+            if (data) {
+                console.log(`[DEBUG] ${message}`, data);
+            } else {
+                console.log(`[DEBUG] ${message}`);
+            }
+        }
+    }
 
     document.addEventListener('DOMContentLoaded', function() {
         const dropArea = document.getElementById('drop-area');
@@ -836,6 +850,14 @@
                 return;
             }
             
+            // Check if CSRF token is present
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]');
+            if (!csrfToken) {
+                console.error('CSRF token is missing - form cannot be submitted safely');
+                alert('Security token missing. Please refresh the page and try again.');
+                return;
+            }
+            
             // Disable the button to prevent multiple submissions
             nextButton.disabled = true;
             nextButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Processing...';
@@ -857,18 +879,62 @@
                     formData.set('voice_message', voiceRecordingInput.files[0]);
                 }
                 
+                // Log form data for debugging
+                debugLog("Form data being submitted:");
+                for (let [key, value] of formData.entries()) {
+                    if (value instanceof File) {
+                        debugLog(`- ${key}: File '${value.name}' (${formatFileSize(value.size)}, ${value.type})`);
+                    } else {
+                        debugLog(`- ${key}: ${value}`);
+                    }
+                }
+                
+                // Log CSRF token presence
+                debugLog("CSRF token present:", !!document.querySelector('[name=csrfmiddlewaretoken]')?.value);
+                
                 // Submit the form and handle the response
-                fetch(uploadForm.action || window.location.href, {
+                const uploadUrl = uploadForm.action || window.location.href;
+                debugLog("Submitting to URL:", uploadUrl);
+                
+                fetch(uploadUrl, {
                     method: 'POST',
-                    body: formData
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin'  // Include cookies (for CSRF)
                 })
                 .then(response => {
+                    console.log('Server response status:', response.status);
+                    console.log('Response headers:', [...response.headers.entries()]);
+                    
                     if (!response.ok) {
-                        throw new Error('Network response was not ok');
+                        return response.text().then(text => {
+                            console.error('Full server error response:', text);
+                            
+                            // Try to extract more useful error information
+                            let errorMessage = `Server error (${response.status})`;
+                            
+                            // Look for common Django error patterns in the HTML
+                            if (text.includes('Exception Value:')) {
+                                const exceptionMatch = text.match(/Exception Value:[^\n]*\n\s*(.*?)(\n|<)/);
+                                if (exceptionMatch && exceptionMatch[1]) {
+                                    errorMessage += ': ' + exceptionMatch[1].trim();
+                                }
+                            }
+                            
+                            throw new Error(errorMessage);
+                        });
                     }
                     return response.json();
                 })
                 .then(data => {
+                    console.log('Server response data:', data);
+                    
+                    if (data.status === 'error' || data.error) {
+                        throw new Error(data.message || data.error || 'Unknown server error');
+                    }
+                    
                     if (data.status === 'success') {
                         // Enhanced logging for contract ID
                         console.info('Contract upload successful, received response:', data);
@@ -1062,7 +1128,51 @@
                                                 
                                                 // Close WebSocket before navigation
                                                 if (window.wsManager) {
-                                                    window.wsManager.close();
+                                                    console.log('Manually closing WebSocket connection before navigation');
+                                                    try {
+                                                        window.wsManager.close();
+                                                        window.wsManager = null;
+                                                    } catch (e) {
+                                                        console.error('Error closing WebSocket:', e);
+                                                    }
+                                                }
+                                                
+                                                // CRITICAL: Persist contract ID in multiple storage options before navigation
+                                                if (window.CONTRACT_ID) {
+                                                    console.log('Persisting contract ID before navigation:', window.CONTRACT_ID);
+                                                    try {
+                                                        // Add to localStorage and sessionStorage
+                                                        localStorage.setItem('current_contract_id', window.CONTRACT_ID);
+                                                        sessionStorage.setItem('current_contract_id', window.CONTRACT_ID);
+                                                        
+                                                        // Create a hidden form to POST the contract ID to the next page
+                                                        const hiddenForm = document.createElement('form');
+                                                        hiddenForm.method = 'POST';
+                                                        hiddenForm.action = `/pages/contracts/${window.CONTRACT_ID}/extraction/?step=1`;
+                                                        
+                                                        // Add CSRF token
+                                                        const csrfInput = document.createElement('input');
+                                                        csrfInput.type = 'hidden';
+                                                        csrfInput.name = 'csrfmiddlewaretoken';
+                                                        csrfInput.value = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                                                        hiddenForm.appendChild(csrfInput);
+                                                        
+                                                        // Add contract ID
+                                                        const contractInput = document.createElement('input');
+                                                        contractInput.type = 'hidden';
+                                                        contractInput.name = 'contract_id';
+                                                        contractInput.value = window.CONTRACT_ID;
+                                                        hiddenForm.appendChild(contractInput);
+                                                        
+                                                        // Submit the form if GET navigation fails (backup approach)
+                                                        setTimeout(() => {
+                                                            // If we're still on the same page after timeout, try form submission
+                                                            document.body.appendChild(hiddenForm);
+                                                            hiddenForm.submit();
+                                                        }, 2000);
+                                                    } catch (e) {
+                                                        console.error('Error persisting contract ID:', e);
+                                                    }
                                                 }
                                                 
                                                 // Handle direct redirect to extraction step1
@@ -1247,14 +1357,74 @@
                 })
                 .catch(error => {
                     console.error("Upload error:", error);
-                    nextButton.disabled = false;
-                    nextButton.innerHTML = 'Continue <i class="fas fa-arrow-right ms-2"></i>';
                     
+                    // Add retry functionality and fallback
                     Swal.fire({
                         icon: 'error',
                         title: 'Upload Failed',
-                        text: error.message || 'An error occurred while uploading the file. Please try again.',
-                        confirmButtonText: 'Try Again'
+                        text: error.message || 'An error occurred while uploading the file.',
+                        showCancelButton: true,
+                        confirmButtonText: 'Try Again',
+                        cancelButtonText: 'Use Alternative Method'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            // Reset button state for retry
+                            nextButton.disabled = false;
+                            nextButton.innerHTML = 'Continue <i class="fas fa-arrow-right ms-2"></i>';
+                        } else if (result.dismiss === Swal.DismissReason.cancel) {
+                            // Use alternative upload method (traditional form submission)
+                            console.log("Using traditional form submission as fallback");
+                            
+                            // Create a backup form for traditional submission
+                            const backupForm = document.createElement('form');
+                            backupForm.method = 'POST';
+                            backupForm.action = uploadForm.action || window.location.href;
+                            backupForm.enctype = 'multipart/form-data';
+                            
+                            // Add CSRF token
+                            const csrfInput = document.createElement('input');
+                            csrfInput.type = 'hidden';
+                            csrfInput.name = 'csrfmiddlewaretoken';
+                            csrfInput.value = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                            backupForm.appendChild(csrfInput);
+                            
+                            // Copy the file from the original form
+                            const fileClone = document.createElement('input');
+                            fileClone.type = 'file';
+                            fileClone.name = 'file';
+                            fileClone.style.display = 'none';
+                            
+                            // Use DataTransfer to copy the selected file
+                            const dt = new DataTransfer();
+                            dt.items.add(fileInput.files[0]);
+                            fileClone.files = dt.files;
+                            backupForm.appendChild(fileClone);
+                            
+                            // Add message if exists
+                            const textMessage = document.getElementById('text-message').value.trim();
+                            if (textMessage) {
+                                const msgInput = document.createElement('input');
+                                msgInput.type = 'hidden';
+                                msgInput.name = 'text_message';
+                                msgInput.value = textMessage;
+                                backupForm.appendChild(msgInput);
+                            }
+                            
+                            // Flag for traditional submission method
+                            const flagInput = document.createElement('input');
+                            flagInput.type = 'hidden';
+                            flagInput.name = 'traditional_upload';
+                            flagInput.value = 'true';
+                            backupForm.appendChild(flagInput);
+                            
+                            // Add to document and submit
+                            document.body.appendChild(backupForm);
+                            backupForm.submit();
+                        } else {
+                            // Reset button if dialog is dismissed
+                            nextButton.disabled = false;
+                            nextButton.innerHTML = 'Continue <i class="fas fa-arrow-right ms-2"></i>';
+                        }
                     });
                 });
             });

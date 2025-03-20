@@ -48,6 +48,7 @@
             padding: 0.75rem 1rem;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
             transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
         }
         
         .navbar-brand {
@@ -56,8 +57,14 @@
             gap: 0.5rem;
             font-weight: 700;
             font-size: 1.25rem;
-            color: white;
+            color: white !important;
             text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        
+        .navbar-brand:hover {
+            transform: translateY(-1px);
+            color: rgba(255, 255, 255, 0.9) !important;
         }
         
         .navbar-brand img {
@@ -70,17 +77,42 @@
             margin: 0 0.25rem;
             border-radius: 6px;
             transition: all 0.2s ease;
-            color: white !important;
+            color: rgba(255, 255, 255, 0.9) !important;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .nav-link::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background: white;
+            transition: all 0.3s ease;
+            transform: translateX(-50%);
         }
         
         .nav-link:hover {
             color: white !important;
             background-color: rgba(255, 255, 255, 0.1);
+            transform: translateY(-1px);
+        }
+        
+        .nav-link:hover::before {
+            width: 80%;
         }
         
         .nav-link.active {
             color: white !important;
             background-color: rgba(255, 255, 255, 0.2);
+            font-weight: 600;
+        }
+        
+        .nav-link.active::before {
+            width: 80%;
+            background: white;
         }
         
         /* Sign In Button */
@@ -92,6 +124,19 @@
             font-weight: 600;
             transition: all 0.3s ease;
             border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .sign-in-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: 0.5s;
         }
         
         .sign-in-btn:hover {
@@ -100,68 +145,162 @@
             box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
         }
         
+        .sign-in-btn:hover::before {
+            left: 100%;
+        }
+        
         /* Mobile Menu */
         .mobile-menu {
-            background-color: #1a237e;
+            background: rgba(26, 35, 126, 0.98);
             padding: 1rem;
             border-radius: 0 0 10px 10px;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
         }
         
         .mobile-menu .nav-link {
             padding: 0.75rem 1rem;
             margin-bottom: 0.5rem;
             display: block;
+            border-radius: 8px;
         }
         
         /* Footer Enhancements */
-        .footer-link {
-            color: #cbd5e0;
+        .footer {
+            background: linear-gradient(to bottom, #1F2937, #111827);
+            position: relative;
+        }
+        
+        .footer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+        }
+        
+        .footer-brand {
             text-decoration: none;
-            transition: color 0.2s ease;
+            transition: all 0.3s ease;
+        }
+        
+        .footer-brand:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+        
+        .footer-heading {
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            position: relative;
+            padding-bottom: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+        
+        .footer-heading::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 40px;
+            height: 2px;
+            background: linear-gradient(90deg, #4F46E5, #06B6D4);
+            border-radius: 2px;
+        }
+        
+        .footer-links li {
+            margin-bottom: 0.75rem;
+        }
+        
+        .footer-link {
+            color: rgba(255, 255, 255, 0.6);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-weight: 400;
+            display: inline-flex;
+            align-items: center;
         }
         
         .footer-link:hover {
             color: white;
+            transform: translateX(3px);
+        }
+        
+        .social-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 16px;
+            transition: all 0.3s ease;
             text-decoration: none;
         }
         
-        /* Back to top button */
+        .social-icon:hover {
+            background: linear-gradient(135deg, #4F46E5, #06B6D4);
+            transform: translateY(-3px);
+            color: white;
+            box-shadow: 0 5px 15px rgba(79, 70, 229, 0.4);
+        }
+        
+        .newsletter-form .form-control {
+            background-color: rgba(30, 41, 59, 0.4);
+            border: 1px solid rgba(75, 85, 99, 0.5);
+            color: white;
+            padding: 0.6rem 1rem;
+            border-radius: 6px 0 0 6px;
+            transition: all 0.3s ease;
+        }
+        
+        .newsletter-form .form-control:focus {
+            background-color: rgba(30, 41, 59, 0.6);
+            border-color: #4F46E5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25);
+        }
+        
+        .newsletter-form .btn-primary {
+            background: linear-gradient(135deg, #4F46E5, #06B6D4);
+            border: none;
+            border-radius: 0 6px 6px 0;
+            padding: 0 1.5rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .newsletter-form .btn-primary:hover {
+            box-shadow: 0 5px 15px rgba(79, 70, 229, 0.4);
+            transform: translateY(-1px);
+        }
+        
         .btn-back-to-top {
             position: fixed;
             bottom: 20px;
             right: 20px;
             display: none;
-            height: 40px;
-            width: 40px;
-            line-height: 40px;
+            height: 45px;
+            width: 45px;
+            align-items: center;
+            justify-content: center;
             border-radius: 50%;
-            text-align: center;
-            background-color: var(--primary);
+            background: linear-gradient(135deg, #4F46E5, #06B6D4);
             color: white;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
             z-index: 1000;
-        }
-        
-        .subscribe-btn:hover {
-            background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
-            transform: translateY(-2px);
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
-        
-        .subscribe-input {
-            background-color: rgba(30, 41, 59, 0.8);
-            border: 1px solid rgba(75, 85, 99, 0.5);
-            color: white;
-            padding: 0.5rem 1rem;
-            border-radius: 0.375rem 0 0 0.375rem;
             transition: all 0.3s ease;
+            text-decoration: none;
         }
         
-        .subscribe-input:focus {
-            background-color: rgba(30, 41, 59, 1);
-            border-color: #3b82f6;
-            outline: none;
+        .btn-back-to-top:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(79, 70, 229, 0.4);
+            color: white;
         }
     </style>
     
@@ -179,22 +318,93 @@
                 
                 <!-- Desktop Navigation -->
                 <div class="d-none d-md-flex align-items-center">
-                    <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">Home</a>
-                    <a href="{% url 'pages:contract_upload' %}" class="nav-link {% if 'contract_upload' in request.path %}active{% endif %}">Extract</a>
-                    <a href="{% url 'users:about' %}" class="nav-link {% if 'about' in request.path %}active{% endif %}">About</a>
-                    <a href="{% url 'users:documentation' %}" class="nav-link {% if 'documentation' in request.path %}active{% endif %}">Docs</a>
+                    <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">
+                        <i class="bi bi-house-door me-1"></i>
+                        <span>Home</span>
+                    </a>
+                    <a href="{% url 'pages:contract_upload' %}" class="nav-link {% if 'contract_upload' in request.path %}active{% endif %}">
+                        <i class="bi bi-file-earmark-text me-1"></i>
+                        <span>Extract</span>
+                    </a>
+                    <a href="{% url 'users:about' %}" class="nav-link {% if 'about' in request.path %}active{% endif %}">
+                        <i class="bi bi-info-circle me-1"></i>
+                        <span>About</span>
+                    </a>
+                    <a href="{% url 'users:documentation' %}" class="nav-link {% if 'documentation' in request.path %}active{% endif %}">
+                        <i class="bi bi-book me-1"></i>
+                        <span>Docs</span>
+                    </a>
                    
                     {% if user.is_authenticated %}
                     {% if user.is_superuser %}
                         <!-- These links are only visible to superusers -->
-                        <a href="{% url 'users:subscribers_list' %}" class="nav-link">Admin Dashboard</a>
-                        <a href="{% url 'users:admin_contact_requests' %}" class="nav-link">sms</a> 
-                       <a href="{% url 'users:manage_emails' %}" class="nav-link">trial</a> 
+                        <a href="{% url 'users:subscribers_list' %}" class="nav-link">
+                            <i class="bi bi-speedometer2 me-1"></i>
+                            <span>Admin</span>
+                        </a>
+                        <a href="{% url 'users:admin_contact_requests' %}" class="nav-link">
+                            <i class="bi bi-chat-dots me-1"></i>
+                            <span>SMS</span>
+                        </a>
+                        <a href="{% url 'users:manage_emails' %}" class="nav-link">
+                            <i class="bi bi-envelope me-1"></i>
+                            <span>Trial</span>
+                        </a>
                     {% endif %}
-                    <a href="{% url 'users:logout' %}" class="nav-link">Logout</a> 
+                    <a href="{% url 'users:logout' %}" class="nav-link">
+                        <i class="bi bi-box-arrow-right me-1"></i>
+                        <span>Logout</span>
+                    </a>
                 {% else %}
-                   <a href="{% url 'users:login' %}" class="nav-link sign-in-btn ms-3">Sign In</a> 
+                   <a href="{% url 'users:login' %}" class="nav-link sign-in-btn ms-3">
+                       <i class="bi bi-box-arrow-in-right me-1"></i>
+                       <span>Sign In</span>
+                   </a>
                 {% endif %}
+                </div>
+                
+                <!-- Mobile Menu Toggle (Add this) -->
+                <button id="mobile-menu-toggle" class="d-md-none btn btn-link text-white border-0 p-0">
+                    <i class="fas fa-bars fs-4"></i>
+                </button>
+            </div>
+            
+            <!-- Mobile Navigation (Add this) -->
+            <div id="mobile-menu" class="mobile-menu d-md-none d-none">
+                <div class="container py-3">
+                    <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">
+                        <i class="bi bi-house-door me-2"></i>Home
+                    </a>
+                    <a href="{% url 'pages:contract_upload' %}" class="nav-link {% if 'contract_upload' in request.path %}active{% endif %}">
+                        <i class="bi bi-file-earmark-text me-2"></i>Extract
+                    </a>
+                    <a href="{% url 'users:about' %}" class="nav-link {% if 'about' in request.path %}active{% endif %}">
+                        <i class="bi bi-info-circle me-2"></i>About
+                    </a>
+                    <a href="{% url 'users:documentation' %}" class="nav-link {% if 'documentation' in request.path %}active{% endif %}">
+                        <i class="bi bi-book me-2"></i>Docs
+                    </a>
+                    
+                    {% if user.is_authenticated %}
+                        {% if user.is_superuser %}
+                            <a href="{% url 'users:subscribers_list' %}" class="nav-link">
+                                <i class="bi bi-speedometer2 me-2"></i>Admin Dashboard
+                            </a>
+                            <a href="{% url 'users:admin_contact_requests' %}" class="nav-link">
+                                <i class="bi bi-chat-dots me-2"></i>SMS
+                            </a>
+                            <a href="{% url 'users:manage_emails' %}" class="nav-link">
+                                <i class="bi bi-envelope me-2"></i>Trial
+                            </a>
+                        {% endif %}
+                        <a href="{% url 'users:logout' %}" class="nav-link">
+                            <i class="bi bi-box-arrow-right me-2"></i>Logout
+                        </a>
+                    {% else %}
+                        <a href="{% url 'users:login' %}" class="nav-link">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+                        </a>
+                    {% endif %}
                 </div>
             </div>
         </nav>
@@ -206,48 +416,82 @@
     </main>
 
     <!-- Footer Start -->
-    <section class="py-3 bg-dark text-white">
+    <footer class="footer py-5 bg-dark text-white border-top border-secondary">
         <div class="container">
-            <div class="row">
-                <div class="col-lg-3">
-                    <a class="navbar-brand text-white me-lg-4 mb-4 d-block" href="{% url 'users:home' %}">
-                        <img src="{% static 'assets/images/logo-light.png' %}" height="30" alt="Prompt Logo">
-                        <span>Prompt</span>
+            <!-- Top Footer Section -->
+            <div class="row g-4 mb-4">
+                <!-- Brand Column -->
+                <div class="col-lg-3 col-md-6">
+                    <a class="footer-brand d-inline-flex align-items-center gap-2 mb-3" href="{% url 'users:home' %}">
+                        <i class="bi bi-rocket-takeoff-fill fs-2 text-primary"></i>
+                        <span class="fs-4 fw-bold text-white">Prompt</span>
                     </a>
-                    <p class="text-muted mb-4">AI-powered contract analysis platform for modern businesses</p>
+                    <p class="text-white-50 mb-4">AI-powered contract analysis that transforms how businesses manage documents.</p>
+                    <div class="d-flex gap-3 mb-3">
+                        <a href="#" class="social-icon"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="social-icon"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="#" class="social-icon"><i class="fab fa-github"></i></a>
+                    </div>
                 </div>
-                <div class="col-lg-2 offset-lg-1">
-                    <h6 class="mb-4 fs-14 fw-semibold text-uppercase text-white-50">Company</h6>
-                    <ul class="list-unstyled">
-                        <li class="my-3"><a href="{% url 'users:about' %}" class="footer-link">About Us</a></li>
-                        <li class="my-3"><a href="{% url 'users:terms_conditions' %}" class="footer-link">Terms & Conditions</a></li>
-                        <li class="my-3"><a href="{% url 'users:privacy_policy' %}" class="footer-link">Privacy Policy</a></li>
+                
+                <!-- Company Links -->
+                <div class="col-lg-2 offset-lg-1 col-md-6">
+                    <h5 class="footer-heading mb-4">Company</h5>
+                    <ul class="list-unstyled footer-links">
+                        <li><a href="{% url 'users:about' %}" class="footer-link"><i class="bi bi-chevron-right me-1 small"></i>About Us</a></li>
+                        <li><a href="{% url 'users:terms_conditions' %}" class="footer-link"><i class="bi bi-chevron-right me-1 small"></i>Terms & Conditions</a></li>
+                        <li><a href="{% url 'users:privacy_policy' %}" class="footer-link"><i class="bi bi-chevron-right me-1 small"></i>Privacy Policy</a></li>
+                        <li><a href="#" class="footer-link"><i class="bi bi-chevron-right me-1 small"></i>Careers</a></li>
                     </ul>
                 </div>
-                <div class="col-lg-2">
-                    <h6 class="mb-4 fs-14 fw-semibold text-uppercase text-white-50">Support</h6>
-                    <ul class="list-unstyled">
-                        <li class="my-3"><a href="{% url 'users:documentation' %}" class="footer-link">Documentation</a></li>
-                        <li class="my-3"><a href="{% url 'users:help_center' %}" class="footer-link">Help Center</a></li>
-                        <li class="my-3"><a href="{% url 'users:contact_us' %}" class="footer-link">Contact Us</a></li>
+                
+                <!-- Support Links -->
+                <div class="col-lg-2 col-md-6">
+                    <h5 class="footer-heading mb-4">Support</h5>
+                    <ul class="list-unstyled footer-links">
+                        <li><a href="{% url 'users:documentation' %}" class="footer-link"><i class="bi bi-file-earmark-text me-1"></i>Documentation</a></li>
+                        <li><a href="{% url 'users:help_center' %}" class="footer-link"><i class="bi bi-question-circle me-1"></i>Help Center</a></li>
+                        <li><a href="{% url 'users:contact_us' %}" class="footer-link"><i class="bi bi-envelope me-1"></i>Contact Us</a></li>
+                        <li><a href="#" class="footer-link"><i class="bi bi-chat-dots me-1"></i>Live Chat</a></li>
                     </ul>
                 </div>
-                <div class="col-lg-3 offset-lg-1">
-                    <h6 class="mb-4 fs-14 fw-semibold text-uppercase text-white-50">Stay Updated</h6>
-                    <p class="text-muted mb-3">Subscribe to our newsletter for the latest updates</p>
-                    <form class="d-flex">
-                        <input type="email" id="subscribe-email" class="form-control me-2" placeholder="Your email">
-                        <button id="subscribe-btn" class="btn btn-primary">Subscribe</button>
-                    </form>
-                    <p id="subscribe-message" class="mt-2 small"></p>
+                
+                <!-- Newsletter -->
+                <div class="col-lg-3 offset-lg-1 col-md-6">
+                    <h5 class="footer-heading mb-4">Stay Updated</h5>
+                    <p class="text-white-50 mb-3">Subscribe to our newsletter for product updates, industry insights, and expert tips.</p>
+                    <div class="newsletter-form">
+                        <form>
+                            <div class="input-group mb-2">
+                                <input type="email" id="subscribe-email" class="form-control bg-dark border-secondary text-white" placeholder="Your email address" aria-label="Email address">
+                                <button id="subscribe-btn" class="btn btn-primary px-3 fw-medium" type="button">
+                                    Subscribe <i class="bi bi-arrow-right ms-1"></i>
+                                </button>
+                            </div>
+                        </form>
+                        <p id="subscribe-message" class="mt-2 small text-white-50"></p>
+                    </div>
                 </div>
             </div>
-            <hr class="my-4 border-white-50">
-            <div class="row">
-                <div class="col text-center">
-                    <p class="text-muted mb-0">
-                        &copy; <span id="year"></span> Prompt. All rights reserved.
+            
+            <!-- Divider -->
+            <hr class="border-secondary my-4">
+            
+            <!-- Bottom Footer -->
+            <div class="row align-items-center">
+                <div class="col-md-6 mb-3 mb-md-0">
+                    <p class="text-white-50 mb-0">
+                        © <span id="year"></span> Prompt. All rights reserved.
                     </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <div class="d-flex justify-content-md-end justify-content-center gap-3">
+                        <a href="#" class="footer-link small">Sitemap</a>
+                        <span class="text-secondary">|</span>
+                        <a href="#" class="footer-link small">Cookies</a>
+                        <span class="text-secondary">|</span>
+                        <a href="#" class="footer-link small">Accessibility</a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -278,6 +522,7 @@
             animateMetricsOnScroll();
             handleStepAnimations();
             handleSubscription();
+            showBackToTopButton();
         });
     
         // Set dynamic year in footer
@@ -400,6 +645,26 @@
             checkScroll();
         }
     
+        // Show/hide back to top button
+        function showBackToTopButton() {
+            const btnBackToTop = document.querySelector('.btn-back-to-top');
+            
+            if (btnBackToTop) {
+                window.addEventListener('scroll', () => {
+                    if (window.pageYOffset > 300) {
+                        btnBackToTop.style.display = 'flex';
+                    } else {
+                        btnBackToTop.style.display = 'none';
+                    }
+                });
+                
+                btnBackToTop.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    window.scrollTo({top: 0, behavior: 'smooth'});
+                });
+            }
+        }
+    
         // Handle subscription form submission with SweetAlert
         function handleSubscription() {
             const subscribeButton = document.getElementById("subscribe-btn");
@@ -436,7 +701,7 @@
         
                         // Reset button state
                         subscribeButton.disabled = false;
-                        subscribeButton.innerHTML = 'Subscribe';
+                        subscribeButton.innerHTML = 'Subscribe <i class="bi bi-arrow-right ms-1"></i>';
         
                         if (response.ok) {
                             // Show success message with SweetAlert2
@@ -458,7 +723,7 @@
                     } catch (error) {
                         // Reset button state
                         subscribeButton.disabled = false;
-                        subscribeButton.innerHTML = 'Subscribe';
+                        subscribeButton.innerHTML = 'Subscribe <i class="bi bi-arrow-right ms-1"></i>';
                         
                         // Show error message
                         Swal.fire({

@@ -1,6 +1,6 @@
 {% extends 'users/base_page.html' %}
 {% load static %}
-{% block title %}Contract Analysis - Step 1{% endblock %}
+{% block title %}xContract Analysis - Step 1{% endblock %}
 {% block extra_css %}
 <style>
     /* Floating Navigation Menu */
@@ -1112,44 +1112,136 @@
         }
     }
     
-    // Initialize WebSocket only once
+    // Initialize WebSocket only once with proper connection handling
     document.addEventListener('DOMContentLoaded', function() {
-        // Only initialize if not already initialized
+        // Initialize WebSocket Manager
         if (!window.wsManager) {
-            // Get contract ID from window object
             const contractId = window.CONTRACT_ID;
             if (!contractId) {
-                console.error('Contract ID not found in window object');
+                console.error('Contract ID not found');
                 return;
             }
-            
-            // Create Enhanced WebSocket manager with contract ID
-            const wsManager = new EnhancedWebSocketManager(contractId, {
+
+            // Create WebSocket URL based on current protocol (ws:// or wss://)
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsHost = window.location.host;
+            const wsUrl = `${wsProtocol}//${wsHost}/ws/metadata/${contractId}/`;
+
+            // Create Enhanced WebSocket manager
+            window.wsManager = new EnhancedWebSocketManager(contractId, {
                 autoConnect: true,
                 reconnectOnFailure: true,
                 reconnectInterval: 3000,
                 maxReconnectAttempts: 5,
                 heartbeatInterval: 120000 // 120 seconds
             });
-            
-            window.wsManager = wsManager;
-            
+
             // Set up event handlers
-            wsManager.on('connected', function() {
-                console.log('WebSocket connected');
+            window.wsManager.on('connected', function() {
+                console.log('WebSocket connected successfully');
+                // Enable the chat form once connected
+                const submitButton = document.querySelector('#context-form button[type="submit"]');
+                if (submitButton) submitButton.disabled = false;
             });
-            
-            wsManager.on('message', function(data) {
-                console.log('WebSocket message received:', data);
+
+            window.wsManager.on('disconnected', function() {
+                console.log('WebSocket disconnected');
+                // Disable the chat form when disconnected
+                const submitButton = document.querySelector('#context-form button[type="submit"]');
+                if (submitButton) submitButton.disabled = true;
             });
-            
-            wsManager.on('error', function(error) {
+
+            window.wsManager.on('error', function(error) {
                 console.error('WebSocket error:', error);
+                addMessageToChat('Connection error. Please try again in a moment.', 'ai', true);
             });
-            
-            wsManager.on('close', function(event) {
-                console.log('WebSocket closed:', event);
+        }
+
+        // Initialize chat form handling
+        const chatForm = document.getElementById('context-form');
+        const userInput = document.getElementById('user-message');
+        
+        if (chatForm && userInput) {
+            chatForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const message = userInput.value.trim();
+                if (!message) return;
+                
+                // Disable form while processing
+                const submitButton = chatForm.querySelector('button[type="submit"]');
+                submitButton.disabled = true;
+                userInput.disabled = true;
+                
+                try {
+                    // Check WebSocket connection
+                    if (!window.wsManager) {
+                        throw new Error('WebSocket manager not initialized');
+                    }
+
+                    // If not connected, try to reconnect
+                    if (!window.wsManager.isConnected) {
+                        await window.wsManager.connect();
+                        // Wait a bit for the connection to establish
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                    }
+
+                    // Check connection again after potential reconnect
+                    if (!window.wsManager.isConnected) {
+                        throw new Error('Unable to establish WebSocket connection');
+                    }
+
+                    // Add user message to chat
+                    addMessageToChat(message, 'user');
+                    
+                    // Clear input
+                    userInput.value = '';
+                    
+                    // Show typing indicator
+                    addTypingIndicator();
+                    
+                    // Send message via WebSocket
+                    window.wsManager.sendMessage({
+                        type: 'chat_message',
+                        message: message,
+                        contract_id: window.CONTRACT_ID
+                    });
+                    
+                } catch (error) {
+                    console.error('Chat error:', error);
+                    removeTypingIndicator();
+                    addMessageToChat('Connection error. Please refresh the page and try again.', 'ai', true);
+                    
+                    // Re-enable form
+                    submitButton.disabled = false;
+                    userInput.disabled = false;
+                    userInput.focus();
+                }
             });
+
+            // Set up WebSocket message handler if not already set
+            if (window.wsManager && !window.chatListenerSetup) {
+                window.wsManager.on('message', function(data) {
+                    console.log('WebSocket message received:', data);
+                    
+                    removeTypingIndicator();
+                    
+                    if (data.type === 'chat_reply' || data.type === 'chat_message') {
+                        if (data.message || data.reply) {
+                            addMessageToChat(data.message || data.reply, 'ai');
+                        }
+                    }
+                    
+                    // Re-enable form
+                    const submitButton = chatForm.querySelector('button[type="submit"]');
+                    if (submitButton) submitButton.disabled = false;
+                    if (userInput) {
+                        userInput.disabled = false;
+                        userInput.focus();
+                    }
+                });
+                window.chatListenerSetup = true;
+            }
         }
     });
     
@@ -1340,29 +1432,50 @@
     function markdownToHtml(markdown) {
         if (!markdown) return '';
         
+        // Convert code blocks with language
+        markdown = markdown.replace(/```(\w+)?\n([\s\S]*?)```/g, function(match, lang, code) {
+            return `<pre><code class="language-${lang || ''}">${code.trim()}</code></pre>`;
+        });
+        
+        // Convert inline code
+        markdown = markdown.replace(/`([^`]+)`/g, '<code>$1</code>');
+        
         // Convert headers
-        let html = markdown
+        markdown = markdown
             .replace(/### (.*?)\n/g, '<h5>$1</h5>')
             .replace(/## (.*?)\n/g, '<h4>$1</h4>')
             .replace(/# (.*?)\n/g, '<h3>$1</h3>');
-            
+        
         // Convert lists
-        html = html
-            .replace(/- (.*?)(?:\n|$)/g, '<li>$1</li>')
-            .replace(/<li>.*?<\/li>(?:\n|$)+/g, function(match) {
-                return '<ul>' + match + '</ul>';
-            });
-            
+        markdown = markdown
+            .replace(/^\s*[-*+]\s+(.+)$/gm, '<li>$1</li>')
+            .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
+        
+        // Convert numbered lists
+        markdown = markdown
+            .replace(/^\s*\d+\.\s+(.+)$/gm, '<li>$1</li>')
+            .replace(/(<li>.*<\/li>\n?)+/g, '<ol>$&</ol>');
+        
         // Convert bold text
-        html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        markdown = markdown.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
         
         // Convert italic text
-        html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+        markdown = markdown.replace(/\*(.*?)\*/g, '<em>$1</em>');
         
-        // Convert line breaks
-        html = html.replace(/\n/g, '<br>');
+        // Convert links
+        markdown = markdown.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
         
-        return html;
+        // Convert line breaks, preserving lists
+        markdown = markdown
+            .replace(/\n\n/g, '</p><p>')
+            .replace(/\n(?![<])/g, '<br>');
+        
+        // Wrap in paragraphs if not already wrapped
+        if (!markdown.startsWith('<')) {
+            markdown = `<p>${markdown}</p>`;
+        }
+        
+        return markdown;
     }
     
     // Fix Perplexity API call
@@ -1730,6 +1843,9 @@
         // Create message element
         const messageElement = document.createElement('div');
         messageElement.className = `chat-message ${type}-message`;
+        messageElement.style.opacity = '0';
+        messageElement.style.transform = 'translateY(20px)';
+        messageElement.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
         
         // Create message content
         const contentElement = document.createElement('div');
@@ -1766,18 +1882,38 @@
         if (type === 'ai') {
             let currentIndex = 0;
             const typingSpeed = 30; // milliseconds per character
+            const formattedMessage = markdownToHtml(message); // Convert markdown to HTML
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = formattedMessage;
+            const textContent = tempDiv.textContent; // Get plain text for typing effect
             
             function typeNextCharacter() {
-                if (currentIndex < message.length) {
-                    textElement.textContent += message[currentIndex];
+                if (currentIndex < textContent.length) {
+                    // For typing effect, we'll show the raw text first
+                    textElement.textContent = textContent.substring(0, currentIndex + 1);
                     currentIndex++;
+                    
+                    // When typing is complete, apply the formatted HTML
+                    if (currentIndex === textContent.length) {
+                        textElement.innerHTML = formattedMessage;
+                    }
+                    
+                    // Smooth scroll during typing
+                    const shouldScroll = messagesContainer.scrollTop + messagesContainer.clientHeight >= messagesContainer.scrollHeight - 100;
+                    if (shouldScroll) {
+                        messagesContainer.scrollTo({
+                            top: messagesContainer.scrollHeight,
+                            behavior: 'smooth'
+                        });
+                    }
+                    
                     setTimeout(typeNextCharacter, typingSpeed);
                 }
             }
             
             typeNextCharacter();
         } else {
-            // For user messages, display immediately
+            // For user messages, display immediately without markdown formatting
             textElement.textContent = message;
         }
         
@@ -1792,8 +1928,28 @@
         messageElement.appendChild(contentElement);
         messagesContainer.appendChild(messageElement);
         
-        // Scroll to bottom
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        // Trigger reflow for animation
+        messageElement.offsetHeight;
+        
+        // Fade in and slide up the message
+        messageElement.style.opacity = '1';
+        messageElement.style.transform = 'translateY(0)';
+        
+        // Smooth scroll to bottom with animation
+        const scrollToBottom = () => {
+            const targetScroll = messagesContainer.scrollHeight - messagesContainer.clientHeight;
+            const currentScroll = messagesContainer.scrollTop;
+            const distance = targetScroll - currentScroll;
+            
+            if (Math.abs(distance) < 1) return;
+            
+            const scrollStep = distance * 0.1;
+            messagesContainer.scrollTop += scrollStep;
+            requestAnimationFrame(scrollToBottom);
+        };
+        
+        // Start smooth scrolling
+        requestAnimationFrame(scrollToBottom);
     }
     
     // Add typing indicator
@@ -1838,116 +1994,5 @@
             indicator.remove();
         }
     }
-    
-    // Initialize chat functionality
-    document.addEventListener('DOMContentLoaded', function() {
-        const chatForm = document.getElementById('context-form');
-        const userInput = document.getElementById('user-message');
-        
-        if (!chatForm || !userInput) {
-            console.error('Chat form or input not found');
-            return;
-        }
-        
-        chatForm.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const message = userInput.value.trim();
-            if (!message) return;
-            
-            // Disable form while processing
-            const submitButton = chatForm.querySelector('button[type="submit"]');
-            submitButton.disabled = true;
-            userInput.disabled = true;
-            
-            try {
-                // Add user message to chat
-                addMessageToChat(message, 'user');
-                
-                // Clear input
-                userInput.value = '';
-                
-                // Show typing indicator
-                addTypingIndicator();
-                
-                // Get contract ID
-                const contractId = window.CONTRACT_ID;
-                if (!contractId) {
-                    throw new Error('Contract ID not found');
-                }
-                
-                // Try WebSocket first
-                if (window.wsManager && window.wsManager.isConnected) {
-                    window.wsManager.sendMessage({
-                        type: 'chat_message',
-                        message: message,
-                        contract_id: contractId
-                    });
-                } else {
-                    // Fallback to AJAX
-                    const response = await fetch(`/pages/contracts/${contractId}/chat/`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                        },
-                        body: JSON.stringify({ message: message })
-                    });
-                    
-                    if (!response.ok) {
-                        throw new Error('Failed to get response');
-                    }
-                    
-                    const data = await response.json();
-                    
-                    // Remove typing indicator
-                    removeTypingIndicator();
-                    
-                    // Add AI response
-                    if (data.reply) {
-                        addMessageToChat(data.reply, 'ai');
-                    }
-                }
-            } catch (error) {
-                console.error('Chat error:', error);
-                // Remove typing indicator
-                removeTypingIndicator();
-                // Add error message
-                addMessageToChat('Sorry, I encountered an error processing your request. Please try again.', 'ai', true);
-            } finally {
-                // Re-enable form
-                submitButton.disabled = false;
-                userInput.disabled = false;
-                userInput.focus();
-            }
-        });
-        
-        // Set up WebSocket message handler
-        if (window.wsManager && !window.chatListenerSetup) {
-            window.wsManager.on('message', function(data) {
-                console.log('WebSocket message received:', data);
-                
-                // Remove typing indicator
-                removeTypingIndicator();
-                
-                if (data.type === 'chat_reply' || data.type === 'chat_message') {
-                    if (data.message || data.reply) {
-                        addMessageToChat(data.message || data.reply, 'ai');
-                    }
-                } else if (data.message === 'Message received, but no AI response generated.') {
-                    addMessageToChat('I apologize, but I encountered an error generating a response. Please try again.', 'ai', true);
-                }
-                
-                // Re-enable form
-                const submitButton = chatForm.querySelector('button[type="submit"]');
-                if (submitButton) submitButton.disabled = false;
-                if (userInput) {
-                    userInput.disabled = false;
-                    userInput.focus();
-                }
-            });
-            window.chatListenerSetup = true;
-        }
-    });
 </script>
 {% endblock %}

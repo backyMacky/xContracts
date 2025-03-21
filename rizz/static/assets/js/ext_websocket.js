@@ -6,9 +6,16 @@ class EnhancedWebSocketManager {
     constructor(contractId = null, options = {}) {
         this.contractId = contractId || "default";
         
+        // Numeric ID validation regex
+        this.idRegex = /^\d+$/;
+        
         // Better validation: Don't attempt to connect with invalid contract IDs
         if (this.contractId === "default" || this.contractId === "undefined" || this.contractId === "" || !this.contractId) {
             console.warn(`[WebSocket] No valid contract ID provided (${this.contractId}). WebSocket connection will not be established.`);
+            this.url = null;
+            this.isValid = false;
+        } else if (!this.idRegex.test(this.contractId)) {
+            console.warn(`[WebSocket] Invalid contract ID format (${this.contractId}). Must be a numeric ID.`);
             this.url = null;
             this.isValid = false;
         } else {
@@ -46,36 +53,38 @@ class EnhancedWebSocketManager {
 
     connect() {
         if (!this.isValid) {
-            console.log(`[WebSocket] Cannot connect with 'default' contract ID.`);
+            console.warn(`[WebSocket] Cannot connect - invalid contract ID`);
             return;
         }
         
-        if (this.isConnecting) return;
+        if (this.isConnecting) {
+            console.log(`[WebSocket] Already attempting to connect - skipping duplicate connect call`);
+            return;
+        }
         
         this.isConnecting = true;
-        console.log(`[WebSocket] Connecting to ${this.url}...`);
-        
-        // Set connection timeout
-        this.connectionTimer = setTimeout(() => {
-            if (this.isConnecting) {
-                console.error(`[WebSocket] Connection timeout: ${this.url}`);
-                this.isConnecting = false;
-                this.reconnect();
-            }
-        }, this.connectionTimeout);
+        console.log(`[WebSocket] Connecting to ${this.url}`);
         
         try {
             this.socket = new WebSocket(this.url);
-
+            
+            // Set connection timeout
+            this.connectionTimer = setTimeout(() => {
+                if (this.isConnecting) {
+                    console.warn(`[WebSocket] Connection timeout after ${this.connectionTimeout}ms`);
+                    this.socket.close();
+                }
+            }, this.connectionTimeout);
+            
             this.socket.onopen = () => {
                 clearTimeout(this.connectionTimer);
                 this.isConnecting = false;
                 this.reconnectAttempts = 0;
-                console.log(`[WebSocket] Connected successfully ✅ ${this.url}`);
-                this.triggerEvent("open");
+                console.log(`[WebSocket] Connected successfully`);
                 this.startHeartbeat();
+                this.triggerEvent("connected");
             };
-
+            
             this.socket.onmessage = (event) => {
                 try {
                     const data = JSON.parse(event.data);
@@ -96,7 +105,7 @@ class EnhancedWebSocketManager {
                     console.error(`[WebSocket] Error parsing message: ${e.message}`, event.data);
                 }
             };
-
+            
             this.socket.onclose = (event) => {
                 clearTimeout(this.connectionTimer);
                 this.isConnecting = false;
@@ -107,7 +116,7 @@ class EnhancedWebSocketManager {
                 this.triggerEvent("close", event);
                 this.reconnect();
             };
-
+            
             this.socket.onerror = (error) => {
                 console.error(`[WebSocket] Connection error`, error);
                 this.triggerEvent("error", error);
@@ -116,31 +125,24 @@ class EnhancedWebSocketManager {
                 clearTimeout(this.connectionTimer);
                 this.isConnecting = false;
             };
-        } catch (error) {
-            clearTimeout(this.connectionTimer);
+        } catch (e) {
+            console.error(`[WebSocket] Error creating WebSocket connection: ${e.message}`);
             this.isConnecting = false;
-            console.error(`[WebSocket] Error creating WebSocket: ${error.message}`);
             this.reconnect();
         }
     }
     
-    reconnect() {
-        // Don't attempt reconnection if we're navigating away from the page
-        if (this.isNavigating) {
-            console.log(`[WebSocket] Skipping reconnection as page is navigating away`);
-            return;
-        }
-        
+    reconnect(delay = null) {
         if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-            console.error(`[WebSocket] Maximum reconnection attempts (${this.maxReconnectAttempts}) reached`);
-            this.triggerEvent("max_reconnect_attempts");
+            console.warn(`[WebSocket] Max reconnection attempts (${this.maxReconnectAttempts}) reached`);
+            this.triggerEvent("max_reconnect_attempts_reached");
             return;
         }
         
         this.reconnectAttempts++;
-        const delay = this.reconnectInterval * Math.min(this.reconnectAttempts, 5); // Exponential backoff capped at 5x
+        const actualDelay = delay || this.reconnectInterval;
         
-        console.warn(`[WebSocket] Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
+        console.log(`[WebSocket] Scheduling reconnection attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts} in ${actualDelay}ms`);
         
         setTimeout(() => {
             // Check again if we're navigating away before attempting reconnect
@@ -157,7 +159,7 @@ class EnhancedWebSocketManager {
                 }
             }
             this.connect();
-        }, delay);
+        }, actualDelay);
     }
     
     startHeartbeat() {
@@ -185,7 +187,7 @@ class EnhancedWebSocketManager {
             console.debug(`[WebSocket] Heartbeat stopped`);
         }
     }
-
+    
     sendMessage(message) {
         if (!this.socket) {
             console.warn(`[WebSocket] Cannot send message - no socket exists`);
@@ -207,13 +209,13 @@ class EnhancedWebSocketManager {
             return false;
         }
     }
-
+    
     on(event, callback) {
         if (!this.eventHandlers[event]) this.eventHandlers[event] = [];
         this.eventHandlers[event].push(callback);
         return this; // Allow chaining
     }
-
+    
     off(event, callback) {
         if (this.eventHandlers[event]) {
             if (callback) {
@@ -224,7 +226,7 @@ class EnhancedWebSocketManager {
         }
         return this; // Allow chaining
     }
-
+    
     triggerEvent(event, data = null) {
         if (this.eventHandlers[event]) {
             this.eventHandlers[event].forEach(callback => {
@@ -278,4 +280,4 @@ class EnhancedWebSocketManager {
 }
 
 // Export the WebSocketManager
-window.EnhancedWebSocketManager = EnhancedWebSocketManager; 
+window.EnhancedWebSocketManager = EnhancedWebSocketManager;

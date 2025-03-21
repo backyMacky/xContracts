@@ -10,6 +10,14 @@ const debug = {
     }
 };
 
+// Function to check if chat elements exist
+function hasChatElements() {
+    const chatForm = document.getElementById('context-form');
+    const messagesContainer = document.getElementById('chat-messages');
+    const userInput = document.getElementById('user-message');
+    return !!(chatForm && messagesContainer && userInput);
+}
+
 // Function to extract contract ID from URL
 function extractContractIdFromUrl() {
     debug.log('CHAT', 'Attempting to extract contract ID from URL');
@@ -59,116 +67,172 @@ function resolveContractId() {
     return resolvedId;
 }
 
-// Function to add message to chat with typing effect
-function addMessageToChat(message, sender, isError = false) {
+// Add sound effects for chat interactions
+let chatSounds = null;
+
+// Initialize sound effects only if chat elements exist
+function initializeChatSounds() {
+    if (!hasChatElements()) return;
+    
+    chatSounds = {
+        messageSent: new Audio('/static/assets/sounds/message-sent.mp3'),
+        messageReceived: new Audio('/static/assets/sounds/message-received.mp3'),
+        typing: new Audio('/static/assets/sounds/typing.mp3')
+    };
+}
+
+// Add haptic feedback for mobile devices
+function vibrate(duration = 50) {
+    if ('vibrate' in navigator) {
+        navigator.vibrate(duration);
+    }
+}
+
+// Add message to chat with typing effect
+function addMessageToChat(message, type, isError = false) {
     const messagesContainer = document.getElementById('chat-messages');
     if (!messagesContainer) {
-        debug.error('CHAT', 'Chat messages container not found');
-        return null;
+        console.error('Chat messages container not found');
+        return;
     }
     
-    const messageDiv = document.createElement('div');
-    messageDiv.className = 'd-flex';
+    // Create message element
+    const messageElement = document.createElement('div');
+    messageElement.className = `chat-message ${type}-message`;
     
-    if (sender === 'user') {
-        messageDiv.classList.add('justify-content-end');
-        messageDiv.innerHTML = `
-            <div class="rounded-3 p-3 bg-primary text-white shadow-sm" style="max-width: 80%;">
-                <div class="fw-bold mb-1">You</div>
-                <div>${message}</div>
-                <small class="d-block mt-1">${new Date().toLocaleTimeString()}</small>
-            </div>
-        `;
-        messagesContainer.appendChild(messageDiv);
-    } else {
-        messageDiv.innerHTML = `
-            <div class="rounded-3 p-3 ${isError ? 'bg-danger text-white' : 'bg-white'} shadow-sm" style="max-width: 80%;">
-                <div class="text-primary fw-bold mb-1">AI Assistant</div>
-                <div class="message-content"></div>
-                <small class="text-muted d-block mt-1">${new Date().toLocaleTimeString()}</small>
-            </div>
-        `;
-        messagesContainer.appendChild(messageDiv);
+    // Create message content
+    const contentElement = document.createElement('div');
+    contentElement.className = 'message-content';
+    
+    // Add message text with typing effect for AI messages
+    if (type === 'ai') {
+        const textElement = document.createElement('div');
+        textElement.className = 'message-text';
+        contentElement.appendChild(textElement);
         
-        // Add typing effect for AI messages
-        const messageContent = messageDiv.querySelector('.message-content');
+        // Type out the message character by character
         let currentIndex = 0;
         const typingSpeed = 30; // milliseconds per character
         
         function typeNextCharacter() {
             if (currentIndex < message.length) {
-                messageContent.innerHTML += message[currentIndex];
+                textElement.textContent += message[currentIndex];
                 currentIndex++;
                 setTimeout(typeNextCharacter, typingSpeed);
             }
         }
         
         typeNextCharacter();
+    } else {
+        // For user messages, display immediately
+        contentElement.textContent = message;
     }
     
+    messageElement.appendChild(contentElement);
+    messagesContainer.appendChild(messageElement);
+    
+    // Scroll to bottom
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
-    return messageDiv;
 }
 
-// Function to add typing indicator
+// Add typing indicator
 function addTypingIndicator() {
     const messagesContainer = document.getElementById('chat-messages');
-    if (!messagesContainer) return null;
-    
-    // Remove any existing typing indicators
-    const existingIndicator = messagesContainer.querySelector('.typing-indicator');
-    if (existingIndicator) {
-        existingIndicator.remove();
+    if (!messagesContainer) {
+        console.error('Chat messages container not found');
+        return null;
     }
     
-    const typingDiv = document.createElement('div');
-    typingDiv.className = 'd-flex typing-indicator';
-    typingDiv.innerHTML = `
-        <div class="rounded-3 p-3 bg-white shadow-sm" style="max-width: 80%;">
-            <div class="text-primary fw-bold mb-1">AI Assistant</div>
-            <div class="d-flex gap-1">
-                <div class="typing-dot"></div>
-                <div class="typing-dot"></div>
-                <div class="typing-dot"></div>
-            </div>
-        </div>
-    `;
+    // Remove any existing typing indicator
+    removeTypingIndicator();
     
-    messagesContainer.appendChild(typingDiv);
+    // Create typing indicator
+    const indicator = document.createElement('div');
+    indicator.className = 'typing-indicator';
+    
+    // Create dots container
+    const dotsContainer = document.createElement('div');
+    dotsContainer.className = 'typing-dots';
+    
+    // Add three dots
+    for (let i = 0; i < 3; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'typing-dot';
+        dotsContainer.appendChild(dot);
+    }
+    
+    indicator.appendChild(dotsContainer);
+    messagesContainer.appendChild(indicator);
+    
+    // Scroll to bottom
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
     
-    return typingDiv;
+    return indicator;
+}
+
+// Remove typing indicator
+function removeTypingIndicator() {
+    const messagesContainer = document.getElementById('chat-messages');
+    if (!messagesContainer) return;
+    
+    const indicator = messagesContainer.querySelector('.typing-indicator');
+    if (indicator) {
+        indicator.remove();
+    }
+}
+
+// Add message reactions
+function addMessageReactions(messageDiv) {
+    const reactions = ['👍', '👎', '❤️', '🤔', '💡'];
+    const reactionsContainer = document.createElement('div');
+    reactionsContainer.className = 'message-reactions';
+    
+    reactions.forEach(reaction => {
+        const button = document.createElement('button');
+        button.className = 'reaction-btn';
+        button.innerHTML = reaction;
+        button.onclick = () => {
+            button.classList.toggle('active');
+            // Animate the reaction
+            button.style.transform = 'scale(1.2)';
+            setTimeout(() => {
+                button.style.transform = 'scale(1)';
+            }, 200);
+        };
+        reactionsContainer.appendChild(button);
+    });
+    
+    messageDiv.querySelector('.message-bubble').appendChild(reactionsContainer);
+}
+
+// Add WebSocket connection check function
+function isWebSocketReady() {
+    return window.wsManager && 
+           typeof window.wsManager.sendMessage === 'function' && 
+           window.wsManager.socket && 
+           window.wsManager.socket.readyState === WebSocket.OPEN;
 }
 
 // Initialize chat functionality
 function initializeChat() {
     // Check if already initialized
     if (window.chatInitialized) {
-        console.log('Chat already initialized, skipping');
+        console.log('Chat already initialized');
         return;
     }
     
-    // Get chat elements
+    // Check if chat elements exist
+    if (!hasChatElements()) {
+        console.log('Chat elements not found - skipping initialization');
+        return;
+    }
+    
     const chatForm = document.getElementById('context-form');
     const messagesContainer = document.getElementById('chat-messages');
     const userInput = document.getElementById('user-message');
     
-    if (!chatForm || !messagesContainer || !userInput) {
-        console.error('Required chat elements not found');
-        return;
-    }
-
-    // Get contract ID from form data attribute or hidden input
-    const contractId = chatForm.dataset.contractId || 
-                      chatForm.querySelector('input[name="contract_id"]')?.value ||
-                      window.CONTRACT_ID;
-    
-    if (!contractId) {
-        console.error('No contract ID found');
-        return;
-    }
-
-    console.log('Initializing chat with contract ID:', contractId);
+    // Initialize sound effects
+    initializeChatSounds();
     
     // Set up form submission handler
     chatForm.addEventListener('submit', async function(e) {
@@ -190,11 +254,17 @@ function initializeChat() {
             // Clear input
             userInput.value = '';
             
-            // Show typing indicator
-            const typingIndicator = addTypingIndicator();
+            // Show typing indicator immediately
+            addTypingIndicator();
+            
+            // Get contract ID
+            const contractId = window.CONTRACT_ID;
+            if (!contractId) {
+                throw new Error('Contract ID not found');
+            }
             
             // Try WebSocket first
-            if (window.wsManager && typeof window.wsManager.sendMessage === 'function' && window.wsManager.isConnected()) {
+            if (isWebSocketReady()) {
                 console.log('Sending message via WebSocket');
                 window.wsManager.sendMessage({
                     type: 'chat_message',
@@ -203,41 +273,34 @@ function initializeChat() {
                 });
             } else {
                 // Fallback to AJAX
-                console.log('Using AJAX fallback');
-                const csrfToken = chatForm.querySelector('[name="csrfmiddlewaretoken"]').value;
-                
+                console.log('WebSocket not available, using AJAX fallback');
                 const response = await fetch(`/pages/contracts/${contractId}/chat/`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRFToken': csrfToken
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
                     },
                     body: JSON.stringify({ message: message })
                 });
                 
                 if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
+                    throw new Error('Failed to get response');
                 }
                 
                 const data = await response.json();
                 
-                // Remove typing indicator
-                if (typingIndicator) typingIndicator.remove();
+                // Remove typing indicator before showing response
+                removeTypingIndicator();
                 
-                // Add AI response
+                // Add AI response with typing effect
                 if (data.reply) {
                     addMessageToChat(data.reply, 'ai');
-                } else {
-                    throw new Error('No reply in response');
                 }
             }
-            
         } catch (error) {
             console.error('Chat error:', error);
             // Remove typing indicator
-            const typingIndicator = document.querySelector('.typing-indicator');
-            if (typingIndicator) typingIndicator.remove();
-            
+            removeTypingIndicator();
             // Add error message
             addMessageToChat('Sorry, I encountered an error processing your request. Please try again.', 'ai', true);
         } finally {
@@ -253,9 +316,8 @@ function initializeChat() {
         window.wsManager.on('message', function(data) {
             console.log('WebSocket message received:', data);
             
-            // Remove typing indicator
-            const typingIndicator = document.querySelector('.typing-indicator');
-            if (typingIndicator) typingIndicator.remove();
+            // Remove typing indicator before showing response
+            removeTypingIndicator();
             
             if (data.type === 'chat_reply' || data.type === 'chat_message') {
                 if (data.message || data.reply) {
@@ -264,9 +326,72 @@ function initializeChat() {
             } else if (data.message === 'Message received, but no AI response generated.') {
                 addMessageToChat('I apologize, but I encountered an error generating a response. Please try again.', 'ai', true);
             }
+            
+            // Re-enable form
+            const submitButton = chatForm.querySelector('button[type="submit"]');
+            const userInput = document.getElementById('user-message');
+            if (submitButton) submitButton.disabled = false;
+            if (userInput) {
+                userInput.disabled = false;
+                userInput.focus();
+            }
         });
         window.chatListenerSetup = true;
     }
+    
+    // Add input animations
+    userInput.addEventListener('focus', () => {
+        userInput.parentElement.classList.add('input-focused');
+    });
+    
+    userInput.addEventListener('blur', () => {
+        userInput.parentElement.classList.remove('input-focused');
+    });
+    
+    // Add character counter
+    const charCounter = document.createElement('div');
+    charCounter.className = 'char-counter';
+    userInput.parentElement.appendChild(charCounter);
+    
+    userInput.addEventListener('input', () => {
+        const count = userInput.value.length;
+        charCounter.textContent = `${count}/500`;
+        if (count > 450) {
+            charCounter.classList.add('warning');
+        } else {
+            charCounter.classList.remove('warning');
+        }
+    });
+    
+    // Add message suggestions
+    const suggestions = [
+        "What are the key deliverables?",
+        "Explain the payment terms",
+        "What are the risks?",
+        "Summarize the contract"
+    ];
+    
+    const suggestionsContainer = document.createElement('div');
+    suggestionsContainer.className = 'message-suggestions';
+    
+    suggestions.forEach(suggestion => {
+        const button = document.createElement('button');
+        button.className = 'suggestion-btn';
+        button.textContent = suggestion;
+        button.onclick = () => {
+            userInput.value = suggestion;
+            userInput.focus();
+            suggestionsContainer.style.display = 'none';
+        };
+        suggestionsContainer.appendChild(button);
+    });
+    
+    chatForm.insertBefore(suggestionsContainer, chatForm.firstChild);
+    
+    // Show suggestions when input is empty
+    userInput.addEventListener('input', () => {
+        suggestionsContainer.style.display = userInput.value.trim() ? 'none' : 'flex';
+    });
     
     // Mark chat as initialized
     window.chatInitialized = true;
@@ -275,6 +400,12 @@ function initializeChat() {
 
 // Wait for WebSocket to be ready before initializing chat
 document.addEventListener('DOMContentLoaded', function() {
+    // Only proceed if chat elements exist
+    if (!hasChatElements()) {
+        console.log('Chat elements not found - skipping initialization');
+        return;
+    }
+    
     // Check if WebSocket is already initialized
     if (window.wsManager) {
         initializeChat();
@@ -295,3 +426,17 @@ document.addEventListener('DOMContentLoaded', function() {
         }, 5000);
     }
 });
+
+// Function to scroll to a section smoothly
+window.scrollToSection = function(sectionId) {
+    debug.log('SCROLL', `Scrolling to section: ${sectionId}`);
+    const section = document.getElementById(sectionId);
+    if (section) {
+        section.scrollIntoView({ 
+            behavior: 'smooth',
+            block: 'start'
+        });
+    } else {
+        debug.error('SCROLL', `Section not found: ${sectionId}`);
+    }
+};

@@ -6,9 +6,15 @@ class WebSocketManager {
             error: (source, message, error) => { console.error(`[${source}] ${message}`, error || ''); }
         };
         
+        // Numeric ID validation regex
+        this.idRegex = /^\d+$/;
+        
         // Better validation of contract ID
         if (this.contractId === "undefined" || this.contractId === "" || !this.contractId) {
             this.debug.log('WS-BASIC', 'Invalid contract ID provided', this.contractId);
+            this.contractId = "default";
+        } else if (this.contractId !== "default" && !this.idRegex.test(this.contractId)) {
+            this.debug.error('WS-BASIC', 'Invalid contract ID format. Must be a numeric ID', this.contractId);
             this.contractId = "default";
         }
         

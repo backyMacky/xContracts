@@ -1226,11 +1226,14 @@
                                                 try {
                                                     console.log('Initializing WebSocket with CONTRACT_ID:', window.CONTRACT_ID);
                                                     
-                                                    // Check if the EnhancedWebSocketManager class is available
-                                                    if (typeof EnhancedWebSocketManager === 'undefined') {
-                                                        console.warn('EnhancedWebSocketManager not defined. Using fallback.');
-                                                        // Skip WebSocket initialization but continue with status checks
-                                                    } else {
+                                                    // Add a delay to ensure Daphne is ready
+                                                    setTimeout(() => {
+                                                        // Check if the EnhancedWebSocketManager class is available
+                                                        if (typeof EnhancedWebSocketManager === 'undefined') {
+                                                            console.warn('EnhancedWebSocketManager not defined. Using fallback.');
+                                                            // Skip WebSocket initialization but continue with status checks
+                                                        }
+                                                        
                                                         window.wsManager = new EnhancedWebSocketManager(window.CONTRACT_ID, {
                                                             heartbeatInterval: 30000,
                                                             reconnectInterval: 3000,
@@ -1279,7 +1282,7 @@
                                                                 window.wsManager = null;
                                                             }
                                                         });
-                                                    }
+                                                    }, 1000);
                                                 } catch (error) {
                                                     console.error('Error initializing WebSocket:', error);
                                                     

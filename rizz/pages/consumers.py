@@ -193,3 +193,69 @@ class MetadataConsumer(AsyncWebsocketConsumer):
         except Exception as e:
             logger.error(f"Error processing chat message: {str(e)}", exc_info=True)
             return "I apologize, but I encountered an error processing your request. Please try again."
+
+class PageConsumer(AsyncWebsocketConsumer):
+    async def connect(self):
+        self.page_id = self.scope['url_route']['kwargs']['page_id']
+        self.room_group_name = f'page_{self.page_id}'
+
+        # Join room group
+        await self.channel_layer.group_add(
+            self.room_group_name,
+            self.channel_name
+        )
+
+        await self.accept()
+        
+        # Send connection confirmation
+        await self.send(text_data=json.dumps({
+            'type': 'connection_established',
+            'page_id': self.page_id
+        }))
+        
+        logger.info(f"WebSocket connection established for page {self.page_id}")
+
+    async def disconnect(self, close_code):
+        # Leave room group
+        await self.channel_layer.group_discard(
+            self.room_group_name,
+            self.channel_name
+        )
+        logger.info(f"WebSocket connection closed for page {self.page_id}")
+
+    async def receive(self, text_data):
+        try:
+            data = json.loads(text_data)
+            message_type = data.get('type')
+            
+            if message_type == 'page_update':
+                # Handle page-specific updates
+                update_data = data.get('data', {})
+                await self.channel_layer.group_send(
+                    self.room_group_name,
+                    {
+                        'type': 'page_update',
+                        'data': update_data
+                    }
+                )
+            
+            elif message_type == 'heartbeat':
+                # Handle heartbeat
+                await self.send(text_data=json.dumps({
+                    'type': 'heartbeat',
+                    'timestamp': timezone.now().isoformat()
+                }))
+                
+        except Exception as e:
+            logger.error(f"Error processing WebSocket message: {str(e)}", exc_info=True)
+            await self.send(text_data=json.dumps({
+                'type': 'error',
+                'message': 'An error occurred while processing your message. Please try again.'
+            }))
+
+    async def page_update(self, event):
+        # Send page update to WebSocket
+        await self.send(text_data=json.dumps({
+            'type': 'page_update',
+            'data': event['data']
+        }))

@@ -1,1403 +1,934 @@
 {% extends 'users/base_page.html' %}
 {% load static %}
 
-{% block title %}Contract Analysis - Step 2{% endblock %}
+{% block title %}Contract Analysis{% endblock %}
 
 {% block extra_css %}
 <style>
-    /* Core Layout Styles */
-    .card {
-        transition: all 0.3s ease;
-        border-radius: 8px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
-        margin-bottom: 1.5rem;
-        border: none;
-    }
+/* Card and Section Styles */
+.card {
+    transition: all 0.3s ease;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    margin-bottom: 1rem;
+}
 
-    .card:hover {
-        box-shadow: 0 8px 25px rgba(0,0,0,0.12);
-        transform: translateY(-2px);
-    }
+.card:hover {
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
 
-    .card-header {
-        padding: 1rem 1.5rem;
-        background-color: #f8f9fa;
-        border-bottom: 1px solid #dee2e6;
-        font-weight: 600;
-    }
+.card-header {
+    padding: 1rem;
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
 
-    .card-body {
-        padding: 1.5rem;
-        position: relative;
-    }
-    
-    /* Floating Navigation Menu */
-    .floating-nav {
-        position: fixed;
-        right: 20px;
-        top: 50%;
-        transform: translateY(-50%);
-        z-index: 1000;
-        background: white;
-        border-radius: 50px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        padding: 15px;
-        display: flex;
-        flex-direction: column;
-        gap: 15px;
-        width: auto; /* Fix width issue */
-        max-width: 80px;
-    }
-    .nav-item {
-        text-align: center;
-    }
-    .nav-link {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        color: #6c757d;
-        transition: all 0.3s ease;
-        font-size: 0.8rem;
-        padding: 10px;
-        position: relative;
-    }
-    .nav-link.active, .nav-link:hover {
-        color: #007bff;
-    }
-    .nav-icon {
-        font-size: 22px;
-        margin-bottom: 5px;
-        width: 60px;
-        height: 60px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    
-    /* Progress indicator */
-    .scroll-progress-container {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 4px;
-        background: rgba(0,0,0,0.05);
-        z-index: 1090;
-    }
-    .scroll-progress {
-        height: 100%;
-        background: #007bff;
-        width: 0;
-        transition: width 0.2s ease;
-    }
-    
-    /* Section IDs for scroll targets */
-    #info-feedback-section,
-    #analysis-section,
-    #terms-section,
-    #conversation-section,
-    #rethink-section {
-        scroll-margin-top: 20px;
-    }
-    
-    /* Smooth scroll behavior */
-    html {
-        scroll-behavior: smooth;
-    }
+.card-body {
+    padding: 1.5rem;
+    position: relative;
+}
 
-    /* Rating System */
-    .rating-stars {
-        display: inline-block;
-    }
+/* Content Editing Styles */
+.content-view {
+    min-height: 100px;
+}
 
-    .star {
-        font-size: 24px;
-        cursor: pointer;
-        transition: all 0.3s ease;
-    }
+.content-edit textarea {
+    font-size: 1rem;
+    line-height: 1.6;
+    padding: 1rem;
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+    resize: vertical;
+    min-height: 200px;
+    width: 100%;
+}
 
-    .star:hover {
-        transform: scale(1.2);
-    }
+.content-edit textarea:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    outline: none;
+}
 
-    .star.text-warning {
-        color: #ffc107 !important;
-    }
+/* Term Table Styles */
+.term-row {
+    transition: all 0.3s ease;
+}
 
-    .star.text-secondary {
-        color: #ddd !important;
-    }
+.term-row:hover {
+    background-color: rgba(0, 123, 255, 0.05);
+}
 
-    /* Format Selector */
-    .format-selector {
-        display: flex;
-        gap: 1rem;
-        margin: 1.5rem 0;
-        justify-content: center;
-    }
+.term-row.editing {
+    background-color: rgba(0, 123, 255, 0.1);
+}
 
-    .format-selector button {
-        flex: 1;
-        min-width: 80px;
-        padding: 0.75rem;
-        border: 2px solid #e2e8f0;
-        border-radius: 0.5rem;
-        background: none;
-        cursor: pointer;
-        transition: all 0.3s ease;
-    }
+/* Badge Styles */
+.badge {
+    font-size: 0.85rem;
+    padding: 0.5em 0.8em;
+    border-radius: 4px;
+}
 
-    .format-selector button:hover,
-    .format-selector button.selected {
-        border-color: #4F46E5;
-        background: #EEF2FF;
-    }
+/* Risk Colors */
+.bg-high-subtle { background-color: rgba(220, 53, 69, 0.1); }
+.bg-medium-subtle { background-color: rgba(255, 193, 7, 0.1); }
+.bg-low-subtle { background-color: rgba(25, 135, 84, 0.1); }
+.text-high { color: #dc3545; }
+.text-medium { color: #ffc107; }
+.text-low { color: #198754; }
 
-    .format-selector button i {
-        font-size: 1.5rem;
-        color: #4F46E5;
-        display: block;
-        margin-bottom: 0.5rem;
-    }
+/* Compliance Colors */
+.bg-compliant-subtle { background-color: rgba(25, 135, 84, 0.1); }
+.bg-non-compliant-subtle { background-color: rgba(220, 53, 69, 0.1); }
+.text-compliant { color: #198754; }
+.text-non-compliant { color: #dc3545; }
 
-    /* Content Editing Styles */
-    .content-view {
-        min-height: 100px;
-    }
+/* Form Controls */
+.form-control {
+    font-size: 0.875rem;
+    padding: 0.25rem 0.5rem;
+}
 
-    .content-edit textarea {
-        font-size: 1rem;
-        line-height: 1.6;
-        padding: 1rem;
-        border: 1px solid #dee2e6;
-        border-radius: 0.375rem;
-        resize: vertical;
-        min-height: 200px;
-        width: 100%;
-    }
+/* Button Styles */
+.btn-group .btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    margin: 0 0.25rem;
+}
 
-    .content-edit textarea:focus {
-        border-color: #86b7fe;
-        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
-        outline: none;
-    }
+/* Loading States */
+.loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.8);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1;
+}
 
-    /* Term Table Styles */
-    .term-row {
-        transition: all 0.3s ease;
-    }
+.spinner-border-sm {
+    width: 1rem;
+    height: 1rem;
+    border-width: 0.15em;
+}
 
-    .term-row:hover {
-        background-color: rgba(0, 123, 255, 0.05);
-    }
+/* Notification Styles */
+.notification-toast {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    min-width: 300px;
+    z-index: 1050;
+    animation: slideInRight 0.3s ease;
+}
 
-    .term-row.editing {
-        background-color: rgba(0, 123, 255, 0.1);
-    }
+@keyframes slideInRight {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+}
 
-    /* Badge Styles */
-    .badge {
-        font-size: 0.85rem;
-        padding: 0.5em 0.8em;
-        border-radius: 4px;
-    }
+/* Rating System */
+.rating-stars {
+    display: inline-block;
+}
 
-    /* Risk Colors */
-    .bg-high-subtle { background-color: rgba(220, 53, 69, 0.1); }
-    .bg-medium-subtle { background-color: rgba(255, 193, 7, 0.1); }
-    .bg-low-subtle { background-color: rgba(25, 135, 84, 0.1); }
-    .text-high { color: #dc3545; }
-    .text-medium { color: #ffc107; }
-    .text-low { color: #198754; }
+.star {
+    font-size: 24px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
 
-    /* Compliance Colors */
-    .bg-compliant-subtle { background-color: rgba(25, 135, 84, 0.1); }
-    .bg-non-compliant-subtle { background-color: rgba(220, 53, 69, 0.1); }
-    .text-compliant { color: #198754; }
-    .text-non-compliant { color: #dc3545; }
-    
-    /* Enhanced icons */
-    .icon-circle {
-        width: 64px;
-        height: 64px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin: 0 auto 1rem;
-        transition: all 0.3s ease;
-    }
-    
-    .icon-primary {
-        background-color: rgba(79, 70, 229, 0.1);
-        color: #4F46E5;
-    }
-    
-    .icon-success {
-        background-color: rgba(25, 135, 84, 0.1);
-        color: #198754;
-    }
-    
-    .icon-warning {
-        background-color: rgba(255, 193, 7, 0.1);
-        color: #ffc107;
-    }
-    
-    .icon-info {
-        background-color: rgba(13, 202, 240, 0.1);
-        color: #0dcaf0;
-    }
-    
-    /* Enhanced buttons */
-    .btn {
-        padding: 0.6rem 1.2rem;
-        border-radius: 0.375rem;
-        font-weight: 500;
-        transition: all 0.3s ease;
-    }
-    
-    .btn:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-    }
-    
-    .btn-primary {
-        background: linear-gradient(45deg, #4F46E5, #6366F1);
-        border: none;
-    }
-    
-    .btn-success {
-        background: linear-gradient(45deg, #10B981, #059669);
-        border: none;
-    }
-    
-    /* Chat section */
-    .chat-container {
-        height: 350px;
-        overflow-y: auto;
-        border-radius: 8px;
-        background-color: #F9FAFB;
-        border: 1px solid #E5E7EB;
-        padding: 1rem;
-    }
-    
-    .chat-message {
-        max-width: 80%;
-        padding: 1rem;
-        border-radius: 1rem;
-        margin-bottom: 1rem;
-    }
-    
-    .chat-user {
-        background-color: #EEF2FF;
-        border: 1px solid #E0E7FF;
-        align-self: flex-end;
-        margin-left: auto;
-    }
-    
-    .chat-ai {
-        background-color: white;
-        border: 1px solid #E5E7EB;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-    }
-    
-    /* Notification Styles */
-    .notification-toast {
-        position: fixed;
-        top: 1rem;
-        right: 1rem;
-        min-width: 300px;
-        z-index: 1050;
-        animation: slideInRight 0.3s ease;
-    }
+.star:hover {
+    transform: scale(1.2);
+}
 
-    @keyframes slideInRight {
-        from { transform: translateX(100%); }
-        to { transform: translateX(0); }
-    }
-    
-    /* Email input */
-    .email-input {
-        position: relative;
-        margin: 1rem 0;
-    }
+.star.text-warning {
+    color: #ffc107 !important;
+}
 
-    .email-input input {
-        width: 100%;
-        padding: 0.75rem;
-        padding-left: 2.5rem;
-        border: 2px solid #e2e8f0;
-        border-radius: 0.5rem;
-        font-size: 0.875rem;
-    }
+.star.text-secondary {
+    color: #ddd !important;
+}
 
-    .email-input i {
-        position: absolute;
-        left: 1rem;
-        top: 50%;
-        transform: translateY(-50%);
-        color: #6B7280;
-    }
-    
-    /* Progress bar at the top */
-    .progress-container {
-        width: 100%;
-        height: 6px;
-        background-color: #E5E7EB;
-        position: relative;
-        margin-bottom: 2rem;
-        border-radius: 3px;
-        overflow: hidden;
-    }
-    
-    .progress-bar {
-        height: 100%;
-        background: linear-gradient(45deg, #4F46E5, #6366F1);
-        width: 66.67%; /* 2 of 3 steps */
-        border-radius: 3px;
-    }
-    
-    .step-indicator {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 1rem;
-    }
-    
-    .step {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        position: relative;
-        width: 33.33%;
-    }
-    
-    .step-number {
-        width: 30px;
-        height: 30px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background-color: #E5E7EB;
-        color: #6B7280;
-        font-weight: 600;
-        margin-bottom: 0.5rem;
-    }
-    
-    .step.active .step-number {
-        background-color: #4F46E5;
-        color: white;
-    }
-    
-    .step.completed .step-number {
-        background-color: #10B981;
-        color: white;
-    }
-    
-    .step-label {
-        font-size: 0.875rem;
-        color: #6B7280;
-    }
-    
-    .step.active .step-label {
-        color: #4F46E5;
-        font-weight: 600;
-    }
-    
-    .step.completed .step-label {
-        color: #10B981;
-    }
+/* Utility Classes */
+.d-none {
+    display: none !important;
+}
 
-    /* Loading States */
-    .loading-overlay {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: rgba(255, 255, 255, 0.8);
-        backdrop-filter: blur(4px);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        z-index: 1;
-        transition: all 0.3s ease;
-    }
+.btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
 
-    .spinner-border-sm {
-        width: 1rem;
-        height: 1rem;
-        border-width: 0.15em;
+
+/* Button Loading Animation */
+.btn-loading {
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-loading::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.2),
+        transparent
+    );
+    animation: loading-shine 1.5s infinite;
+}
+
+@keyframes loading-shine {
+    100% {
+        left: 100%;
     }
-    
-    /* Company info styles */
-    .info-item {
-        margin-bottom: 1rem;
-    }
-    
-    .info-item label {
-        display: block;
-        font-weight: 600;
-        color: #4B5563;
-        font-size: 0.875rem;
-        margin-bottom: 0.25rem;
-    }
-    
-    .info-value {
-        font-size: 1rem;
-        color: #1F2937;
-    }
+}
+
+/* Spinner Animation */
+.spinner-pulse {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background-color: currentColor;
+    opacity: 0.6;
+    animation: spinner-pulse 1s infinite ease-in-out;
+}
+
+@keyframes spinner-pulse {
+    0% { transform: scale(0.8); opacity: 0.5; }
+    50% { transform: scale(1.2); opacity: 0.8; }
+    100% { transform: scale(0.8); opacity: 0.5; }
+}
+
+/* Card Loading Animation */
+.card-loading {
+    position: relative;
+}
+
+.card-loading::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(4px);
+    z-index: 1;
+}
+
+.card-loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 40px;
+    height: 40px;
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #3498db;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    z-index: 2;
+}
+
+@keyframes spin {
+    0% { transform: translate(-50%, -50%) rotate(0deg); }
+    100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* Enhanced Button States */
+.btn {
+    transition: all 0.3s ease;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.btn:active {
+    transform: translateY(0);
+}
+
+.btn:disabled {
+    transform: none;
+    cursor: not-allowed;
+}
+
+/* Loading Fade Effect */
+.content-fade {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.content-fade.show {
+    opacity: 1;
+}
+
+/* Loading Overlay Enhancement */
+.loading-overlay {
+    backdrop-filter: blur(4px);
+    transition: all 0.3s ease;
+}
+
+.loading-overlay .spinner-border {
+    width: 3rem;
+    height: 3rem;
+    border-width: 0.25em;
+}
+
+/* Progress Bar Animation */
+.progress-animated {
+    height: 4px;
+    background: linear-gradient(90deg, #007bff 0%, #00ff88 100%);
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    animation: progress-bar 2s infinite;
+}
+
+@keyframes progress-bar {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+.format-selector {
+    display: flex;
+    gap: 1rem;
+    margin: 1.5rem 0;
+    justify-content: center;
+}
+
+.format-selector button {
+    flex: 1;
+    min-width: 80px;
+    padding: 0.75rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 0.5rem;
+    background: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.format-selector button:hover,
+.format-selector button.selected {
+    border-color: #4F46E5;
+    background: #EEF2FF;
+}
+
+.format-selector button i {
+    font-size: 1.5rem;
+    color: #4F46E5;
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+.email-input {
+    position: relative;
+    margin: 1rem 0;
+}
+
+.email-input input {
+    width: 100%;
+    padding: 0.75rem;
+    padding-left: 2.5rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.email-input i {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6B7280;
+}
+
+.btn-share {
+    width: 100%;
+    background: linear-gradient(45deg, #4F46E5, #6366F1);
+    color: white;
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    border: none;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-share:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px rgba(79, 70, 229, 0.2);
+}
+
+.btn-share:disabled {
+    opacity: 0.7;
+    transform: none;
+}
+
+.alert {
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.alert-success {
+    background-color: #198754;
+    color: white;
+}
+
+.alert-danger {
+    background-color: #dc3545;
+    color: white;
+}
+
+.alert .btn-close {
+    opacity: 0.8;
+}
+
+.alert .btn-close:hover {
+    opacity: 1;
+}
+
 </style>
 {% endblock %}
+    {% block page_content %}
+    <!-- Bootstrap CSS -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 
-{% block page_content %}
-<!-- Hidden input for contract ID - added for persistence -->
-<input type="hidden" id="contract-id-field" value="{{ contract.id }}">
-<input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
-<input type="hidden" id="view-token-field" value="{{ view_token|default:'' }}">
-<input type="hidden" id="read-only-mode" value="{{ read_only|default:'false' }}">
-
-<!-- Read-only Mode Banner (will be shown only in read-only mode) -->
-<div id="read-only-banner" class="alert alert-info text-center py-2 mb-3 d-none">
-    <i class="fas fa-eye me-2"></i> You are viewing this contract in read-only mode via a shared link.
-</div>
-
-<!-- Floating Navigation Menu -->
-<div class="floating-nav" id="side-nav">
-    <a href="#header-section" class="nav-link active" data-bs-toggle="tooltip" data-bs-placement="left" title="Top">
-        <div class="nav-icon"><i class="fas fa-home"></i></div>
-    </a>
-    <a href="#extraction-section" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="left" title="Extractions">
-        <div class="nav-icon"><i class="fas fa-file-contract"></i></div>
-    </a>
-    <a href="#conversation-section" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="left" title="Conversation">
-        <div class="nav-icon"><i class="fas fa-comments"></i></div>
-    </a>
-    <a href="#rethink-section" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="left" title="Rethink">
-        <div class="nav-icon"><i class="fas fa-lightbulb"></i></div>
-    </a>
-    <a href="#" class="nav-link" id="help-button" data-bs-toggle="modal" data-bs-target="#helpModal">
-        <div class="nav-icon"><i class="fas fa-question-circle"></i></div>
-    </a>
-    <a href="#" class="nav-link" id="export-button">
-        <div class="nav-icon"><i class="fas fa-file-export"></i></div>
-    </a>
-</div>
-
-<!-- Progress Bar -->
-<div class="scroll-progress-container">
-    <div class="scroll-progress" id="scroll-progress"></div>
-</div>
-
-<div class="container py-4">
-    <!-- Step Progress Indicator -->
-    <div class="progress-container">
-                        </td>
-                    </tr>
-                `;
-            }
-        } finally {
-            // Hide loading, show content
-            if (loadingElement) loadingElement.style.display = 'none';
-            if (contentElement) contentElement.style.display = 'block';
-        }
-    }
-    
-    // Display the company information
-    function displayCompanyInfo(data) {
-        const tableBody = document.getElementById('perplexity-table-body');
-        if (!tableBody) return;
-        
-        try {
-            // Extract content from the response
-            const content = data.choices[0].message.content;
-            
-            // Process the content into sections
-            const sections = content.split('\n\n').filter(section => section.trim());
-            
-            // Clear existing content
-            tableBody.innerHTML = '';
-            
-            if (sections.length === 0) {
-                tableBody.innerHTML = `
-                    <tr>
-                        <td colspan="2" class="text-center py-4">
-                            <div class="alert alert-warning mb-0">
-                                No information found for this company
-                            </div>
-                        </td>
-                    </tr>
-                `;
-                return;
-            }
-            
-            // Add each section to the table
-            sections.forEach(section => {
-                const lines = section.split('\n');
-                const title = lines[0].replace(/\*\*/g, '').trim();
-                const details = lines.slice(1).join('\n').trim();
-                
-                const row = document.createElement('tr');
-                row.innerHTML = `
-                    <td class="fw-bold text-primary">${title}</td>
-                    <td>${formatInfoContent(details)}</td>
-                `;
-                tableBody.appendChild(row);
-            });
-        } catch (error) {
-            console.error('Error processing company information:', error);
-            tableBody.innerHTML = `
-                <tr>
-                    <td colspan="2" class="text-center py-4">
-                        <div class="alert alert-warning mb-0">
-                            Error processing company information
-                        </div>
-                    </td>
-                </tr>
-            `;
-        }
-    }
-    
-    // Format company information content
-    function formatInfoContent(content) {
-        if (!content) return 'Information not available';
-        
-        // Convert markdown links to HTML with icons
-        content = content.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, text, url) => {
-            return `<a href="${url}" target="_blank" class="text-primary">
-                <i class="fas fa-external-link-alt me-1"></i>${text}
-            </a>`;
-        });
-        
-        // Convert bullet points to HTML list
-        content = content.replace(/^[-*]\s+(.+)$/gm, '<li>$1</li>');
-        if (content.includes('<li>')) {
-            content = '<ul class="mb-0 ps-3">' + content + '</ul>';
-        }
-        
-        // Highlight key metrics and numbers
-        content = content.replace(
-            /(\$[0-9,.]+|[0-9,.]+%|[0-9,.]+\s+(billion|million|trillion))/g,
-            '<span class="fw-bold text-primary">$1</span>'
-        );
-        
-        return content;
-    }
-    
-    // Initialize chat functionality
-    function initializeChat() {
-        const chatForm = document.getElementById('chat-form');
-        const messagesContainer = document.getElementById('chat-messages');
-        const userInput = document.getElementById('user-message');
-        
-        if (chatForm && messagesContainer && userInput) {
-            chatForm.addEventListener('submit', async function(e) {
-                e.preventDefault();
-                
-                const message = userInput.value.trim();
-                if (!message) return;
-                
-                // Add user message to chat
-                addChatMessage(message, 'user');
-                
-                // Clear input
-                userInput.value = '';
-                
-                try {
-                    // Show typing indicator
-                    const typingIndicator = addTypingIndicator();
-                    
-                    // Send message to backend
-                    const response = await fetch(`/pages/contracts/${CONTRACT_ID}/chat/`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                        },
-                        body: JSON.stringify({ message: message })
-                    });
-                    
-                    // Remove typing indicator
-                    if (typingIndicator) typingIndicator.remove();
-                    
-                    if (!response.ok) {
-                        throw new Error('Failed to get response');
-                    }
-                    
-                    const data = await response.json();
-                    
-                    // Add AI response to chat
-                    if (data.reply) {
-                        addChatMessage(data.reply, 'ai');
-                    }
-                } catch (error) {
-                    console.error('Chat error:', error);
-                    // Add error message
-                    addChatMessage('Sorry, I encountered an error processing your request. Please try again.', 'ai', true);
-                }
-            });
-        }
-        
-        function addChatMessage(message, sender, isError = false) {
-            const messageDiv = document.createElement('div');
-            messageDiv.className = `chat-message ${sender === 'user' ? 'chat-user' : 'chat-ai'}`;
-            
-            const timestamp = new Date().toLocaleTimeString();
-            
-            messageDiv.innerHTML = `
-                <div class="fw-bold ${sender === 'user' ? 'text-primary' : 'text-primary'} mb-1">
-                    ${sender === 'user' ? 'You' : 'AI Assistant'}
-                </div>
-                <div class="${isError ? 'text-danger' : ''}">${message}</div>
-                <small class="text-muted d-block mt-1">${timestamp}</small>
-            `;
-            
-            messagesContainer.appendChild(messageDiv);
-            
-            // Scroll to bottom
-            messagesContainer.scrollTop = messagesContainer.scrollHeight;
-            
-            return messageDiv;
-        }
-        
-        function addTypingIndicator() {
-            const typingDiv = document.createElement('div');
-            typingDiv.className = 'chat-message chat-ai typing-indicator';
-            typingDiv.innerHTML = `
-                <div class="fw-bold text-primary mb-1">AI Assistant</div>
-                <div class="d-flex">
-                    <span class="dot dot-1"></span>
-                    <span class="dot dot-2"></span>
-                    <span class="dot dot-3"></span>
-                </div>
-            `;
-            
-            messagesContainer.appendChild(typingDiv);
-            messagesContainer.scrollTop = messagesContainer.scrollHeight;
-            
-            return typingDiv;
-        }
-    }
-    
-    /**
-     * Analysis Section Functionality
-     */
-    function initializeAnalysisSection() {
-        // If in read-only mode, don't set up edit handlers
-        if (isReadOnly) {
-            return;
-        }
-        
-        // Edit buttons
-        document.querySelectorAll('.edit-section').forEach(button => {
-            button.addEventListener('click', function() {
-                const sectionKey = this.dataset.section;
-                const card = document.getElementById(`section-${sectionKey}`);
-                if (card) {
-                    toggleEditMode(card, true);
-                }
-            });
-        });
-    
-        // Cancel edit buttons
-        document.querySelectorAll('.cancel-edit').forEach(button => {
-            button.addEventListener('click', function() {
-                const card = this.closest('.card');
-                toggleEditMode(card, false);
-            });
-        });
-    
-        // Form submissions (for saving edits)
-        document.querySelectorAll('.edit-form').forEach(form => {
-            form.addEventListener('submit', async function(e) {
-                e.preventDefault();
-                await handleSectionSave(form);
-            });
-        });
-    
-        // Redo section buttons
-        document.querySelectorAll('.redo-section').forEach(button => {
-            button.addEventListener('click', async function() {
-                await handleSectionRedo(this);
-            });
-        });
-    
-        // Regenerate all button in the analysis section
-        const regenerateAllBtn = document.getElementById('regenerateAllBtn');
-        if (regenerateAllBtn) {
-            regenerateAllBtn.addEventListener('click', async function(e) {
-                e.preventDefault();
-                await handleRegenerateAll();
-            });
-        }
-    }
-    
-    /**
-     * Section Handlers
-     */
-    async function handleSectionSave(form) {
-        const sectionKey = form.dataset.section;
-        const card = form.closest('.card');
-        const saveBtn = form.querySelector('.save-edit');
-        const content = form.querySelector('textarea').value;
-        
-        if (!content.trim()) {
-            showNotification('Content cannot be empty', 'error');
-            return;
-        }
-        
-        setLoadingState(saveBtn, true);
-        
-        try {
-            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/sections/${sectionKey}/edit/`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                },
-                body: JSON.stringify({ content: content })
-            });
-    
-            const data = await response.json();
-            
-            if (data.status === 'success') {
-                // Update content view
-                const contentView = card.querySelector('.content-view .content-text');
-                if (contentView) {
-                    contentView.innerHTML = content.replace(/\n/g, '<br>');
-                }
-                toggleEditMode(card, false);
-                showNotification('Changes saved successfully', 'success');
-            } else {
-                throw new Error(data.message || 'Failed to save changes');
-            }
-        } catch (error) {
-            console.error('Save error:', error);
-            showNotification('Error saving changes: ' + error.message, 'error');
-        } finally {
-            setLoadingState(saveBtn, false);
-        }
-    }
-    
-    async function handleSectionRedo(button) {
-        const sectionKey = button.dataset.section;
-        const card = button.closest('.card');
-        const spinner = button.querySelector('.spinner-border');
-        
-        try {
-            setLoadingState(button, true);
-            if (spinner) spinner.classList.remove('d-none');
-            
-            // Send request
-            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/sections/${sectionKey}/redo/`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                },
-                body: new URLSearchParams({
-                    'section_key': sectionKey,
-                    'update_database': 'true'
-                })
-            });
-
-            if (!response.ok) {
-                throw new Error(`Request failed: ${response.statusText}`);
-            }
-            
-            const data = await response.json();
-            
-            if (data.status === 'success') {
-                const contentView = card.querySelector('.content-view .content-text');
-                if (contentView) {
-                    contentView.innerHTML = data.content.replace(/\n/g, '<br>');
-                }
-                
-                // Also update the edit form textarea
-                const editTextarea = card.querySelector('.content-edit textarea');
-                if (editTextarea) {
-                    editTextarea.value = data.content;
-                }
-                
-                showNotification('Section regenerated successfully', 'success');
-            } else {
-                throw new Error(data.message || 'Failed to regenerate section');
-            }
-        } catch (error) {
-            console.error('Redo error:', error);
-            showNotification('Error redoing section: ' + error.message, 'error');
-        } finally {
-            setLoadingState(button, false);
-            if (spinner) spinner.classList.add('d-none');
-        }
-    }
-
-    async function handleRegenerateAll(feedback = '') {
-        const button = document.getElementById('regenerateAllBtn');
-        if (!button) return;
-    
-        const spinner = button.querySelector('.spinner-border');
-        
-        try {
-            // Show loading state
-            setLoadingState(button, true);
-            if (spinner) spinner.classList.remove('d-none');
-            
-            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/regenerate/`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                },
-                body: new URLSearchParams({
-                    'action': 'regenerate',
-                    'feedback': feedback,
-                    'update_database': 'true'
-                })
-            });
-    
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-    
-            const data = await response.json();
-            
-            if (data.status === 'success') {
-                showNotification('Analysis regenerated. Reloading...', 'success');
-                setTimeout(() => location.reload(), 1500);
-            } else {
-                throw new Error(data.message || 'Failed to regenerate analysis');
-            }
-        } catch (error) {
-            console.error('Regenerate error:', error);
-            showNotification('Error regenerating analysis: ' + error.message, 'error');
-        } finally {
-            // Reset loading state
-            setLoadingState(button, false);
-            if (spinner) spinner.classList.add('d-none');
-        }
-    }
-
-    /**
-     * Terms Table Functionality
-     */
-    function initializeTermsTable() {
-        // If in read-only mode, don't set up edit handlers
-        if (isReadOnly) {
-            return;
-        }
-        
-        // Edit term buttons
-        document.querySelectorAll('.edit-term-btn').forEach(button => {
-            button.addEventListener('click', function() {
-                const row = this.closest('.term-row');
-                toggleTermEditMode(row, true);
-            });
-        });
-
-        // Cancel term edit buttons
-        document.querySelectorAll('.cancel-term-btn').forEach(button => {
-            button.addEventListener('click', function() {
-                const row = this.closest('.term-row');
-                toggleTermEditMode(row, false);
-            });
-        });
-
-        // Save term buttons
-        document.querySelectorAll('.save-term-btn').forEach(button => {
-            button.addEventListener('click', async function() {
-                await handleTermSave(this);
-            });
-        });
-
-        // Redo term buttons
-        document.querySelectorAll('.redo-term-btn').forEach(button => {
-            button.addEventListener('click', async function() {
-                await handleTermRedo(this);
-            });
-        });
-
-        // Redo category buttons
-        document.querySelectorAll('.redo-category').forEach(button => {
-            button.addEventListener('click', async function() {
-                await handleCategoryRedo(this);
-            });
-        });
-
-        // Redo all terms button
-        const redoAllTermsBtn = document.getElementById('redoAllTermsBtn');
-        if (redoAllTermsBtn) {
-            redoAllTermsBtn.addEventListener('click', handleRedoAllTerms);
-        }
-    }
-    
-    // Adding handler functions for terms
-    async function handleTermSave(button) {
-        const row = button.closest('.term-row');
-        const termId = row.dataset.termId;
-        
-        setLoadingState(button, true);
-        
-        try {
-            // Gather form data
-            const formData = {};
-            row.querySelectorAll('.term-edit [data-field]').forEach(input => {
-                formData[input.dataset.field] = input.value;
-            });
-    
-            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/terms/${termId}/`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                },
-                body: JSON.stringify(formData)
-            });
-    
-            const data = await response.json();
-            
-            if (data.status === 'success') {
-                // Update term content
-                updateTermRow(row, formData);
-                toggleTermEditMode(row, false);
-                showNotification('Term updated successfully', 'success');
-            } else {
-                throw new Error(data.message || 'Failed to save term');
-            }
-        } catch (error) {
-            showNotification(error.message, 'error');
-        } finally {
-            setLoadingState(button, false);
-        }
-    }
-    
-    async function handleTermRedo(button) {
-        const row = button.closest('.term-row');
-        const termId = row.dataset.termId;
-        const spinner = button.querySelector('.spinner-border');
-        
-        try {
-            setLoadingState(button, true);
-            if (spinner) spinner.classList.remove('d-none');
-    
-            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/terms/${termId}/redo/`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                },
-                body: new URLSearchParams({
-                    'action': 'redo_term',
-                    'term_id': termId,
-                    'update_database': 'true'
-                })
-            });
-    
-            if (!response.ok) {
-                throw new Error(`Request failed: ${response.statusText}`);
-            }
-            
-            const data = await response.json();
-            
-            if (data.status === 'success') {
-                if (data.term) {
-                    updateTermRow(row, data.term);
-                    updateTermEditForm(row, data.term);
-                    showNotification('Term regenerated successfully', 'success');
-                }
-            } else {
-                throw new Error(data.message || 'Failed to regenerate term');
-            } 
-        } catch (error) {
-            console.error('Term redo error:', error);
-            showNotification('Error redoing term: ' + error.message, 'error');
-        } finally {
-            setLoadingState(button, false);
-            if (spinner) spinner.classList.add('d-none');
-        }
-    }
-    
-    async function handleCategoryRedo(button) {
-        const category = button.dataset.category;
-        const section = button.closest('.category-section');
-        const spinner = button.querySelector('.spinner-border');
-        
-        setLoadingState(button, true);
-        
-        try {
-            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/categories/${category}/redo/`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                },
-                body: new URLSearchParams({
-                    'category': category,
-                    'update_database': 'true'
-                })
-            });
-
-            const data = await response.json();
-            
-            if (data.status === 'success') {
-                showNotification('Category regenerated. Reloading...', 'success');
-                setTimeout(() => location.reload(), 1500);
-            } else {
-                throw new Error(data.message || 'Failed to regenerate category');
-            }
-        } catch (error) {
-            showNotification(error.message, 'error');
-        } finally {
-            setLoadingState(button, false);
-        }
-    }
-    
-    function handleRedoAllTerms() {
-        const button = document.getElementById('redoAllTermsBtn');
-        if (!button) return;
-    
-        const spinner = button.querySelector('.spinner-border');
-        
-        button.addEventListener('click', async function(e) {
-            e.preventDefault();
-            
-            try {
-                // Show loading state
-                this.disabled = true;
-                if (spinner) spinner.classList.remove('d-none');
-    
-                const response = await fetch(`/pages/contracts/${CONTRACT_ID}/terms/redo-all/`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded',
-                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                    },
-                    body: new URLSearchParams({
-                        'action': 'redo_all_terms',
-                        'update_database': 'true'
-                    })
-                });
-
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
-
-                const data = await response.json();
-                
-                if (data.status === 'success') {
-                    showNotification('All terms regenerated. Reloading...', 'success');
-                    setTimeout(() => location.reload(), 1500);
-                } else {
-                    throw new Error(data.message || 'Failed to regenerate terms');
-                }
-            } catch (error) {
-                console.error('Error regenerating terms:', error);
-                showNotification('Error regenerating terms: ' + error.message, 'error');
-            } finally {
-                // Reset loading state
-                this.disabled = false;
-                if (spinner) spinner.classList.add('d-none');
-            }
-        });
-    }
-    
-    function updateTermRow(row, termData) {
-        if (!termData) return;
-        
-        // Update term text if present
-        const termView = row.querySelector('td:nth-child(1) .term-view');
-        if (termView && termData.term) {
-            termView.textContent = termData.term;
-        }
-        
-        // Update description
-        const descriptionView = row.querySelector('td:nth-child(2) .term-view');
-        if (descriptionView && termData.description) {
-            descriptionView.textContent = termData.description;
-        }
-        
-        // Update risk
-        const riskBadge = row.querySelector('td:nth-child(3) .badge');
-        if (riskBadge && termData.risk) {
-            riskBadge.textContent = termData.risk;
-            riskBadge.className = 'badge rounded-pill';
-            
-            if (termData.risk === 'HIGH') {
-                riskBadge.classList.add('bg-danger', 'text-white');
-            } else if (termData.risk === 'MEDIUM') {
-                riskBadge.classList.add('bg-warning', 'text-dark');
-            } else if (termData.risk === 'LOW') {
-                riskBadge.classList.add('bg-success', 'text-white');
-            }
-        }
-        
-        // Update compliance
-        const complianceBadge = row.querySelector('td:nth-child(4) .badge');
-        if (complianceBadge && termData.compliance) {
-            complianceBadge.textContent = termData.compliance;
-            complianceBadge.className = 'badge rounded-pill';
-            
-            if (termData.compliance === 'COMPLIANT') {
-                complianceBadge.classList.add('bg-success', 'text-white');
-            } else if (termData.compliance === 'NON-COMPLIANT') {
-                complianceBadge.classList.add('bg-danger', 'text-white');
-            }
-        }
-    }
-    
-    function updateTermEditForm(row, termData) {
-        if (!termData) return;
-        
-        // Update term input
-        const termInput = row.querySelector('.term-edit [data-field="term"]');
-        if (termInput && termData.term) {
-            termInput.value = termData.term;
-        }
-        
-        // Update description textarea
-        const descriptionTextarea = row.querySelector('.term-edit [data-field="description"]');
-        if (descriptionTextarea && termData.description) {
-            descriptionTextarea.value = termData.description;
-        }
-        
-        // Update risk select
-        const riskSelect = row.querySelector('.term-edit [data-field="risk"]');
-        if (riskSelect && termData.risk) {
-            riskSelect.value = termData.risk;
-        }
-        
-        // Update compliance select
-        const complianceSelect = row.querySelector('.term-edit [data-field="compliance"]');
-        if (complianceSelect && termData.compliance) {
-            complianceSelect.value = termData.compliance;
-        }
-    }
-    
-    /**
-     * Utility Functions
-     */
-    function toggleEditMode(card, isEdit) {
-        const viewDiv = card.querySelector('.content-view');
-        const editDiv = card.querySelector('.content-edit');
-        
-        if (isEdit) {
-            viewDiv.classList.add('d-none');
-            editDiv.classList.remove('d-none');
-            editDiv.querySelector('textarea').focus();
-        } else {
-            viewDiv.classList.remove('d-none');
-            editDiv.classList.add('d-none');
-        }
-    }
-
-    function toggleTermEditMode(row, isEdit) {
-        row.classList.toggle('editing', isEdit);
-        row.querySelectorAll('.term-view').forEach(view => view.classList.toggle('d-none', isEdit));
-        row.querySelectorAll('.term-edit').forEach(edit => edit.classList.toggle('d-none', !isEdit));
-        
-        if (isEdit) {
-            row.querySelector('.term-edit input').focus();
-        }
-    }
-
-    function setLoadingState(button, isLoading) {
-        if (!button) return;
-        
-        button.disabled = isLoading;
-        const spinner = button.querySelector('.spinner-border');
-        
-        if (spinner) {
-            spinner.classList.toggle('d-none', !isLoading);
-        }
-    }
-    
-    function showNotification(message, type = 'success') {
-        // Create or get notification container
-        let container = document.getElementById('notification-container');
-        if (!container) {
-            container = document.createElement('div');
-            container.id = 'notification-container';
-            container.style.cssText = `
-                position: fixed;
-                top: 20px;
-                right: 20px;
-                z-index: 1050;
-                min-width: 300px;
-            `;
-            document.body.appendChild(container);
-        }
-
-        // Create notification
-        const notification = document.createElement('div');
-        notification.className = `alert alert-${type} alert-dismissible fade show shadow`;
-        notification.style.cssText = `
-            margin-bottom: 1rem;
-            background-color: ${type === 'success' ? '#198754' : '#dc3545'};
-            color: white;
-            border: none;
-            border-radius: 8px;
-            animation: slideInRight 0.3s ease;
-        `;
-
-        // Add content
-        notification.innerHTML = `
-            <div class="d-flex align-items-center">
-                <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} me-2"></i>
-                <div>${message}</div>
-                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+<div class="container-fluid bg-light">
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+    <div class="row">
+        <div class="col-12">
+           <!-- Feedback Section & File Management -->
+<div class="container py-2">
+    <div class="row g-2">
+        <!-- Feedback Section -->
+        <div class="col-12">
+            <div class="card shadow-sm p-3 text-center section-card">
+                <h5>Rate Your Experience</h5>
+                <p>Click on the stars to rate</p>
+                <div class="rating-stars mb-3">
+                    {% for i in '12345'|make_list %}
+                    <i class="fas fa-star star" data-rating="{{ i }}" style="font-size: 24px; cursor: pointer; color: #ddd; transition: all 0.3s ease;"></i>
+                    {% endfor %}
+                </div>                
+                <textarea id="feedbackMessage" class="form-control mb-3" placeholder="Optional: Leave your message here..." rows="3"></textarea>
+                <a href="#" class="btn btn-primary disabled" id="submitRatingLink">Submit Feedback</a>
             </div>
-        `;
+            
+            <!-- Add this for the sliding notification -->
+            <div id="notification" class="position-fixed" style="top: 20px; right: -300px; background: white; padding: 15px; border-radius: 5px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); transition: all 0.5s ease; z-index: 1050;">
+                <span id="notificationMessage"></span>
+            </div>
+        </div>
+    </div>
 
-        // Add to container
-        container.appendChild(notification);
+    <!-- File Management & Sharing -->
+    <div class="text-center my-3">
+        <h4>File Management & Sharing</h4>
+        <p class="text-muted">Manage and share extracted data effortlessly</p>
+    </div>
 
-        // Remove after delay
-        setTimeout(() => {
-            notification.classList.remove('show');
-            setTimeout(() => notification.remove(), 300);
-        }, 5000);
-    }
+    <div class="row g-3 d-flex justify-content-center">
+        <!-- File Statistics Card -->
+        <div class="col-md-6 col-md-4 text-center">
+            <div class="card shadow-sm p-4">
+                <i class="fas fa-file-alt fa-3x text-primary mb-3"></i>
+                <h5>File Statistics</h5>
+                <p class="text-muted">View details of extracted items, including file name and count of extracted data.</p>
+                <button class="btn btn-primary mt-3" data-bs-toggle="modal" data-bs-target="#statsModal">
+                    <i class="fas fa-chart-bar me-2"></i>View Statistics
+                </button>
+            </div>
+        </div>
 
-    function initializeTooltips() {
-        const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
-        tooltips.forEach(tooltip => {
-            new bootstrap.Tooltip(tooltip);
-        });
-    }
-
-    function initializeNotifications() {
-        // Create notification container if it doesn't exist
-        if (!document.getElementById('notification-container')) {
-            const container = document.createElement('div');
-            container.id = 'notification-container';
-            container.style.cssText = `
-                position: fixed;
-                top: 20px;
-                right: 20px;
-                z-index: 1050;
-            `;
-            document.body.appendChild(container);
-        }
-    }
-
-    // Initialize rating system
-    function initializeRatingSystem() {
-        // If in read-only mode, disable rating system
-        if (isReadOnly) {
-            const ratingCard = document.querySelector('.card:has(.rating-stars)');
-            if (ratingCard) {
-                ratingCard.style.opacity = '0.7';
-                ratingCard.innerHTML = `
-                    <div class="card-header bg-gradient-primary py-3">
-                        <h5 class="m-0 text-center"><i class="fas fa-star me-2"></i>Rating</h5>
-                    </div>
-                    <div class="card-body text-center">
-                        <div class="icon-circle icon-warning">
-                            <i class="fas fa-eye fa-2x"></i>
+<!-- Statistics Modal -->
+<div class="modal fade" id="statsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Contract Analysis Statistics</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- File Info -->
+                <div class="mb-4">
+                    <h6 class="border-bottom pb-2">File Information</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>File Name:</strong> {{ contract.file_name }}</p>
+                            <p><strong>File Size:</strong> {{ contract.file_size|filesizeformat }}</p>
                         </div>
-                        <p>Ratings are not available in read-only view mode.</p>
+                        <div class="col-md-6">
+                            <p><strong>Upload Date:</strong> {{ contract.uploaded_at|date:"F j, Y" }}</p>
+                            <p><strong>Status:</strong> {{ contract.status|title }}</p>
+                        </div>
                     </div>
-                `;
-            }
-            return;
-        }
-        
-        const stars = document.querySelectorAll('.star');
-        let selectedRating = 0;
-    
-        // Function to update star colors
-        function highlightStars(rating) {
-            stars.forEach(star => {
-                const starRating = star.dataset.rating;
-                if (starRating <= rating) {
-                    star.classList.remove('text-secondary');
-                    star.classList.add('text-warning');
-                } else {
-                    star.classList.remove('text-warning');
-                    star.classList.add('text-secondary');
-                }
-            });
-        }
-    
-        // Handle star click
-        stars.forEach(star => {
-            star.addEventListener('click', function() {
-                selectedRating = this.dataset.rating;
-                highlightStars(selectedRating);
-                updateSubmitButton();
-            });
-    
-            // Add hover effects
-            star.addEventListener('mouseover', function() {
-                highlightStars(this.dataset.rating);
-            });
-    
-            star.addEventListener('mouseleave', function() {
-                highlightStars(selectedRating);
-            });
-        });
-    
-        // Handle submit button click
-        const submitButton = document.getElementById('submitRatingBtn');
-        if (submitButton) {
-            submitButton.addEventListener('click', async function(e) {
-                e.preventDefault();
+                </div>
+
+                <!-- AI Model Stats -->
+                <div class="mb-4">
+                    <h6 class="border-bottom pb-2">AI Model Usage</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Model:</strong> {{ ai_stats.model }}</p>
+                            <p><strong>Version:</strong> {{ ai_stats.version }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Total Tokens:</strong> {{ ai_stats.total_tokens|default:0|floatformat:0 }}</p>
+                            <p><strong>API Requests:</strong> {{ ai_stats.total_requests }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Extraction Stats -->
+                <div>
+                    <h6 class="border-bottom pb-2">Extraction Statistics</h6>
+                    <div class="row">
+                        <div class="col-md-4 text-center">
+                            <div class="p-3 border rounded">
+                                <h3>{{ extraction_stats.total_items }}</h3>
+                                <p class="mb-0">Total Items</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <div class="p-3 border rounded">
+                                <h3>{{ extraction_stats.categories_count }}</h3>
+                                <p class="mb-0">Categories</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <div class="p-3 border rounded">
+                                <h3>{{ contract.completion_percentage|floatformat:1 }}%</h3>
+                                <p class="mb-0">Completion</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Category Distribution -->
+                    <div class="mt-4">
+                        <h6>Items per Category</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Category</th>
+                                        <th class="text-end">Count</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for category in extraction_stats.items_per_category %}
+                                    <tr>
+                                        <td>{{ category.category|title }}</td>
+                                        <td class="text-end">{{ category.count }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-6 col-md-4">
+    <div class="card shadow-sm p-3 text-center section-card h-100">
+        <i class="fas fa-share-square fa-2x text-primary mb-2"></i>
+        <div class="export-content">
+            <div class="share-section">
+                <!-- Format Selection -->
+                <h5 class="text-center mb-4">Select Export Format</h5>
+                <div class="format-selector">
+                    <button type="button" class="format-option selected" data-format="docx" tabindex="0">
+                        <i class="fas fa-file-word"></i>
+                        <span>DOCX</span>
+                    </button> 
+                    <button type="button" class="format-option" data-format="json" tabindex="0">
+                        <i class="fas fa-file-code"></i>
+                        <span>JSON</span>
+                    </button>
+                </div>
+                <form id="shareForm" class="mt-4">
+                    {% csrf_token %}
+                    <div class="email-input">
+                        <i class="fas fa-envelope"></i>
+                        <input type="email" 
+                               id="emailInput" 
+                               name="email" 
+                               placeholder="Enter recipient's email address" 
+                               required 
+                               autocomplete="off">
+                    </div>
+                    <button type="submit" class="btn btn-share">
+                        <i class="fas fa-paper-plane me-2"></i>Share Export
+                    </button>
+                </form>
+                <!-- Add a helpful message -->
+                <div class="text-muted small mt-2">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Enter the email address of the person you want to share this export with.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+            <!-- Analysis Section -->
+            <div class="container py-5">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h3 class="text-center mb-0">General Summary & Analysis</h3>
+                    <button class="btn btn-primary" id="regenerateAllBtn">
+                        <i class="fas fa-sync-alt me-2"></i>Regenerate All
+                        <span class="spinner-border spinner-border-sm d-none ms-2" role="status"></span>
+                    </button>
+                </div>
+            
+                {% for section_key, section in summary_sections.items %}
+                <div class="card shadow-sm my-4 analysis-card" id="section-{{ section_key }}">
+                    <div class="card-header bg-light d-flex justify-content-between align-items-center py-3">
+                        <h5 class="mb-0 text-primary">{{ section.title }}</h5>
+                        <div class="btn-group">
+                            <button class="btn btn-outline-primary btn-sm edit-section" data-section="{{ section_key }}">
+                                <i class="fas fa-edit me-1"></i> Edit
+                            </button>
+                            <button class="btn btn-outline-warning btn-sm redo-section" data-section="{{ section_key }}">
+                                <i class="fas fa-sync-alt me-1"></i> Redo
+                                <span class="spinner-border spinner-border-sm d-none ms-1"></span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="card-body position-relative">
+                        <!-- View Mode -->
+                        <div class="content-view" id="view-{{ section_key }}">
+                            <div class="content-text">
+                                {{ section.content|default:"No content available"|linebreaks }}
+                            </div>
+                        </div>
+                        
+                        <!-- Edit Mode -->
+                        <div class="content-edit d-none" id="edit-{{ section_key }}">
+                            <form class="edit-form" data-section="{{ section_key }}">
+                                <div class="form-group">
+                                    <textarea class="form-control content-textarea" 
+                                             rows="10" 
+                                             name="content"
+                                             placeholder="Enter your content here...">{{ section.content }}</textarea>
+                                </div>
+                                <div class="d-flex justify-content-end gap-2 mt-3">
+                                    <button type="button" class="btn btn-outline-secondary cancel-edit">
+                                        <i class="fas fa-times me-1"></i> Cancel
+                                    </button>
+                                    <button type="submit" class="btn btn-success save-edit">
+                                        <i class="fas fa-save me-1"></i> Save Changes
+                                        <span class="spinner-border spinner-border-sm d-none ms-1"></span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+            
+                        <!-- Loading Overlay -->
+                        <div class="loading-overlay d-none">
+                            <div class="d-flex justify-content-center align-items-center h-100">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Extracted Terms Table -->
+            <div class="container py-4">
+                <div class="card shadow-lg">
+                    <div class="card-header bg-light d-flex justify-content-between align-items-center py-3">
+                        <h5 class="mb-0 text-primary">Extracted Terms</h5>
+                        <button class="btn btn-primary" id="redoAllTermsBtn">
+                            <i class="fas fa-sync-alt me-2"></i>Redo All Terms
+                            <span class="spinner-border spinner-border-sm d-none ms-2"></span>
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        {% for category, terms in categorized_terms.items %}
+                        <div class="mb-4 category-section" id="category-{{ category|slugify }}">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="fw-bold text-info mb-0">{{ category }}</h5>
+                                <button class="btn btn-outline-warning btn-sm redo-category" data-category="{{ category|slugify }}">
+                                    <i class="fas fa-sync-alt me-1"></i> Redo Category
+                                    <span class="spinner-border spinner-border-sm d-none ms-1"></span>
+                                </button>
+                            </div>
+            
+                            {% if terms %}
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Term</th>
+                                            <th>Description</th>
+                                            <th>Risk</th>
+                                            <th>Compliance</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for term in terms %}
+                                        <tr class="term-row" id="term-{{ term.id }}" data-term-id="{{ term.id }}">
+                                            <td>
+                                                <div class="term-view">{{ term.term }}</div>
+                                                <div class="term-edit d-none">
+                                                    <input type="text" class="form-control form-control-sm" 
+                                                           value="{{ term.term }}" data-field="term">
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="term-view">{{ term.description }}</div>
+                                                <div class="term-edit d-none">
+                                                    <textarea class="form-control form-control-sm" 
+                                                              rows="3" data-field="description">{{ term.description }}</textarea>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="term-view">
+                                                    <span class="badge rounded-pill 
+                                                        {% if term.risk == 'HIGH' %} bg-danger text-white
+                                                        {% elif term.risk == 'MEDIUM' %} bg-warning text-dark
+                                                        {% elif term.risk == 'LOW' %} bg-success text-white
+                                                        {% else %} bg-secondary text-white {% endif %}">
+                                                        {{ term.risk }}
+                                                    </span>
+                                                </div>
+                                                <div class="term-edit d-none">
+                                                    <select class="form-select form-select-sm" data-field="risk">
+                                                        <option value="HIGH" {% if term.risk == 'HIGH' %}selected{% endif %} class="bg-danger text-white">
+                                                            High
+                                                        </option>
+                                                        <option value="MEDIUM" {% if term.risk == 'MEDIUM' %}selected{% endif %} class="bg-warning text-dark">
+                                                            Medium
+                                                        </option>
+                                                        <option value="LOW" {% if term.risk == 'LOW' %}selected{% endif %} class="bg-success text-white">
+                                                            Low
+                                                        </option>
+                                                    </select>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="term-view">
+                                                    <span class="badge rounded-pill 
+                                                        {% if term.compliance == 'COMPLIANT' %} bg-success text-white
+                                                        {% elif term.compliance == 'NON-COMPLIANT' %} bg-danger text-white
+                                                        {% else %} bg-secondary text-white {% endif %}">
+                                                        {{ term.compliance }}
+                                                    </span>
+                                                </div>
+                                                <div class="term-edit d-none">
+                                                    <select class="form-select form-select-sm" data-field="compliance">
+                                                        <option value="COMPLIANT" {% if term.compliance == 'COMPLIANT' %}selected{% endif %} class="bg-success text-white">
+                                                            Compliant
+                                                        </option>
+                                                        <option value="NON-COMPLIANT" {% if term.compliance == 'NON-COMPLIANT' %}selected{% endif %} class="bg-danger text-white">
+                                                            Non-Compliant
+                                                        </option>
+                                                    </select>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group">
+                                                    <button class="btn btn-outline-primary btn-sm edit-term-btn">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button class="btn btn-outline-warning btn-sm redo-term-btn">
+                                                        <i class="fas fa-sync-alt"></i>
+                                                        <span class="spinner-border spinner-border-sm d-none"></span>
+                                                    </button>
+                                                </div>
+                                                <div class="btn-group d-none term-edit">
+                                                    <button class="btn btn-success btn-sm save-term-btn">
+                                                        <i class="fas fa-save"></i>
+                                                        <span class="spinner-border spinner-border-sm d-none"></span>
+                                                    </button>
+                                                    <button class="btn btn-secondary btn-sm cancel-term-btn">
+                                                        <i class="fas fa-times"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                    
+                                </table>
+                            </div>
+                            {% else %}
+                            <div class="alert alert-info">No terms found for {{ category }}</div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="regenerate-section mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Regenerate Analysis</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="regenerateForm" class="mb-3">
+                            <div class="form-group">
+                                <label for="regenerateFeedback">Additional Context (Optional)</label>
+                                <textarea id="regenerateFeedback" class="form-control mb-3" rows="3" 
+                                        placeholder="Add any specific focus areas or requirements..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary" id="regenerateBtn">
+                                <span class="spinner-border spinner-border-sm d-none me-2" role="status" aria-hidden="true"></span>
+                                <i class="fas fa-sync-alt me-2"></i>Regenerate Analysis
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Still Have a Question Section -->
+            <div class="container py-5 text-center">
+                <h3>Still have a question?</h3>
+                <p class="text-muted">Explore your most suitable option below</p>
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <div class="card shadow-sm text-center p-4">
+                            <h5>Get in touch</h5>
+                            <p>Contact our professional business development team and get answers to your questions.</p>
+                            <a href="{% url 'users:contact_us' %}" class="btn btn-primary">Contact Us</a>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card shadow-sm text-center p-4">
+                            <h5>Explore Knowledge Base</h5>
+                            <p>Learn more about all features and functionality from our detailed knowledge base.</p>
+                            <a href="{% url 'users:knowledge_base' %}" class="btn btn-outline-primary">Explore</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Marketing Solutions Section -->
+            <div class="container py-5 text-center">
+                <h3 class="mt-2 text-primary">Features</h3>
+                <h3 class="mt-2">Marketing Solutions That Work for Everyone</h3>
+                <p>Enhance your marketing efforts with <span class="fw-bold text-primary">Prompt</span>. Manage your campaigns efficiently and achieve better results.</p>
                 
-                if (!selectedRating) {
-                    showNotification('Please select a rating', 'error');
-                    return;
-                }
+                <div class="row mt-4 py-5">
+                    <div class="col-md-4 text-center">
+                        <i class="fas fa-envelope-open-text fa-3x text-primary mb-3"></i>
+                        <h5>Automated Campaigns</h5>
+                        <p class="text-muted">Easily automate your email and digital marketing campaigns to save time and increase engagement.</p>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <i class="fas fa-chart-line fa-3x text-warning mb-3"></i>
+                        <h5>Business Analytics</h5>
+                        <p class="text-muted">Gain valuable insights with advanced analytics and reporting to optimize your marketing strategies.</p>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <i class="fas fa-cogs fa-3x text-success mb-3"></i>
+                        <h5>Easy Setup</h5>
+                        <p class="text-muted">Quickly set up and integrate with your existing tools to streamline your marketing operations.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Section -->
+  <div class="container py-5">
+    <div class="card shadow-lg p-4 text-center border-0">
+        <h3 class="mb-3">Admin Profile</h3>
+
+        <!-- Profile Picture (Visible to Everyone) -->
+<div class="d-flex justify-content-center mb-3">
+    {% if profile and profile.profile_picture %}
+        <img src="{{ profile.profile_picture.url }}" 
+             alt="Profile Picture" 
+             class="rounded-circle shadow border img-fluid" 
+             style="width: 250px; height: 250px; object-fit: cover;">
+    {% else %}
+        <img src="{% static 'assets/images/admin.png' %}" 
+             alt="Default Profile Picture" 
+             class="rounded-circle shadow border img-fluid" 
+             style="width: 250px; height: 250px; object-fit: cover;">
+    {% endif %}
+</div>
+
+
+        <!-- Bio Section (Visible to Everyone) -->
+        <p class="mt-3 text-muted">
+            {{ profile.bio|default:"Technical Admin" }}
+        </p>
+    </div>
+</div>
     
-                const feedback = document.getElementById('feedbackMessage')?.value || '';
-                
-                try {
-                    setLoadingState(this, true);
+  
+            <!-- Navigation & Export Section -->
+<div class="container py-4">
+    <div class="d-flex justify-content-between">
+        <a href="" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Previous
+        </a>
+        <div class="dropdown"> <!-- Changed to div with dropdown -->
+            <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-file-export me-2"></i>Export As
+            </button>
+            <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="{% url 'pages:export_data' contract.id 'docx' %}" data-format="docx">
+                    <i class="fas fa-file-word me-2"></i>DOCX</a>
+                </li>
+                <li><a class="dropdown-item" href="{% url 'pages:export_data' contract.id 'json' %}">
+                    <i class="fas fa-file-code me-2"></i>Export as JSON
+                    <small class="d-block text-muted">Machine-readable format with statistics</small>
+                </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+    </div>
+</div>
+</div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+    // Make CONTRACT_ID available globally
+    window.CONTRACT_ID = "{{ contract.id }}";
     
-                    const response = await fetch(`/pages/contracts/${CONTRACT_ID}/rate/`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                        },
-                        body: JSON.stringify({
-                            rating: selectedRating,
-                            feedback: feedback
-                        })
-                    });
-    
-                    const data = await response.json();
-    
-                    if (data.status === 'success') {
-                        showNotification('Feedback submitted successfully', 'success');
-                        document.getElementById('feedbackMessage').value = '';
-                        selectedRating = 0;
-                        highlightStars(0);
-                        updateSubmitButton();
-                    } else {
-                        throw new Error(data.message || 'Failed to submit rating');
-                    }
-                } catch (error) {
-                    console.error('Rating error:', error);
-                    showNotification('Error submitting feedback: ' + error.message, 'error');
-                } finally {
-                    setLoadingState(this, false);
-                }
-            });
-        }
-    
-        // Enable/disable submit button based on rating selection
-        function updateSubmitButton() {
-            if (submitButton) {
-                if (selectedRating > 0) {
-                    submitButton.classList.remove('disabled');
-                } else {
-                    submitButton.classList.add('disabled');
-                }
-            }
-        }
-    }
-    
+// Initialize all functionality when document loads
+document.addEventListener('DOMContentLoaded', function() {
+    initializeAnalysisSection();
+    initializeTermsTable();
+    initializeTooltips();
+    initializeNotifications();
+    initializeRatingSystem();
+    initializeExport();
+    initializeSharing();
+
     // Initialize format selector
     function initializeFormatSelector() {
         const formatOptions = document.querySelectorAll('.format-option');
@@ -1412,8 +943,12 @@
             });
         });
     }
-    
-    // File Export Functionality
+
+    function getContractId() {
+        return window.CONTRACT_ID;
+    }
+
+    // Update export initialization
     function initializeExport() {
         document.querySelectorAll('.dropdown-item[data-format]').forEach(item => {
             item.addEventListener('click', async function(e) {
@@ -1467,30 +1002,907 @@
             item.setAttribute('data-original-text', item.innerHTML);
         });
     }
+
+    /**
+     * Analysis Section Functionality
+     */
+     function initializeAnalysisSection() {
+        // Edit buttons
+        document.querySelectorAll('.edit-section').forEach(button => {
+            button.addEventListener('click', function() {
+                const sectionKey = this.dataset.section;
+                const card = document.getElementById(`section-${sectionKey}`);
+                if (card) {
+                    toggleEditMode(card, true);
+                }
+            });
+        });
     
-    // Initialize sharing functionality
-    function initializeSharing() {
-        // If in read-only mode, disable sharing functionality
-        if (isReadOnly) {
-            const sharingCard = document.querySelector('.card:has(#shareForm)');
-            if (sharingCard) {
-                sharingCard.style.opacity = '0.7';
-                sharingCard.innerHTML = `
-                    <div class="card-header bg-gradient-primary py-3">
-                        <h5 class="m-0 text-center"><i class="fas fa-share-alt me-2"></i>Share & Export</h5>
-                    </div>
-                    <div class="card-body text-center">
-                        <div class="icon-circle icon-success">
-                            <i class="fas fa-eye fa-2x"></i>
-                        </div>
-                        <p>You are currently viewing a shared version of this contract analysis.</p>
-                        <p class="text-muted small">Resharing options are not available in read-only mode.</p>
-                    </div>
-                `;
-            }
+        // Cancel edit buttons
+        document.querySelectorAll('.cancel-edit').forEach(button => {
+            button.addEventListener('click', function() {
+                const card = this.closest('.card');
+                toggleEditMode(card, false);
+            });
+        });
+    
+        // Form submissions (for saving edits)
+        document.querySelectorAll('.edit-form').forEach(form => {
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                await handleSectionSave(form);
+            });
+        });
+    
+        // Redo section buttons
+        document.querySelectorAll('.redo-section').forEach(button => {
+            button.addEventListener('click', async function() {
+                await handleSectionRedo(this);
+            });
+        });
+    
+        // Regenerate all button in the analysis section
+        const regenerateAllBtn = document.getElementById('regenerateAllBtn');
+        if (regenerateAllBtn) {
+            regenerateAllBtn.addEventListener('click', async function(e) {
+                e.preventDefault();
+                await handleRegenerateAll();
+            });
+        }
+    
+        // Regenerate button in the form
+        const regenerateForm = document.getElementById('regenerateForm');
+        if (regenerateForm) {
+            regenerateForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const feedback = document.getElementById('regenerateFeedback')?.value || '';
+                await handleRegenerateAll(feedback);
+            });
+        }
+    }
+    /**
+     * Section Handlers
+     */
+     async function handleSectionSave(form) {
+        const sectionKey = form.dataset.section;
+        const card = form.closest('.card');
+        const saveBtn = form.querySelector('.save-edit');
+        const content = form.querySelector('textarea').value;
+        
+        console.log('[EXTRACTION] Saving section:', sectionKey);
+        Logger.info('Extraction', `Saving section: ${sectionKey}`);
+        
+        if (!content.trim()) {
+            console.warn('[EXTRACTION] Empty content for section:', sectionKey);
+            Logger.warn('Extraction', `Empty content for section: ${sectionKey}`);
+            showNotification('Content cannot be empty', 'error');
             return;
         }
         
+        setLoadingState(saveBtn, true);
+        
+        try {
+            console.log('[EXTRACTION] Sending save request for section:', sectionKey);
+            Logger.debug('Extraction', `Sending save request for section: ${sectionKey}`);
+            
+            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/sections/${sectionKey}/edit/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify({ content: content })
+            });
+    
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                console.log('[EXTRACTION] Section saved successfully:', sectionKey);
+                Logger.info('Extraction', `Section saved successfully: ${sectionKey}`);
+                // Update content view
+                const contentView = card.querySelector('.content-view .content-text');
+                if (contentView) {
+                    contentView.innerHTML = content.replace(/\n/g, '<br>');
+                }
+                toggleEditMode(card, false);
+                showNotification('Changes saved successfully', 'success');
+            } else {
+                throw new Error(data.message || 'Failed to save changes');
+            }
+        } catch (error) {
+            console.error('Save error:', error);
+            showNotification('Error saving changes: ' + error.message, 'error');
+        } finally {
+            setLoadingState(saveBtn, false);
+        }
+    }
+
+    async function handleApiResponse(response, errorMessage = 'Operation failed') {
+        try {
+            if (!response.ok) {
+                const contentType = response.headers.get('content-type');
+                if (contentType && contentType.includes('application/json')) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || errorMessage);
+                } else {
+                    const errorText = await response.text();
+                    console.error('Server error:', errorText);
+                    throw new Error('Server error occurred. Please try again.');
+                }
+            }
+            
+            return await response.json();
+        } catch (error) {
+            console.error('API error:', error);
+            throw error;
+        }
+    }
+
+    async function handleSectionRedo(button) {
+        const sectionKey = button.dataset.section;
+        const card = button.closest('.card');
+        const spinner = button.querySelector('.spinner-border');
+        
+        try {
+            setLoadingState(button, true);
+            if (spinner) spinner.classList.remove('d-none');
+            
+            Logger.info('Contract', `Redoing section: ${sectionKey}`);
+            
+            // Changed to use form data instead of JSON
+            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/sections/${sectionKey}/redo/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: new URLSearchParams({
+                    'section_key': sectionKey,
+                    'update_database': 'true' // Explicit flag for server to update DB
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`Request failed: ${response.statusText}`);
+            }
+            
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                Logger.info('Contract', `Section updated in database: ${sectionKey}`);
+                
+                const contentView = card.querySelector('.content-view .content-text');
+                if (contentView) {
+                    contentView.innerHTML = data.content.replace(/\n/g, '<br>');
+                }
+                
+                // Also update the edit form textarea if it exists
+                const editTextarea = card.querySelector('.content-edit textarea');
+                if (editTextarea) {
+                    editTextarea.value = data.content;
+                }
+                
+                showNotification('Section regenerated and saved to database', 'success');
+            } else {
+                throw new Error(data.message || 'Failed to regenerate section');
+            }
+        } catch (error) {
+            console.error('Redo error:', error);
+            Logger.error('Contract', `Failed to update section in database: ${error.message}`);
+            showNotification('Error redoing section: ' + error.message, 'error');
+        } finally {
+            setLoadingState(button, false);
+            if (spinner) spinner.classList.add('d-none');
+        }
+    }
+
+
+    async function handleRegenerateAll(feedback = '') {
+        const button = document.getElementById('regenerateAllBtn');
+        if (!button) return;
+    
+        const spinner = button.querySelector('.spinner-border');
+        if (!feedback) {
+            feedback = document.getElementById('regenerateFeedback')?.value || '';
+        }
+        
+        try {
+            // Show loading state
+            setLoadingState(button, true);
+            if (spinner) spinner.classList.remove('d-none');
+            
+            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/regenerate/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: new URLSearchParams({
+                    'action': 'regenerate',
+                    'feedback': feedback,
+                    'update_database': 'true' // Explicit flag for server to update DB
+                })
+            });
+    
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+    
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                Logger.info('Contract', `All sections updated in database for contract: ${CONTRACT_ID}`);
+                showNotification('Analysis regenerated and saved to database. Reloading...', 'success');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                throw new Error(data.message || 'Failed to regenerate analysis');
+            }
+        } catch (error) {
+            console.error('Regenerate error:', error);
+            Logger.error('Contract', `Failed to update all sections in database: ${error.message}`);
+            showNotification('Error regenerating analysis: ' + error.message, 'error');
+        } finally {
+            // Reset loading state
+            setLoadingState(button, false);
+            if (spinner) spinner.classList.add('d-none');
+        }
+    }
+
+    /**
+     * Terms Table Functionality
+     */
+    function initializeTermsTable() {
+        // Edit term buttons
+        document.querySelectorAll('.edit-term-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                const row = this.closest('.term-row');
+                toggleTermEditMode(row, true);
+            });
+        });
+
+        // Cancel term edit buttons
+        document.querySelectorAll('.cancel-term-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                const row = this.closest('.term-row');
+                toggleTermEditMode(row, false);
+            });
+        });
+
+        // Save term buttons
+        document.querySelectorAll('.save-term-btn').forEach(button => {
+            button.addEventListener('click', async function() {
+                await handleTermSave(this);
+            });
+        });
+
+        // Redo term buttons
+        document.querySelectorAll('.redo-term-btn').forEach(button => {
+            button.addEventListener('click', async function() {
+                await handleTermRedo(this);
+            });
+        });
+
+        // Redo category buttons
+        document.querySelectorAll('.redo-category').forEach(button => {
+            button.addEventListener('click', async function() {
+                await handleCategoryRedo(this);
+            });
+        });
+
+        // Redo all terms button
+        const redoAllTermsBtn = document.getElementById('redoAllTermsBtn');
+        if (redoAllTermsBtn) {
+            redoAllTermsBtn.addEventListener('click', handleRedoAllTerms);
+        }
+    }
+
+    async function handleTermSave(button) {
+        const row = button.closest('.term-row');
+        const termId = row.dataset.termId;
+        
+        setLoadingState(button, true);
+        
+        try {
+            // Gather form data
+            const formData = {};
+            row.querySelectorAll('.term-edit [data-field]').forEach(input => {
+                formData[input.dataset.field] = input.value;
+            });
+    
+            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/terms/${termId}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify(formData)
+            });
+    
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                // Update term content
+                row.querySelectorAll('.term-view').forEach(view => {
+                    const field = view.closest('td').querySelector('[data-field]')?.dataset.field;
+                    if (field) {
+                        view.textContent = formData[field];
+                    }
+                });
+                toggleTermEditMode(row, false);
+                showNotification('Term updated successfully', 'success');
+            } else {
+                throw new Error(data.message || 'Failed to save term');
+            }
+        } catch (error) {
+            showNotification(error.message, 'error');
+        } finally {
+            setLoadingState(button, false);
+        }
+    }
+
+    async function handleTermRedo(button) {
+        const row = button.closest('.term-row');
+        const termId = row.dataset.termId;
+        const spinner = button.querySelector('.spinner-border');
+        
+        try {
+            setLoadingState(button, true);
+            if (spinner) spinner.classList.remove('d-none');
+            
+            Logger.info('Contract', `Redoing term with ID: ${termId}`);
+    
+            // Changed to use form data instead of JSON
+            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/terms/${termId}/redo/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: new URLSearchParams({
+                    'action': 'redo_term',
+                    'term_id': termId,
+                    'update_database': 'true' // Explicit flag for server to update DB
+                })
+            });
+    
+            if (!response.ok) {
+                throw new Error(`Request failed: ${response.statusText}`);
+            }
+            
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                Logger.info('Contract', `Term updated in database for ID: ${termId}`);
+                
+                // Update the term UI with new data from database
+                if (data.term) {
+                    updateTermRow(row, data.term);
+                    // Update any form inputs to match the database values
+                    updateTermEditForm(row, data.term);
+                }
+                showNotification('Term regenerated and saved to database', 'success');
+            } else {
+                throw new Error(data.message || 'Failed to regenerate term');
+            } 
+        } catch (error) {
+            console.error('Term redo error:', error);
+            Logger.error('Contract', `Failed to update term in database: ${error.message}`);
+            showNotification('Error redoing term: ' + error.message, 'error');
+        } finally {
+            setLoadingState(button, false);
+            if (spinner) spinner.classList.add('d-none');
+        }
+    }
+
+    // Helper function to also update the edit form with the latest values from database
+    function updateTermEditForm(row, termData) {
+        if (!termData) return;
+        
+        // Update term input
+        const termInput = row.querySelector('.term-edit [data-field="term"]');
+        if (termInput && termData.term) {
+            termInput.value = termData.term;
+        }
+        
+        // Update description textarea
+        const descriptionTextarea = row.querySelector('.term-edit [data-field="description"]');
+        if (descriptionTextarea && termData.description) {
+            descriptionTextarea.value = termData.description;
+        }
+        
+        // Update risk select
+        const riskSelect = row.querySelector('.term-edit [data-field="risk"]');
+        if (riskSelect && termData.risk) {
+            riskSelect.value = termData.risk;
+        }
+        
+        // Update compliance select
+        const complianceSelect = row.querySelector('.term-edit [data-field="compliance"]');
+        if (complianceSelect && termData.compliance) {
+            complianceSelect.value = termData.compliance;
+        }
+    }
+
+    // Helper function to update term row with new data
+function updateTermRow(row, termData) {
+    if (!termData) return;
+    
+    // Update term text if present
+    const termView = row.querySelector('td:nth-child(1) .term-view');
+    if (termView && termData.term) {
+        termView.textContent = termData.term;
+    }
+    
+    // Update description
+    const descriptionView = row.querySelector('td:nth-child(2) .term-view');
+    if (descriptionView && termData.description) {
+        descriptionView.textContent = termData.description;
+    }
+    
+    // Update risk
+    const riskBadge = row.querySelector('td:nth-child(3) .badge');
+    if (riskBadge && termData.risk) {
+        riskBadge.textContent = termData.risk;
+        riskBadge.className = 'badge rounded-pill';
+        
+        if (termData.risk === 'HIGH') {
+            riskBadge.classList.add('bg-danger', 'text-white');
+        } else if (termData.risk === 'MEDIUM') {
+            riskBadge.classList.add('bg-warning', 'text-dark');
+        } else if (termData.risk === 'LOW') {
+            riskBadge.classList.add('bg-success', 'text-white');
+        }
+    }
+    
+    // Update compliance
+    const complianceBadge = row.querySelector('td:nth-child(4) .badge');
+    if (complianceBadge && termData.compliance) {
+        complianceBadge.textContent = termData.compliance;
+        complianceBadge.className = 'badge rounded-pill';
+        
+        if (termData.compliance === 'COMPLIANT') {
+            complianceBadge.classList.add('bg-success', 'text-white');
+        } else if (termData.compliance === 'NON-COMPLIANT') {
+            complianceBadge.classList.add('bg-danger', 'text-white');
+        }
+    }
+}
+
+    async function handleCategoryRedo(button) {
+        const category = button.dataset.category;
+        const section = button.closest('.category-section');
+        const spinner = button.querySelector('.spinner-border');
+        
+        setLoadingState(button, true);
+        section.classList.add('loading');
+        
+        try {
+            Logger.info('Contract', `Redoing category: ${category}`);
+            
+            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/categories/${category}/redo/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: new URLSearchParams({
+                    'category': category,
+                    'update_database': 'true' // Explicit flag for server to update DB
+                })
+            });
+
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                Logger.info('Contract', `Category terms updated in database: ${category}`);
+                showNotification('Category regenerated and saved to database. Reloading...', 'success');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                throw new Error(data.message || 'Failed to regenerate category');
+            }
+        } catch (error) {
+            Logger.error('Contract', `Failed to update category in database: ${error.message}`);
+            showNotification(error.message, 'error');
+            setLoadingState(button, false);
+            section.classList.remove('loading');
+        }
+    }
+
+    function handleRedoAllTerms() {
+        const button = document.getElementById('redoAllTermsBtn');
+        if (!button) return;
+    
+        const spinner = button.querySelector('.spinner-border');
+        
+        button.addEventListener('click', async function(e) {
+            e.preventDefault();
+            
+            // Show progress overlay
+            const progress = showProgressIndicator('Regenerating all terms...');
+            
+            try {
+                // Show loading state
+                this.disabled = true;
+                if (spinner) spinner.classList.remove('d-none');
+    
+                Logger.info('Contract', `Redoing all terms for contract: ${CONTRACT_ID}`);
+                
+                const response = await fetch(`/pages/contracts/${CONTRACT_ID}/terms/redo-all/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: new URLSearchParams({
+                        'action': 'redo_all_terms',
+                        'update_database': 'true' // Explicit flag for server to update DB
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    Logger.info('Contract', `All terms updated in database for contract: ${CONTRACT_ID}`);
+                    
+                    progress.update('All terms regenerated and saved to database!');
+                    progress.complete('Reloading page...', false);
+                    
+                    showNotification('All terms regenerated and saved to database. Reloading...', 'success');
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    throw new Error(data.message || 'Failed to regenerate terms');
+                }
+            } catch (error) {
+                console.error('Error regenerating terms:', error);
+                Logger.error('Contract', `Failed to update all terms in database: ${error.message}`);
+                
+                if (progress && progress.complete) {
+                    progress.complete('Error regenerating terms: ' + error.message, true);
+                }
+                showNotification('Error regenerating terms: ' + error.message, 'error');
+            } finally {
+                // Reset loading state
+                this.disabled = false;
+                if (spinner) spinner.classList.add('d-none');
+            }
+        });
+    }
+
+    /**
+     * Utility Functions
+     */
+    function toggleEditMode(card, isEdit) {
+        const viewDiv = card.querySelector('.content-view');
+        const editDiv = card.querySelector('.content-edit');
+        
+        if (isEdit) {
+            viewDiv.classList.add('d-none');
+            editDiv.classList.remove('d-none');
+            editDiv.querySelector('textarea').focus();
+        } else {
+            viewDiv.classList.remove('d-none');
+            editDiv.classList.add('d-none');
+        }
+    }
+
+    function toggleTermEditMode(row, isEdit) {
+        row.classList.toggle('editing', isEdit);
+        row.querySelectorAll('.term-view').forEach(view => view.classList.toggle('d-none', isEdit));
+        row.querySelectorAll('.term-edit').forEach(edit => edit.classList.toggle('d-none', !isEdit));
+        
+        if (isEdit) {
+            row.querySelector('.term-edit input').focus();
+        }
+    }
+
+    // Add these functions to your JavaScript
+
+    function setLoadingState(button, isLoading) {
+        if (!button) return;
+        
+        button.disabled = isLoading;
+        const spinner = button.querySelector('.spinner-border');
+        
+        if (spinner) {
+            spinner.classList.toggle('d-none', !isLoading);
+        }
+    }
+    
+    async function handleApiCall(url, method = 'POST', data = null) {
+        try {
+            const options = {
+                method,
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                    'Content-Type': 'application/json'
+                }
+            };
+            
+            if (data) {
+                options.body = JSON.stringify(data);
+            }
+            
+            const response = await fetch(url, options);
+            
+            if (!response.ok) {
+                throw new Error(`Request failed: ${response.statusText}`);
+            }
+            
+            return await response.json();
+        } catch (error) {
+            console.error('API Error:', error);
+            throw error;
+        }
+    }
+
+async function animateContentUpdate(element, newContent) {
+    const contentDiv = element.querySelector('.content-view .content-text');
+    
+    // Add loading state to card
+    element.closest('.card').classList.add('card-loading');
+    
+    // Fade out
+    contentDiv.classList.add('content-fade');
+    await new Promise(resolve => setTimeout(resolve, 300));
+    
+    // Update content
+    contentDiv.innerHTML = newContent.replace(/\n/g, '<br>');
+    
+    // Fade in
+    contentDiv.classList.add('show');
+    element.closest('.card').classList.remove('card-loading');
+    
+    // Add success indicator
+    const successIndicator = document.createElement('div');
+    successIndicator.className = 'alert alert-success alert-dismissible fade show mt-3';
+    successIndicator.innerHTML = `
+        <i class="fas fa-check-circle me-2"></i>
+        Content updated successfully
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    element.appendChild(successIndicator);
+    
+    // Remove success indicator after 3 seconds
+    setTimeout(() => {
+        successIndicator.remove();
+    }, 3000);
+}
+function showNotification(message, type = 'success') {
+    // Create or get notification container
+    let container = document.getElementById('notification-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'notification-container';
+        container.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1050;
+            min-width: 300px;
+        `;
+        document.body.appendChild(container);
+    }
+
+    // Create notification
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type} alert-dismissible fade show shadow`;
+    notification.style.cssText = `
+        margin-bottom: 1rem;
+        background-color: ${type === 'success' ? '#198754' : '#dc3545'};
+        color: white;
+        border: none;
+    `;
+
+    // Add content
+    notification.innerHTML = `
+        <div class="d-flex align-items-center">
+            <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} me-2"></i>
+            <div>${message}</div>
+            <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    `;
+
+    // Add to container
+    container.appendChild(notification);
+
+    // Remove after delay
+    setTimeout(() => {
+        notification.classList.remove('show');
+        setTimeout(() => notification.remove(), 300);
+    }, 5000);
+}
+
+// Update error toast function
+function showErrorToast(message) {
+    showNotification(message, 'danger');
+}
+
+    function initializeTooltips() {
+        const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+        tooltips.forEach(tooltip => {
+            new bootstrap.Tooltip(tooltip);
+        });
+    }
+
+    function initializeNotifications() {
+        // Create notification container if it doesn't exist
+        if (!document.getElementById('notification-container')) {
+            const container = document.createElement('div');
+            container.id = 'notification-container';
+            container.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                z-index: 1050;
+            `;
+            document.body.appendChild(container);
+        }
+    }
+
+    function initializeRatingSystem() {
+        const stars = document.querySelectorAll('.star');
+        let selectedRating = 0;
+    
+        // Function to update star colors
+        function highlightStars(rating) {
+            stars.forEach(star => {
+                const starRating = star.dataset.rating;
+                if (starRating <= rating) {
+                    star.classList.remove('text-secondary');
+                    star.classList.add('text-warning');
+                } else {
+                    star.classList.remove('text-warning');
+                    star.classList.add('text-secondary');
+                }
+            });
+        }
+    
+        // Handle star click
+        stars.forEach(star => {
+            star.addEventListener('click', function() {
+                selectedRating = this.dataset.rating;
+                highlightStars(selectedRating);
+                updateSubmitButton();
+            });
+    
+            // Add hover effects
+            star.addEventListener('mouseover', function() {
+                highlightStars(this.dataset.rating);
+            });
+    
+            star.addEventListener('mouseleave', function() {
+                highlightStars(selectedRating);
+            });
+        });
+    
+        // Handle submit button click
+        const submitButton = document.getElementById('submitRatingLink');
+        if (submitButton) {
+            submitButton.addEventListener('click', async function(e) {
+                e.preventDefault();
+                
+                if (!selectedRating) {
+                    showNotification('Please select a rating', 'error');
+                    return;
+                }
+    
+                const feedback = document.getElementById('feedbackMessage')?.value || '';
+                
+                try {
+                    setLoadingState(this, true);
+    
+                    const response = await fetch(`/pages/contracts/${CONTRACT_ID}/rate/`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                        },
+                        body: JSON.stringify({
+                            rating: selectedRating,
+                            feedback: feedback
+                        })
+                    });
+    
+                    const data = await response.json();
+    
+                    if (data.status === 'success') {
+                        showNotification(data.message, 'success');
+                        document.getElementById('feedbackMessage').value = '';
+                        selectedRating = 0;
+                        highlightStars(0);
+                    } else {
+                        throw new Error(data.message || 'Failed to submit rating');
+                    }
+                } catch (error) {
+                    console.error('Rating error:', error);
+                    showNotification('Error submitting rating: ' + error.message, 'error');
+                } finally {
+                    setLoadingState(this, false);
+                }
+            });
+        }
+    
+        // Enable/disable submit button based on rating selection
+        function updateSubmitButton() {
+            if (submitButton) {
+                if (selectedRating > 0) {
+                    submitButton.classList.remove('disabled');
+                } else {
+                    submitButton.classList.add('disabled');
+                }
+            }
+        }
+    }
+    
+  
+    // File Export Functionality
+    function initializeFileExport() {
+        const exportButtons = document.querySelectorAll('[data-export-format]');
+        exportButtons.forEach(button => {
+            button.addEventListener('click', async function(e) {
+                e.preventDefault();
+                const format = this.dataset.exportFormat;
+                await handleExport(format);
+            });
+        });
+    }
+
+    async function handleExport(format) {
+        try {
+            const button = document.querySelector(`.dropdown-item[data-format="${format}"]`);
+            if (button) {
+                setLoadingState(button, true);
+            }
+    
+            const response = await fetch(`/pages/contracts/${CONTRACT_ID}/export/${format}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                }
+            });
+    
+            if (!response.ok) {
+                // Try to get error message from response
+                let errorMessage = 'Export failed';
+                try {
+                    const errorData = await response.json();
+                    errorMessage = errorData.message || errorMessage;
+                } catch (e) {
+                    // If response is not JSON, use status text
+                    errorMessage = response.statusText || errorMessage;
+                }
+                throw new Error(errorMessage);
+            }
+    
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `contract-analysis.${format}`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+    
+            showNotification('Export completed successfully', 'success');
+        } catch (error) {
+            console.error('Export error:', error);
+            showNotification(error.message, 'danger');
+        } finally {
+            const button = document.querySelector(`.dropdown-item[data-format="${format}"]`);
+            if (button) {
+                setLoadingState(button, false);
+            }
+        }
+    }
+
+    // Share Functionality
+    function initializeSharing() {
         // Initialize format selector
         initializeFormatSelector();
         
@@ -1500,6 +1912,7 @@
             shareForm.addEventListener('submit', async function(e) {
                 e.preventDefault();
                 
+                const CONTRACT_ID = getContractId();
                 const emailInput = document.getElementById('emailInput');
                 const submitButton = shareForm.querySelector('button[type="submit"]');
                 
@@ -1515,6 +1928,7 @@
                     // Show loading state
                     submitButton.disabled = true;
                     submitButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sharing...';
+                    submitButton.classList.add('btn-loading');
                     
                     // Create form data
                     const formData = new FormData();
@@ -1537,6 +1951,36 @@
                         
                         // Clear the input
                         emailInput.value = '';
+                        
+                        // Show success badge
+                        const successBadge = document.createElement('div');
+                        successBadge.className = 'alert alert-success alert-dismissible fade show mt-3';
+                        successBadge.innerHTML = `
+                            <i class="fas fa-check-circle me-2"></i>
+                            Export shared successfully! The recipient will receive an email with a download link.
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        `;
+                        
+                        // Check if there's already a success message and remove it
+                        const existingAlert = shareForm.nextElementSibling;
+                        if (existingAlert && existingAlert.classList.contains('alert')) {
+                            existingAlert.remove();
+                        }
+                        
+                        // Add the success message after the form
+                        shareForm.parentNode.insertBefore(successBadge, shareForm.nextSibling);
+                        
+                        // Hide the alert after 5 seconds
+                        setTimeout(() => {
+                            if (successBadge.parentNode) {
+                                successBadge.classList.remove('show');
+                                setTimeout(() => {
+                                    if (successBadge.parentNode) {
+                                        successBadge.remove();
+                                    }
+                                }, 300);
+                            }
+                        }, 5000);
                     } else {
                         throw new Error(data.message || 'Failed to share export');
                     }
@@ -1547,214 +1991,449 @@
                     // Reset button state
                     submitButton.disabled = false;
                     submitButton.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Share Export';
+                    submitButton.classList.remove('btn-loading');
                 }
             });
+        }
+    }
+
+    // Toast notification functions
+function showSuccessToast(message) {
+    showToast(message, 'success');
+}
+
+function showErrorToast(message) {
+    showToast(message, 'danger');
+}
+
+function showToast(message, type = 'success') {
+    const toastContainer = document.createElement('div');
+    toastContainer.className = 'position-fixed top-0 end-0 p-3';
+    toastContainer.style.zIndex = '1050';
+
+    const toast = document.createElement('div');
+    toast.className = `toast align-items-center text-white bg-${type} border-0`;
+    toast.setAttribute('role', 'alert');
+    toast.setAttribute('aria-live', 'assertive');
+    toast.setAttribute('aria-atomic', 'true');
+
+    toast.innerHTML = `
+        <div class="d-flex">
+            <div class="toast-body">
+                ${message}
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    `;
+
+    toastContainer.appendChild(toast);
+    document.body.appendChild(toastContainer);
+
+    const bsToast = new bootstrap.Toast(toast);
+    bsToast.show();
+
+    toast.addEventListener('hidden.bs.toast', () => {
+        toastContainer.remove();
+    });
+}
+
+// Initialize sharing functionality
+initializeSharing();
+
+    async function handleShare(form) {
+        const button = form.querySelector('button[type="submit"]');
+        const spinner = button.querySelector('.spinner-border');
+        
+        setLoadingState(button, true);
+        
+        try {
+            const formData = new FormData(form);
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                }
+            });
+
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                showNotification('Document shared successfully', 'success');
+            } else {
+                throw new Error(data.message || 'Failed to share document');
+            }
+        } catch (error) {
+            showNotification(error.message, 'error');
+        } finally {
+            setLoadingState(button, false);
+        }
+    }
+
+    // Logger implementation
+    window.Logger = {
+        logs: [],
+        maxLogSize: 1000,
+        
+        debug: function(component, message, data) {
+            this.log('DEBUG', component, message, data);
+        },
+        
+        info: function(component, message, data) {
+            this.log('INFO', component, message, data);
+        },
+        
+        warn: function(component, message, data) {
+            this.log('WARN', component, message, data);
+        },
+        
+        error: function(component, message, data) {
+            this.log('ERROR', component, message, data);
+        },
+        
+        log: function(level, component, message, data) {
+            const timestamp = new Date().toISOString();
+            
+            const logEntry = {
+                timestamp: timestamp,
+                level: level,
+                component: component,
+                message: message,
+                data: data
+            };
+            
+            this.logs.push(logEntry);
+            
+            // Keep logs under the maximum size
+            if (this.logs.length > this.maxLogSize) {
+                this.logs.shift();
+            }
+            
+            // Output to console if debug is enabled
+            if (window.DEBUG && window.DEBUG.enabled && window.DEBUG.logToConsole) {
+                if (window.DEBUG.logLevels[level] && 
+                    (window.DEBUG.logEvents[component.toLowerCase()] || true)) {
+                    console.log(`[${level}] [${component}] ${message}`, data || '');
+                }
+            }
+        },
+        
+        getLogs: function() {
+            return this.logs;
+        },
+        
+        clearLogs: function() {
+            this.logs = [];
+        }
+    };
+    
+    // Debug logging configuration
+    window.DEBUG = {
+        enabled: true,
+        logToConsole: true,
+        logToServer: true,
+        logLevels: {
+            DEBUG: true,
+            INFO: true,
+            WARN: true,
+            ERROR: true
+        },
+        logEvents: {
+            websocket: true,
+            network: true,
+            ui: true,
+            performance: true,
+            errors: true
+        },
+        maxLogSize: 1000
+    };
+    
+    // Load any persisted logs from localStorage
+    try {
+        const persistedLogs = localStorage.getItem('persistentLogs');
+        if (persistedLogs) {
+            const logs = JSON.parse(persistedLogs);
+            console.log(`[DEBUG] Loaded ${logs.length} persisted logs from previous page`);
+            
+            // Add a separator for logs from previous page
+            Logger.info('Debug', '---------------------- LOGS FROM PREVIOUS PAGE ----------------------');
+            
+            // Add persisted logs to current logs
+            logs.forEach(log => {
+                Logger.logs.push(log);
+            });
+            
+            Logger.info('Debug', '---------------------- CURRENT PAGE LOGS ----------------------');
+        }
+    } catch (e) {
+        console.error('Error loading persisted logs:', e);
+    }
+    
+    // Setup debug tools
+    function setupDebugTools() {
+        // Add global access to logger
+        window.Logger = Logger;
+        
+        // Create debug panel (hidden by default)
+        const debugPanel = document.createElement('div');
+        debugPanel.id = 'debug-panel';
+        debugPanel.style.cssText = `
+            position: fixed;
+            bottom: -500px;
+            right: 20px;
+            width: 80%;
+            max-width: 1000px;
+            height: 500px;
+            background: rgba(0,0,0,0.9);
+            color: #0f0;
+            border: 1px solid #0f0;
+            border-bottom: none;
+            z-index: 9999;
+            font-family: monospace;
+            padding: 10px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            transition: bottom 0.3s ease;
+            border-radius: 10px 10px 0 0;
+        `;
+        
+        // Add content
+        debugPanel.innerHTML = `
+            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                <h3 style="margin: 0; color: #0f0;">Debug Console</h3>
+                <div>
+                    <button id="debug-persist" style="background: #030; color: white; border: 1px solid #0f0; margin-right: 5px;">Persist Logs</button>
+                    <button id="debug-clear" style="background: #300; color: white; border: 1px solid #f00; margin-right: 5px;">Clear</button>
+                    <button id="debug-close" style="background: #300; color: white; border: 1px solid #f00;">Close</button>
+                </div>
+            </div>
+            <div id="debug-content" style="flex: 1; overflow-y: auto; background: rgba(0,0,0,0.8); padding: 10px; border-radius: 5px;"></div>
+            <div style="margin-top: 10px;">
+                <input id="debug-filter" type="text" placeholder="Filter logs..." style="width: 100%; background: #111; color: #0f0; border: 1px solid #0f0; padding: 5px;">
+            </div>
+        `;
+        
+        document.body.appendChild(debugPanel);
+        
+        // Add toggle button
+        const toggleButton = document.createElement('button');
+        toggleButton.id = 'debug-toggle';
+        toggleButton.innerText = 'Debug';
+        toggleButton.style.cssText = `
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            color: #0f0;
+            border: 1px solid #0f0;
+            padding: 5px 10px;
+            border-radius: 5px;
+            z-index: 9999;
+            font-family: monospace;
+            cursor: pointer;
+        `;
+        
+        document.body.appendChild(toggleButton);
+        
+        // Toggle debug panel
+        toggleButton.addEventListener('click', function() {
+            const panel = document.getElementById('debug-panel');
+            if (panel.style.bottom === '0px') {
+                panel.style.bottom = '-500px';
+            } else {
+                panel.style.bottom = '0px';
+                updateDebugPanel();
+            }
+        });
+        
+        // Close debug panel
+        document.getElementById('debug-close').addEventListener('click', function() {
+            document.getElementById('debug-panel').style.bottom = '-500px';
+        });
+        
+        // Clear logs
+        document.getElementById('debug-clear').addEventListener('click', function() {
+            Logger.clearLogs();
+            localStorage.removeItem('persistentLogs');
+            updateDebugPanel();
+        });
+        
+        // Persist logs across page loads
+        document.getElementById('debug-persist').addEventListener('click', function() {
+            const logs = Logger.getLogs();
+            localStorage.setItem('persistentLogs', JSON.stringify(logs));
+            console.log('[DEBUG] Logs persisted to localStorage for cross-page debugging');
+            this.style.backgroundColor = '#0a0';
+            setTimeout(() => {
+                this.style.backgroundColor = '#030';
+            }, 500);
+        });
+        
+        // Filter logs
+        document.getElementById('debug-filter').addEventListener('input', function() {
+            updateDebugPanel();
+        });
+        
+        // Function to update debug panel with logs
+        function updateDebugPanel() {
+            const content = document.getElementById('debug-content');
+            const filter = document.getElementById('debug-filter').value.toLowerCase();
+            
+            content.innerHTML = '';
+            
+            const logs = Logger.getLogs();
+            logs.forEach(log => {
+                // Apply filter
+                const logString = `${log.timestamp} [${log.level}] [${log.component}] ${log.message}`;
+                if (filter && !logString.toLowerCase().includes(filter)) {
+                    return;
+                }
+                
+                const logEntry = document.createElement('div');
+                logEntry.className = `log-entry log-${log.level.toLowerCase()}`;
+                logEntry.style.marginBottom = '5px';
+                logEntry.style.borderLeft = `3px solid ${getLevelColor(log.level)}`;
+                logEntry.style.paddingLeft = '5px';
+                
+                logEntry.innerHTML = `
+                    <span style="color: #999;">${formatTimestamp(log.timestamp)}</span>
+                    <span style="color: ${getLevelColor(log.level)};">[${log.level}]</span>
+                    <span style="color: #9cf;">[${log.component}]</span>
+                    <span style="color: #fff;">${log.message}</span>
+                    ${log.data ? `<pre style="margin: 5px 0 0 10px; font-size: 12px; color: #ddd;">${typeof log.data === 'object' ? JSON.stringify(log.data, null, 2) : log.data}</pre>` : ''}
+                `;
+                
+                content.appendChild(logEntry);
+            });
+            
+            // Auto-scroll to bottom
+            content.scrollTop = content.scrollHeight;
+        }
+        
+        // Format timestamp for display
+        function formatTimestamp(timestamp) {
+            const date = new Date(timestamp);
+            return date.toLocaleTimeString('en-US', {
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                fractionalSecondDigits: 3
+            });
+        }
+        
+        // Get color for log level
+        function getLevelColor(level) {
+            switch(level) {
+                case 'DEBUG': return '#59f';
+                case 'INFO': return '#5f9';
+                case 'WARN': return '#fc3';
+                case 'ERROR': return '#f44';
+                default: return '#fff';
+            }
         }
     }
     
-    // Add rethink button handler
-    document.addEventListener('DOMContentLoaded', function() {
-        const rethinkBtn = document.getElementById('rethink-btn');
-        if (rethinkBtn) {
-            // If in read-only mode, disable rethink button
-            if (isReadOnly) {
-                rethinkBtn.disabled = true;
-                rethinkBtn.innerHTML = '<i class="fas fa-eye me-2"></i>View Only Mode';
-                
-                // Update the content
-                const rethinkContent = document.getElementById('rethink-content');
-                if (rethinkContent) {
-                    rethinkContent.innerHTML = `
-                        <div class="alert alert-light border text-center mb-0">
-                            <i class="fas fa-eye me-2"></i>
-                            Alternative analysis generation is not available in read-only view mode.
-                        </div>
-                    `;
-                }
-                return;
-            }
-            
-            rethinkBtn.addEventListener('click', async function() {
-                const spinner = this.querySelector('.spinner-border');
-                const buttonText = this.querySelector('.button-text');
-                
-                try {
-                    // Show loading state
-                    if (spinner) spinner.classList.remove('d-none');
-                    if (buttonText) buttonText.textContent = 'Analyzing...';
-                    this.disabled = true;
-                    
-                    // Call the API
-                    const response = await fetch(`/pages/contracts/${CONTRACT_ID}/rethink/`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                        }
-                    });
-                    
-                    if (!response.ok) {
-                        throw new Error('Failed to generate alternative analysis');
-                    }
-                    
-                    const data = await response.json();
-                    
-                    // Update the content
-                    const rethinkContent = document.getElementById('rethink-content');
-                    if (rethinkContent && data.content) {
-                        rethinkContent.innerHTML = `
-                            <div class="alert alert-warning">
-                                <h5 class="mb-2">Alternative Analysis</h5>
-                                <p>${data.content}</p>
-                            </div>
-                        `;
-                        
-                        showNotification('Alternative analysis generated', 'success');
-                    }
-                } catch (error) {
-                    console.error('Rethink error:', error);
-                    showNotification('Error generating analysis: ' + error.message, 'error');
-                } finally {
-                    // Reset button state
-                    if (spinner) spinner.classList.add('d-none');
-                    if (buttonText) buttonText.textContent = 'Rethink Analysis';
-                    this.disabled = false;
-                }
-            });
-        }
-    });
-
-    // Function to enable read-only mode for shared view
-    function enableReadOnlyMode() {
-        console.log('Enabling read-only mode for shared view');
-        
-        // Show the read-only banner
-        const banner = document.getElementById('read-only-banner');
-        if (banner) {
-            banner.classList.remove('d-none');
-        }
-        
-        // Hide all edit buttons
-        document.querySelectorAll('.edit-section, .redo-section, .edit-term-btn, .redo-term-btn, .redo-category, #regenerateAllBtn, #redoAllTermsBtn').forEach(button => {
-            button.style.display = 'none';
-        });
-        
-        // Disable the navigation buttons or change them to back buttons
-        const navigationButtons = document.querySelectorAll('.d-flex.justify-content-between a.btn');
-        if (navigationButtons.length > 0) {
-            // Hide the Next button
-            if (navigationButtons[1]) {
-                navigationButtons[1].style.display = 'none';
-            }
-            
-            // Change Previous button to Go Back
-            if (navigationButtons[0]) {
-                navigationButtons[0].href = document.referrer || '/';
-                navigationButtons[0].innerHTML = '<i class="fas fa-arrow-left me-2"></i>Go Back';
-                navigationButtons[0].classList.remove('btn-outline-secondary');
-                navigationButtons[0].classList.add('btn-secondary');
-            }
-        }
-        
-        // Add a watermark to the page
-        const watermark = document.createElement('div');
-        watermark.className = 'position-fixed text-black-50';
-        watermark.style.cssText = 'bottom: 20px; left: 20px; font-size: 12px; opacity: 0.6; z-index: 1000;';
-        watermark.innerHTML = '<i class="fas fa-eye me-1"></i> Shared View Mode';
-        document.body.appendChild(watermark);
+    // Initialize debug tools
+    setupDebugTools();
+    
+    // Add some initial debug logs
+    Logger.info('Application', 'Extraction Step 2 initialized');
+    Logger.debug('Page', 'Debug console available - click the Debug button in the bottom right');
+    
+    // Add general application logging
+    console.log('[INFO] Extraction Step 2 application initialized');
+    console.log('[DEBUG] Logging system active - check browser console for updates');
+    
+    // Log any contract data that might be available
+    if (window.CONTRACT_ID) {
+        console.log('[INFO] Working with contract ID:', window.CONTRACT_ID);
+        Logger.info('Contract', `Active contract ID: ${window.CONTRACT_ID}`);
     }
-
-    document.addEventListener('DOMContentLoaded', function() {
-        // Apply read-only mode if needed before initializing other components
-        if (isReadOnly) {
-            enableReadOnlyMode();
+    
+    // Create periodic status logging
+    setInterval(() => {
+        console.log('[STATUS] Application running - ' + new Date().toLocaleTimeString());
+        Logger.debug('System', 'Heartbeat check - application active');
+    }, 60000); // Log status every minute
+    
+    // Log network activity
+    const originalFetch = window.fetch;
+    window.fetch = function() {
+        const url = arguments[0];
+        console.log('[NETWORK] Fetch request to:', url);
+        Logger.debug('Network', `Fetch request to: ${url}`);
+        return originalFetch.apply(this, arguments).then(response => {
+            console.log('[NETWORK] Response received from:', url, response.status);
+            Logger.debug('Network', `Response from ${url}: ${response.status}`);
+            return response;
+        }).catch(error => {
+            console.error('[NETWORK] Error in fetch request:', url, error);
+            Logger.error('Network', `Error fetching ${url}`, error);
+            throw error;
+        });
+    };
+    
+    // Log XMLHttpRequest
+    const originalXHROpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function() {
+        const method = arguments[0];
+        const url = arguments[1];
+        console.log('[NETWORK] XHR request:', method, url);
+        if (typeof Logger !== 'undefined') {
+            Logger.debug('Network', `XHR ${method} request to: ${url}`);
+        }
+        return originalXHROpen.apply(this, arguments);
+    };
+    
+    // Log user interactions
+    document.addEventListener('click', function(e) {
+        const target = e.target.tagName;
+        const id = e.target.id || '';
+        const className = e.target.className || '';
+        console.log('[UI] User clicked:', target, id ? `#${id}` : '', className ? `.${className}` : '');
+        if (typeof Logger !== 'undefined') {
+            Logger.debug('UI', `User clicked: ${target}${id ? ` #${id}` : ''}${className ? ` .${className}` : ''}`);
+        }
+    }, true);
+    
+    // Log form submissions
+    document.addEventListener('submit', function(e) {
+        const formId = e.target.id || 'unknown-form';
+        console.log('[USER] Form submitted:', formId);
+        if (typeof Logger !== 'undefined') {
+            Logger.info('Form', `Form submitted: ${formId}`);
+        }
+    }, true);
+    
+    // Performance monitoring
+    if (window.performance) {
+        console.log('[PERFORMANCE] Page load time:', 
+            Math.round(performance.now()), 'ms');
+        if (typeof Logger !== 'undefined') {
+            Logger.info('Performance', `Page loaded in ${Math.round(performance.now())}ms`);
         }
         
-        // Continue with regular initialization
-        initializeAnalysisSection();
-        initializeTermsTable();
-        initializeTooltips();
-        initializeNotifications();
-        initializeRatingSystem();
-        initializeExport();
-        initializeSharing();
-        initializeChat();
-        initializeCompanyInfo();
-        
-        // Add smooth scrolling for the floating navigation
-        setupSmoothScrolling();
-        
-        // Initialize the chat
-        initializeChat();
-        
-        // Set up the scroll progress indicator
-        window.addEventListener('scroll', function() {
-            const scrollTop = document.documentElement.scrollTop;
-            const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-            const scrollPercent = (scrollTop / scrollHeight) * 100;
-            document.getElementById('scroll-progress').style.width = scrollPercent + '%';
+        // Monitor long tasks
+        const observer = new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+                console.log('[PERFORMANCE] Long task detected:', 
+                    Math.round(entry.duration), 'ms');
+                if (typeof Logger !== 'undefined') {
+                    Logger.warn('Performance', `Long task: ${Math.round(entry.duration)}ms`);
+                }
+            }
         });
         
-        // Update active nav item based on scroll position
-        function updateActiveNavItem() {
-            const sections = document.querySelectorAll('.container[id]');
-            let current = '';
-            
-            sections.forEach((section) => {
-                const sectionTop = section.offsetTop;
-                if (window.scrollY >= sectionTop - 200) {
-                    current = section.getAttribute('id');
-                }
-            });
-            
-            document.querySelectorAll('#side-nav .nav-link').forEach((link) => {
-                link.classList.remove('active');
-                if (link.getAttribute('href') === '#' + current) {
-                    link.classList.add('active');
-                }
-            });
+        try {
+            observer.observe({entryTypes: ['longtask']});
+        } catch (e) {
+            console.warn('[PERFORMANCE] LongTask observation not supported');
         }
-        
-        window.addEventListener('scroll', updateActiveNavItem);
-        
-        // Initialize Bootstrap tooltips
-        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-        tooltipTriggerList.map(function (tooltipTriggerEl) {
-            return new bootstrap.Tooltip(tooltipTriggerEl);
-        });
-        
-        // Initialize collapse components
-        document.querySelectorAll('[data-bs-toggle="collapse"]').forEach(button => {
-            button.addEventListener('click', function() {
-                const target = document.querySelector(this.getAttribute('data-bs-target'));
-                
-                if (target) {
-                    // If Bootstrap's JS is not loaded, toggle manually
-                    if (typeof bootstrap === 'undefined' || !bootstrap.Collapse) {
-                        target.classList.toggle('show');
-                    }
-                    
-                    // Toggle icon based on collapse state
-                    setTimeout(() => {
-                        const isVisible = target.classList.contains('show');
-                        const icon = this.querySelector('i');
-                        
-                        if (icon) {
-                            if (isVisible) {
-                                icon.classList.remove('fa-chevron-up');
-                                icon.classList.add('fa-chevron-down');
-                            } else {
-                                icon.classList.remove('fa-chevron-down');
-                                icon.classList.add('fa-chevron-up');
-                            }
-                        }
-                        
-                        // Update aria-expanded attribute for accessibility
-                        this.setAttribute('aria-expanded', isVisible ? 'true' : 'false');
-                    }, 350); // Wait for transition to complete
-                }
-            });
-        });
-    });
+    }
+    
+    console.log('[INFO] Logging system fully initialized');
+});
 </script>
 {% endblock %}

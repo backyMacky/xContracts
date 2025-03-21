@@ -900,7 +900,8 @@
                     method: 'POST',
                     body: formData,
                     headers: {
-                        'X-Requested-With': 'XMLHttpRequest'
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-Process-Immediately': 'true'  // Add special header to signal immediate processing
                     },
                     credentials: 'same-origin'  // Include cookies (for CSRF)
                 })
@@ -994,6 +995,21 @@
                         // If server indicates we can redirect immediately, set this flag
                         window.canDirectRedirect = directRedirect;
                         console.log('Direct redirect enabled:', window.canDirectRedirect);
+                        
+                        // Explicitly trigger processing start via a separate request
+                        if (window.CONTRACT_ID) {
+                            fetch(`/pages/contracts/${window.CONTRACT_ID}/status/`, {
+                                method: 'POST',  // Use POST to signal processing should start
+                                headers: {
+                                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                                    'Content-Type': 'application/json',
+                                    'X-Start-Processing': 'true'  // Signal to start processing
+                                },
+                                body: JSON.stringify({ start_processing: true })
+                            })
+                            .then(procResponse => procResponse.json())
+                            .catch(err => console.error('Error triggering processing:', err));
+                        }
                         
                         // Show single success message with Swal
                         Swal.fire({

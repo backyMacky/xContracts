@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Functionality Test</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Chat container styling */
+        .chat-container {
+            height: 400px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+        }
+        
+        /* Message styling */
+        .message-content {
+            opacity: 0;
+            animation: fadeIn 0.3s ease-in-out forwards;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Typing indicator */
+        .typing-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #4F46E5;
+            margin: 0 2px;
+            opacity: 0.6;
+            animation: typing-animation 1.4s infinite ease-in-out both;
+        }
+        
+        .typing-dot:nth-child(1) { animation-delay: 0s; }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes typing-animation {
+            0%, 80%, 100% { 
+                transform: scale(0.6);
+                opacity: 0.4;
+            }
+            40% { 
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-comments me-2"></i>Chat Functionality Test
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <!-- Chat Messages Area -->
+                        <div class="chat-container p-3">
+                            <div id="chat-messages" class="d-flex flex-column gap-3">
+                                <!-- Welcome Message -->
+                                <div class="d-flex">
+                                    <div class="rounded-3 p-3 bg-white shadow-sm" style="max-width: 80%;">
+                                        <div class="text-primary fw-bold mb-1">AI Assistant</div>
+                                        <div>Hello! This is a test environment for the chat functionality. What would you like to test?</div>
+                                        <small class="text-muted d-block mt-1">Just now</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Chat Input -->
+                        <div class="p-3 border-top">
+                            <form id="chat-form" class="mb-0">
+                                <div class="input-group">
+                                    <input type="text" id="user-message" class="form-control border-primary" 
+                                           placeholder="Type your message..." required>
+                                    <button class="btn btn-primary px-4" type="submit">
+                                        <i class="fas fa-paper-plane"></i>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Test Controls -->
+                <div class="card mt-4">
+                    <div class="card-header bg-secondary text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-vial me-2"></i>Test Controls
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>WebSocket Status</h6>
+                                <div id="ws-status" class="alert alert-info">
+                                    Not Connected
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Test Actions</h6>
+                                <button id="toggle-ws" class="btn btn-warning btn-sm">
+                                    Toggle WebSocket
+                                </button>
+                                <button id="clear-chat" class="btn btn-danger btn-sm">
+                                    Clear Chat
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Test Chat JS -->
+    <script src="{% static 'assets/js/test_chat.js' %}"></script>
+</body>
+</html> 

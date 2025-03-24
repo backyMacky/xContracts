@@ -1,0 +1,147 @@
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+{% block title %}Knowledge Base - Explore More{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero-section {
+        background: linear-gradient(135deg, #eef2f3, #d9e6f2);
+        padding: 80px 0;
+        text-align: center;
+        animation: fadeIn 1.5s ease-in-out;
+    }
+    .feature-card {
+        transition: all 0.3s ease-in-out;
+        cursor: pointer;
+        border-radius: 10px;
+        background: white;
+        padding: 20px;
+        position: relative;
+    }
+    .feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2);
+    }
+    .icon-large {
+        font-size: 2.5rem;
+        color: #007bff;
+    }
+    .expand-icon {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        font-size: 1.5rem;
+        cursor: pointer;
+        color: #555;
+    }
+    .expanded-content {
+        display: none;
+        padding-top: 10px;
+        text-align: left;
+        font-size: 0.95rem;
+        color: #444;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+<script>
+    function toggleExpand(cardId) {
+        var content = document.getElementById(cardId);
+        content.style.display = (content.style.display === "none" || content.style.display === "") ? "block" : "none";
+    }
+</script>
+{% endblock %}
+
+{% block page_content %}
+<div class="container-fluid hero-section">
+    <h2 class="text-primary display-4 fw-bold">Explore Our Knowledge Base</h2>
+    <p class="text-muted lead">Discover in-depth guides, tutorials, and expert insights to enhance your workflow.</p>
+</div>
+
+<div class="container py-5">
+    <div class="row g-4">
+        <!-- Getting Started -->
+        <div class="col-md-4">
+            <div class="card shadow-lg feature-card text-center" onclick="toggleExpand('getting-started')">
+                <i class="fas fa-rocket icon-large mb-3"></i>
+                <h5 class="fw-bold">Getting Started</h5>
+                <p class="text-muted">Set up and start using our platform efficiently.</p>
+                <i class="fas fa-chevron-down expand-icon"></i>
+                <div id="getting-started" class="expanded-content">
+                    <p>Learn how to create an account, navigate the dashboard, and utilize key features. Our quick start guide walks you through everything from setup to first-time usage.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- FAQs -->
+        <div class="col-md-4">
+            <div class="card shadow-lg feature-card text-center" onclick="toggleExpand('faqs')">
+                <i class="fas fa-question-circle icon-large text-warning mb-3"></i>
+                <h5 class="fw-bold">Frequently Asked Questions</h5>
+                <p class="text-muted">Quick answers to the most common queries.</p>
+                <i class="fas fa-chevron-down expand-icon"></i>
+                <div id="faqs" class="expanded-content">
+                    <p>Find answers to frequently asked questions regarding account setup, billing, technical issues, and more.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tutorials -->
+        <div class="col-md-4">
+            <div class="card shadow-lg feature-card text-center" onclick="toggleExpand('tutorials')">
+                <i class="fas fa-graduation-cap icon-large text-success mb-3"></i>
+                <h5 class="fw-bold">Step-by-Step Tutorials</h5>
+                <p class="text-muted">Master our tools with guided tutorials.</p>
+                <i class="fas fa-chevron-down expand-icon"></i>
+                <div id="tutorials" class="expanded-content">
+                    <p>Get in-depth walkthroughs for each feature. From basic functionalities to advanced automation, explore our tutorials to enhance your knowledge.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-4">
+        <!-- Support Center -->
+        <div class="col-md-4">
+            <div class="card shadow-lg feature-card text-center" onclick="toggleExpand('support')">
+                <i class="fas fa-headset icon-large text-danger mb-3"></i>
+                <h5 class="fw-bold">Support Center</h5>
+                <p class="text-muted">Get assistance from our support team.</p>
+                <i class="fas fa-chevron-down expand-icon"></i>
+                <div id="support" class="expanded-content">
+                    <p>Need help? Reach out to our support team for troubleshooting, issue resolution, and general inquiries.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- API Documentation -->
+        <div class="col-md-4">
+            <div class="card shadow-lg feature-card text-center" onclick="toggleExpand('api-docs')">
+                <i class="fas fa-code icon-large text-dark mb-3"></i>
+                <h5 class="fw-bold">API Documentation</h5>
+                <p class="text-muted">Integrate seamlessly with our API.</p>
+                <i class="fas fa-chevron-down expand-icon"></i>
+                <div id="api-docs" class="expanded-content">
+                    <p>Comprehensive documentation for developers looking to integrate with our API, including authentication, endpoints, and best practices.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Community Forum -->
+        <div class="col-md-4">
+            <div class="card shadow-lg feature-card text-center" onclick="toggleExpand('forum')">
+                <i class="fas fa-users icon-large text-info mb-3"></i>
+                <h5 class="fw-bold">Community Forum</h5>
+                <p class="text-muted">Join discussions and connect with experts.</p>
+                <i class="fas fa-chevron-down expand-icon"></i>
+                <div id="forum" class="expanded-content">
+                    <p>Engage with other users, share insights, and discuss best practices in our community-driven forum.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

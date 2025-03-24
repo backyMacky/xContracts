@@ -1,0 +1,106 @@
+{% load static i18n %}
+<div class="startbar d-print-none">
+    <div class="brand">
+        <a href="/" class="logo">
+            <span>
+                <img src="{% static 'assets/images/logo-sm.png' %}" alt="logo-small" class="logo-sm">
+            </span>
+            <span>
+                <img src="{% static 'assets/images/logo-light.png' %}" alt="logo-large" class="logo-lg logo-light">
+                <img src="{% static 'assets/images/logo-dark.png' %}" alt="logo-large" class="logo-lg logo-dark">
+            </span>
+        </a>
+    </div>
+    <div class="startbar-menu">
+        <div class="startbar-collapse" id="startbarCollapse" data-simplebar>
+            <div class="d-flex align-items-start flex-column w-100">
+                <ul class="navbar-nav mb-auto w-100">
+                    <li class="menu-label pt-0 mt-0">
+                        <span>Main Menu</span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'pages:contract_upload' %}" <i class="iconoir-home-simple menu-icon"></i> <span>Extract Contract</span> </a>
+                    </li>
+
+                    <li class="menu-label mt-2">
+                        <span>Data Management</span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="" title="View recent extracted contracts">
+                            <i class="bi bi-files menu-icon"></i>
+                            <span>Recent Contracts</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'metadata:dashboard' %}" title="Extract metadata from your files.">
+                            <i class="bi bi-diagram-2 menu-icon"></i>
+                            <span>Extract Metadata</span>
+                        </a>
+                    </li>
+                   
+                    <li class="menu-label mt-2">
+                        <span>Insights</span>
+                    </li>
+                     <li class="nav-item">
+                        <a class="nav-link" href="{% url 'pages:contract_analytics' %}" title="View data insights.">
+                            <i class="bi bi-bar-chart menu-icon"></i>
+                            <span>Analytics Dashboard</span>
+                        </a>
+                    </li>
+
+                    <li class="menu-label mt-2">
+                        <span>Monitoring</span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'metadata:task_queue' %}" title="Monitor tasks.">
+                            <i class="bi bi-list-check menu-icon"></i>
+                            <span>Task Manager</span>
+                        </a>
+                    </li>
+
+                      <!-- Admin Only Section -->
+                        {% if user.is_superuser %}
+                    <li class="menu-label mt-2">
+                        <span>Admin Tools</span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'admin:index' %}" title="Manage Admins.">
+                            <i class="bi bi-person-badge menu-icon"></i>
+                            <span>Admin Manager</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'users:admin_profile_update' %}" title="Manage Admins.">
+                            <i class="bi bi-profile-badge menu-icon"></i>
+                            <span>Admin profile</span>    
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'users:manage_emails' %}" title="Admin Account Settings.">
+                            <i class="bi bi-gear menu-icon"></i>
+                            <span>Trial Email</span>
+                        </a>
+                    </li> 
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'users:admin_contact_requests' %}" title="Admin Account Settings.">
+                            <i class="bi bi-gear menu-icon"></i>
+                            <span>Contact message</span>
+                        </a>
+                    </li> 
+                    {% endif %}
+                    <li class="menu-label mt-2">
+                        <span>Support</span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'users:help_center' %}" title="Help & Support.">
+                            <i class="bi bi-question-circle menu-icon"></i>
+                            <span>Help & Support</span>
+                        </a>
+                    </li>                       
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="startbar-overlay d-print-none"></div>

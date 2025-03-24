@@ -1,0 +1,7 @@
+# config/__init__.py
+
+# This will make sure the app is always imported when
+# Django starts so that shared_task will use this app.
+from rizz.celery import app as celery
+
+__all__ = ["celery"]

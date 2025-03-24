@@ -1,0 +1,895 @@
+{% extends 'base.html' %}
+{% load static i18n crispy_forms_tags %}
+
+{% block title %}MetaExtract - Intelligent Document Processing{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+<style>
+    /* Base styles and variables */
+    :root {
+        --primary-color: #4158D0;
+        --secondary-color: #C850C0;
+        --accent-color: #FFCC70;
+        --text-primary: #2C3E50;
+        --text-secondary: #34495E;
+    }
+
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        font-family: 'Inter', sans-serif;
+        color: var(--text-primary);
+    }
+
+    /* Animations */
+    @keyframes slideInFromLeft {
+        0% { transform: translateX(-100%); opacity: 0; }
+        100% { transform: translateX(0); opacity: 1; }
+    }
+
+    @keyframes slideInFromRight {
+        0% { transform: translateX(100%); opacity: 0; }
+        100% { transform: translateX(0); opacity: 1; }
+    }
+
+    @keyframes slideInFromBottom {
+        0% { transform: translateY(50px); opacity: 0; }
+        100% { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes fadeIn {
+        0% { opacity: 0; }
+        100% { opacity: 1; }
+    }
+
+    @keyframes floatingImage {
+        0% { transform: translateY(0px); }
+        50% { transform: translateY(-20px); }
+        100% { transform: translateY(0px); }
+    }
+
+    /* Navbar Styles */
+    .navbar {
+        background: rgba(65, 88, 208, 0.98);
+        padding: 20px 0;
+        position: fixed;
+        width: 100%;
+        z-index: 1000;
+        transition: all 0.3s ease;
+    }
+
+    .navbar-brand {
+        font-size: 24px;
+        font-weight: 700;
+        color: white !important;
+    }
+
+    .nav-link {
+        color: white !important;
+        font-weight: 500;
+        margin: 0 15px;
+        padding: 8px 15px !important;
+        border-radius: 20px;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+
+    .nav-link::after {
+        content: '';
+        position: absolute;
+        width: 0;
+        height: 2px;
+        bottom: 0;
+        left: 50%;
+        background-color: white;
+        transition: all 0.3s ease;
+    }
+
+    .nav-link:hover::after {
+        width: 80%;
+        left: 10%;
+    }
+
+    /* Custom Hamburger Menu */
+    .navbar-toggler {
+        border: none;
+        padding: 0;
+        width: 30px;
+        height: 20px;
+        position: relative;
+        transition: .5s ease-in-out;
+    }
+
+    .navbar-toggler:focus {
+        box-shadow: none;
+    }
+
+    .navbar-toggler span {
+        display: block;
+        position: absolute;
+        height: 2px;
+        width: 100%;
+        background: white;
+        border-radius: 9px;
+        opacity: 1;
+        left: 0;
+        transform: rotate(0deg);
+        transition: .25s ease-in-out;
+    }
+
+    .navbar-toggler span:nth-child(1) { top: 0px; }
+    .navbar-toggler span:nth-child(2) { top: 9px; }
+    .navbar-toggler span:nth-child(3) { top: 18px; }
+
+    .navbar-toggler.open span:nth-child(1) {
+        top: 9px;
+        transform: rotate(135deg);
+    }
+
+    .navbar-toggler.open span:nth-child(2) {
+        opacity: 0;
+        left: -60px;
+    }
+
+    .navbar-toggler.open span:nth-child(3) {
+        top: 9px;
+        transform: rotate(-135deg);
+    }
+
+    /* Hero Section */
+    .hero-section {
+        padding-top: 120px;
+        min-height: 100vh;
+        background: linear-gradient(135deg,rgb(114, 143, 187) 0%,rgb(151, 192, 203) 100%);
+        position: relative;
+    }
+
+    .hero-content {
+        animation: slideInFromLeft 1s ease-out;
+    }
+
+    .hero-image {
+        animation: floatingImage 6s ease-in-out infinite;
+    }
+
+
+    /* Feature Cards */
+    .feature-card {
+        border: none;
+        border-radius: 15px;
+        transition: all 0.3s ease;
+        background: white;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+        animation: slideInFromBottom 0.5s ease-out;
+        animation-fill-mode: both;
+    }
+
+    .feature-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    }
+
+    .feature-card:nth-child(1) { animation-delay: 0.1s; }
+    .feature-card:nth-child(2) { animation-delay: 0.2s; }
+    .feature-card:nth-child(3) { animation-delay: 0.3s; }
+
+    /* Button Styles */
+    .btn-gradient {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        color: white;
+        border: none;
+        padding: 15px 30px;
+        border-radius: 30px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-gradient:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+
+    /* Input Styles */
+    .custom-input {
+        padding: 15px 25px;
+        border-radius: 30px;
+        border: 2px solidhsl(212, 88.80%, 17.50%);
+        transition: all 0.3s ease;
+    }
+
+    .custom-input:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 15px rgba(65, 88, 208, 0.1);
+    }
+
+    /* Footer Styles */
+    .footer {
+        background:rgb(54, 73, 92);
+        color: white;
+        padding: 60px 0 30px;
+        position: relative; 
+        width: 100%;
+    }
+    
+
+    .footer-heading {
+        color: white;
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 20px;
+    }
+
+    .footer-link {
+        color: #ecf0f1;
+        text-decoration: none;
+        transition: all 0.3s ease;
+    }
+
+    .footer-link:hover {
+        color: var(--accent-color);
+        transform: translateX(5px);
+    }
+
+    .social-icon {
+        color: white;
+        font-size: 20px;
+        transition: transform 0.3s ease;
+    }
+
+    .social-icon:hover {
+        color: var(--accent-color);
+        transform: translateY(-3px);
+    }
+
+    /* Modal Styles */
+    .modal-content {
+        border-radius: 15px;
+        border: none;
+    }
+
+    .modal.fade .modal-dialog {
+        transform: scale(0.7);
+        transition: all 0.3s ease;
+    }
+
+    .modal.show .modal-dialog {
+        transform: scale(1);
+    }
+
+    /* Minimal custom CSS for animations */
+.hover-overlay {
+    transition: opacity 0.3s ease;
+}
+
+.card:hover .hover-overlay {
+    opacity: 0.05;
+}
+
+.card {
+    transition: transform 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+}
+
+    /* File Upload Styles */
+    .dashed-border {
+        border: 2px dashed #dee2e6;
+        transition: all 0.3s ease;
+    }
+
+    .dashed-border:hover {
+        border-color: var(--primary-color);
+        background-color: rgba(65, 88, 208, 0.05);
+    }
+
+    .upload-area {
+        cursor: pointer;
+    }
+
+    /* Responsive Styles */
+    @media (max-width: 768px) {
+        .navbar {
+            padding: 10px 0;
+        }
+        
+        .navbar-collapse {
+            background: rgba(65, 88, 208, 0.98);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 10px;
+            transform-origin: top;
+            transform: scaleY(0);
+            transition: transform 0.3s ease;
+        }
+        
+        .navbar-collapse.show {
+            transform: scaleY(1);
+        }
+        
+        .nav-link {
+            padding: 10px 20px !important;
+            margin: 5px 0;
+        }
+        
+        .hero-section {
+            padding-top: 80px;
+            text-align: center;
+        }
+        
+        .hero-image {
+            margin-top: 30px;
+        }
+        
+        .feature-card {
+            margin-bottom: 20px;
+        }
+        
+        .btn-gradient {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .carousel-container {
+            min-height: 400px;
+        }
+        .carousel-image-container {
+            height: 400px;
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .carousel-container {
+            min-height: 300px;
+        }
+        .carousel-image-container {
+            height: 300px;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .carousel-container {
+            min-height: 250px;
+        }
+        .carousel-image-container {
+            height: 250px;
+        }
+    }
+</style>
+
+ 
+<div class="site-wrapper">
+    <div class="main-content">
+        <!-- Navigation -->
+        <nav class="navbar navbar-expand-lg fixed-top">
+    <div class="container">
+        <a class="navbar-brand" href="#">
+            <img src="{% static 'assets/images/logo-sm.png' %}" alt="MetaExtract Logo" height="30">
+            MetaExtract
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="#features">Features</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#how-it-works">How It Works</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#pricing">Pricing</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link sign-in" href="#" data-bs-toggle="modal" data-bs-target="#loginModal">Sign In</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<section class="min-vh-80 bg-light bg-gradient py-5">
+    <div class="container mt-5">
+        <div class="row align-items-center g-5">
+            <!-- Left Content -->
+            <div class="col-lg-6">
+                <div class="pe-lg-5">
+                    <h1 class="display-4 fw-bold text-primary mb-4">
+                        Intelligent Metadata Extraction
+                    </h1>
+                    <div class="typing-text mb-4">
+                        Extract • Analyze • Transform
+                    </div>
+                    <p class="text-secondary mb-4">
+                        Automatically extract metadata from documents, images, and files with 99.9% accuracy using our AI-powered platform.
+                    </p>
+                    <div class="input-group input-group-lg mb-4">
+                        <input type="email" 
+                               class="form-control rounded-start-4" 
+                               placeholder="Enter your work email">
+                        <button class="btn btn-primary btn-lg rounded-end-4 px-4">
+                            Start Free Trial
+                        </button>
+                    </div>
+                    <div class="d-flex flex-wrap gap-3 text-secondary">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            No credit card required
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            14-day free trial
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            Full access
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Content - Enhanced Image Section -->
+            <div class="col-lg-6">
+                <div class="carousel-container">
+                    <div id="demo-carousel" class="carousel slide carousel-fade" data-bs-ride="carousel">
+                        <div class="carousel-inner">
+                            <div class="carousel-item active">
+                                <div class="carousel-image-container">
+                                    <img src="{% static 'assets/images/landing.png' %}" 
+                                         alt="Landing Page Illustration" 
+                                         class="carousel-image">
+                                    <div class="carousel-caption">
+                                        <h5 class="fw-bold">Intelligent Document Processing</h5>
+                                        <p class="mb-0">Extract metadata from any document format</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="carousel-item">
+                                <div class="carousel-image-container">
+                                    <img src="{% static 'assets/images/metadata.png' %}" 
+                                         alt="AI Analysis" 
+                                         class="carousel-image">
+                                    <div class="carousel-caption">
+                                        <h5 class="fw-bold">AI-Powered Analysis</h5>
+                                        <p class="mb-0">Advanced algorithms for accurate extraction</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Carousel Controls -->
+                        <button class="carousel-control-prev" type="button" data-bs-target="#demo-carousel" data-bs-slide="prev">
+                            <span class="carousel-control-prev-icon"></span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#demo-carousel" data-bs-slide="next">
+                            <span class="carousel-control-next-icon"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section id="features" class="py-5 bg-light">
+    <div class="container py-4">
+        <!-- Section Header with Animation -->
+        <div class="text-center mb-5" data-aos="fade-up">
+            <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill mb-3">
+                Features
+            </span>
+            <h2 class="display-5 fw-bold mb-4">Advanced Metadata Extraction Features</h2>
+            <div class="mx-auto" style="max-width: 600px;">
+                <p class="lead text-muted">Transform your document processing with our powerful feature set</p>
+            </div>
+        </div>
+
+        <!-- Features Cards -->
+        <div class="row g-4">
+            <!-- Feature Card 1 -->
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="100">
+                <div class="card h-100 border-0 shadow-sm rounded-4 p-3 position-relative overflow-hidden">
+                    <div class="card-body text-center p-4">
+                        <!-- Icon with gradient background -->
+                        <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 rounded-circle p-3 mb-4">
+                            <i class="fas fa-file-alt fa-2x text-primary"></i>
+                        </div>
+                        <!-- Card content -->
+                        <h5 class="fw-bold mb-3">Multi-Format Support</h5>
+                        <p class="text-muted mb-4">Extract metadata from PDFs, DOCs, Images, and 50+ file formats</p>
+                        <!-- Feature list -->
+                        <div class="text-start">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>PDF Documents</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>Office Files</span>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>Image Processing</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Hover overlay -->
+                    <div class="position-absolute top-0 start-0 w-100 h-100 bg-primary opacity-0 hover-overlay rounded-4"></div>
+                </div>
+            </div>
+
+            <!-- Feature Card 2 -->
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="200">
+                <div class="card h-100 border-0 shadow-sm rounded-4 p-3 position-relative overflow-hidden">
+                    <div class="card-body text-center p-4">
+                        <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 rounded-circle p-3 mb-4">
+                            <i class="fas fa-brain fa-2x text-primary"></i>
+                        </div>
+                        <h5 class="fw-bold mb-3">AI-Powered Analysis</h5>
+                        <p class="text-muted mb-4">Advanced machine learning algorithms for accurate extraction</p>
+                        <div class="text-start">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>Smart Recognition</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>99.9% Accuracy</span>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>Real-time Learning</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="position-absolute top-0 start-0 w-100 h-100 bg-primary opacity-0 hover-overlay rounded-4"></div>
+                </div>
+            </div>
+
+            <!-- Feature Card 3 -->
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="300">
+                <div class="card h-100 border-0 shadow-sm rounded-4 p-3 position-relative overflow-hidden">
+                    <div class="card-body text-center p-4">
+                        <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 rounded-circle p-3 mb-4">
+                            <i class="fas fa-bolt fa-2x text-primary"></i>
+                        </div>
+                        <h5 class="fw-bold mb-3">Real-time Processing</h5>
+                        <p class="text-muted mb-4">Process thousands of documents in minutes</p>
+                        <div class="text-start">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>Instant Results</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>Batch Processing</span>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span>Live Updates</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="position-absolute top-0 start-0 w-100 h-100 bg-primary opacity-0 hover-overlay rounded-4"></div>
+                </div>
+            </div>
+        </div>
+
+    
+
+
+<!-- How It Works Section -->
+<section id="how-it-works" class="bg-light py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">How It Works</h2>
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <div class="metadata-preview">
+                    {
+                        "title": "Sample Document",
+                        "author": "John Doe",
+                        "created_date": "2024-02-04",
+                        "keywords": ["metadata", "extraction"],
+                        "file_type": "PDF"
+                    }
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="steps-wrapper">
+                    <div class="step d-flex align-items-start mb-4">
+                        <div class="step-number btn btn-gradient rounded-circle me-3">1</div>
+                        <div>
+                            <h5>Upload Your Documents</h5>
+                            <p>Upload single or batch files through our intuitive interface</p>
+                        </div>
+                    </div>
+                    <div class="step d-flex align-items-start mb-4">
+                        <div class="step-number btn btn-gradient rounded-circle me-3">2</div>
+                        <div>
+                            <h5>AI Processing</h5>
+                            <p>Our AI engine automatically extracts and analyzes metadata</p>
+                        </div>
+                    </div>
+                    <div class="step d-flex align-items-start">
+                        <div class="step-number btn btn-gradient rounded-circle me-3">3</div>
+                        <div>
+                            <h5>Get Structured Data</h5>
+                            <p>Receive clean, structured metadata ready for integration</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+    
+
+ <!-- Call to Action -->
+<section class="bg-light py-5">
+    <div class="container text-center">
+        <h2 class="mb-4">Ready to Start?</h2>
+        <p class="lead mb-4">Upload your contract or start a free trial today</p>
+        <div class="d-flex justify-content-center gap-3">
+            <a href="#" class="btn btn-gradient" data-bs-toggle="modal" data-bs-target="#uploadModal">Upload Contract</a>
+            <a href="#" class="btn btn-outline-primary">Start Free Trial</a>
+        </div>
+    </div>
+</section>
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+    <div class="container">
+        <div class="row gy-4">
+            <div class="col-12 col-sm-6 col-md-3">
+                <h5 class="footer-heading">MetaExtract</h5>
+                <p>Intelligent metadata extraction for modern businesses</p>
+                <div class="social-icons mt-3">
+                    <a href="#" class="social-icon me-2"><i class="fab fa-twitter"></i></a>
+                    <a href="#" class="social-icon me-2"><i class="fab fa-linkedin"></i></a>
+                    <a href="#" class="social-icon me-2"><i class="fab fa-github"></i></a>
+                </div>
+            </div>
+            <div class="col-6 col-sm-6 col-md-3">
+                <h5 class="footer-heading">Product</h5>
+                <div class="footer-links">
+                    <a href="#" class="footer-link d-block mb-2">Features</a>
+                    <a href="#" class="footer-link d-block mb-2">Pricing</a>
+                    <a href="#" class="footer-link d-block">API</a>
+                </div>
+            </div>
+            <div class="col-6 col-sm-6 col-md-3">
+                <h5 class="footer-heading">Resources</h5>
+                <div class="footer-links">
+                    <a href="#" class="footer-link d-block mb-2">Documentation</a>
+                    <a href="#" class="footer-link d-block mb-2">Blog</a>
+                    <a href="#" class="footer-link d-block">Support</a>
+                </div>
+            </div>
+            <div class="col-6 col-sm-6 col-md-3">
+                <h5 class="footer-heading">Company</h5>
+                <div class="footer-links">
+                    <a href="#" class="footer-link d-block mb-2">About Us</a>
+                    <a href="#" class="footer-link d-block mb-2">Careers</a>
+                    <a href="#" class="footer-link d-block">Contact</a>
+                </div>
+            </div>
+        </div>
+        <hr class="mt-4 mb-4">
+        <div class="row align-items-center">
+            <div class="col-md-6 text-center text-md-start">
+                <p class="mb-3 mb-md-0">© <span id="currentYear"></span> MetaExtract. All rights reserved.</p>
+            </div>
+            <div class="col-md-6 text-center text-md-end">
+                <a href="#" class="footer-link d-inline-block me-3">Privacy Policy</a>
+                <a href="#" class="footer-link d-inline-block">Terms of Service</a>
+            </div>
+        </div>
+    </div>
+</footer>
+</div>
+
+<!-- Login Modal -->
+<div class="modal fade" id="loginModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Sign In to MetaExtract</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" action="{% url 'users:login' %}">
+                    {% csrf_token %}
+                    {{ form|crispy }}
+                    <div class="d-grid mt-3">
+                        <button class="btn btn-gradient" type="submit">Sign In</button>
+                    </div>
+                </form>
+                <div class="text-center mt-3">
+                    <p class="text-muted">Don't have an account? <a href="{{ signup_url }}">Register</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Contract Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Upload Your Contract</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-4">
+                    <div class="upload-icon mb-3">
+                        <i class="fas fa-cloud-upload-alt fa-3x text-primary"></i>
+                    </div>
+                    <h6>Drag and drop your contract here</h6>
+                    <p class="text-muted small">or click to browse files</p>
+                </div>
+                <form method="POST" action="{% url 'users:login' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="upload-area p-4 mb-3 text-center" id="dropZone">
+                        <input type="file" id="contractFile" name="contract" class="d-none" accept=".pdf,.doc,.docx">
+                        <div class="dashed-border p-4 rounded">
+                            <p class="mb-0">Supported formats: PDF, DOC, DOCX</p>
+                            <p class="small text-muted mb-0">Maximum file size: 10MB</p>
+                        </div>
+                    </div>
+                    <div class="selected-file mb-3 d-none" id="selectedFile">
+                        <div class="d-flex align-items-center p-2 bg-light rounded">
+                            <i class="fas fa-file-alt me-2"></i>
+                            <span class="file-name flex-grow-1"></span>
+                            <button type="button" class="btn-close"></button>
+                        </div>
+                    </div>
+                    <div class="d-grid">
+                        <button class="btn btn-gradient" type="submit" id="uploadButton">
+                            <span class="spinner-border spinner-border-sm d-none me-2" role="status" aria-hidden="true"></span>
+                            Upload Contract
+                        </button>
+                    </div>
+                </form>
+                <div class="upload-progress d-none mt-3">
+                    <div class="progress">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                    </div>
+                    <p class="text-center text-muted small mt-2">Uploading your contract...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock content %}
+
+{% block extra_javascript %}
+<script>
+    $(document).ready(function() {
+        // Set current year in footer
+        document.getElementById('currentYear').textContent = new Date().getFullYear();
+        
+        // Enhanced hamburger menu functionality
+        $('.navbar-toggler').on('click', function() {
+            $(this).toggleClass('open');
+        });
+        
+        // Close mobile menu on link click
+        $('.nav-link').on('click', function() {
+            $('.navbar-collapse').collapse('hide');
+            $('.navbar-toggler').removeClass('open');
+        });
+        
+        // Navbar scroll effect
+        $(window).scroll(function() {
+            if ($(this).scrollTop() > 50) {
+                $('.navbar').css('background', 'rgba(65, 88, 208, 0.98)');
+            } else {
+                $('.navbar').css('background', 'transparent');
+            }
+        });
+
+        // Smooth scrolling
+        $('a[href^="#"]').on('click', function(event) {
+            event.preventDefault();
+            var target = $(this.getAttribute('href'));
+            if (target.length) {
+                $('html, body').animate({
+                    scrollTop: target.offset().top - 80
+                }, 1000);
+            }
+        });
+
+        // File upload handling
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('contractFile');
+        const selectedFile = document.getElementById('selectedFile');
+
+        if (dropZone && fileInput && selectedFile) {
+            // Drag and drop functionality
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, highlight, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, unhighlight, false);
+            });
+
+            function highlight(e) {
+                dropZone.classList.add('border-primary');
+            }
+
+            function unhighlight(e) {
+                dropZone.classList.remove('border-primary');
+            }
+
+            dropZone.addEventListener('drop', handleDrop, false);
+
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const file = dt.files[0];
+                handleFile(file);
+            }
+
+            // Click to upload
+            dropZone.addEventListener('click', () => {
+                fileInput.click();
+            });
+
+            fileInput.addEventListener('change', function() {
+                if (this.files.length) {
+                    handleFile(this.files[0]);
+                }
+            });
+
+            function handleFile(file) {
+                selectedFile.classList.remove('d-none');
+                selectedFile.querySelector('.file-name').textContent = file.name;
+
+                selectedFile.querySelector('.btn-close').addEventListener('click', function() {
+                    selectedFile.classList.add('d-none');
+                    fileInput.value = '';
+                });
+            }
+        }
+
+        // Initialize ScrollReveal for animations
+        ScrollReveal().reveal('.feature-card', {
+            delay: 200,
+            distance: '20px',
+            origin: 'bottom',
+            interval: 100
+        });
+
+        // Handle window resize
+        let resizeTimer;
+        $(window).on('resize', function() {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(function() {
+                if ($(window).width() > 768) {
+                    $('.navbar-collapse').css('transform', '');
+                    $('.navbar-toggler').removeClass('open');
+                }
+            }, 250);
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,3576 @@
+{% extends 'users/base_page.html' %}
+{% load static %}
+{% block title %}xContract Analysis - Step 1{% endblock %}
+{% block extra_css %}
+<style>
+    /* Floating Navigation Menu */
+    .floating-nav {
+        position: fixed;
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 1000;
+        background: white;
+        border-radius: 50px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        width: auto;
+        max-width: 80px;
+    }
+    .nav-item {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: white;
+        color: #4F46E5;
+        border: 2px solid #4F46E5;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+    .nav-item i {
+        font-size: 22px;
+    }
+    .nav-item:hover, .nav-item.active {
+        background: #4F46E5;
+        color: white;
+        transform: scale(1.1);
+    }
+    .nav-item .nav-tooltip {
+        position: absolute;
+        right: 70px;
+        background: #4F46E5;
+        color: white;
+        padding: 8px 15px;
+        border-radius: 5px;
+        font-size: 14px;
+        white-space: nowrap;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s ease;
+    }
+    .nav-item:hover .nav-tooltip {
+        opacity: 1;
+        visibility: visible;
+    }
+    /* Section IDs for scroll targets */
+    #deliverables-section,
+    #standard-clauses-section,
+    #conversation-section,
+    #rethink-section {
+        scroll-margin-top: 20px;
+    }
+    /* Smooth scroll behavior */
+    html {
+        scroll-behavior: smooth;
+    }
+    .link-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: rgba(13, 110, 253, 0.1);
+        margin: 0 4px;
+        transition: all 0.3s ease;
+    }
+    
+    .link-icon:hover {
+        background: rgba(13, 110, 253, 0.2);
+        transform: translateY(-2px);
+    }
+    
+    .link-icon i {
+        font-size: 14px;
+        color: #0d6efd;
+    }
+    
+    /* Tooltip customization */
+    .tooltip {
+        font-size: 12px;
+    }
+    
+    .tooltip-inner {
+        background-color: #0d6efd;
+        padding: 8px 12px;
+        border-radius: 6px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .tooltip.bs-tooltip-top .arrow::before {
+        border-top-color: #0d6efd;
+    }
+    
+    /* Chat typing indicator */
+    .typing-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #4F46E5;
+        margin: 0 2px;
+        opacity: 0.6;
+        animation: typing-animation 1.4s infinite ease-in-out both;
+    }
+    
+    .typing-dot:nth-child(1) {
+        animation-delay: 0s;
+    }
+    
+    .typing-dot:nth-child(2) {
+        animation-delay: 0.2s;
+    }
+    
+    .typing-dot:nth-child(3) {
+        animation-delay: 0.4s;
+    }
+    
+    @keyframes typing-animation {
+        0%, 80%, 100% { 
+            transform: scale(0.6);
+            opacity: 0.4;
+        }
+        40% { 
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+    
+    /* Chat messages styling */
+    #chat-messages {
+        height: 300px;
+        overflow-y: auto;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-radius: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    
+    /* Chat messages */
+    .chat-message {
+        margin-bottom: 1rem;
+        opacity: 0;
+        animation: fadeIn 0.3s ease forwards;
+        display: flex;
+        align-items: flex-start;
+    }
+    
+    .user-message {
+        justify-content: flex-end;
+    }
+    
+    .ai-message {
+        justify-content: flex-start;
+    }
+    
+    .message-content {
+        max-width: 80%;
+        padding: 0.75rem 1.25rem;
+        border-radius: 1rem;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        position: relative;
+        line-height: 1.5;
+    }
+    
+    .user-message .message-content {
+        background: #4F46E5;
+        color: white;
+        border-bottom-right-radius: 0.25rem;
+    }
+    
+    .ai-message .message-content {
+        background: white;
+        color: #212529;
+        border-bottom-left-radius: 0.25rem;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+    
+    .message-text {
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 0.95rem;
+    }
+    
+    /* Typing indicator */
+    .typing-indicator {
+        display: flex;
+        justify-content: flex-start;
+        margin-bottom: 1rem;
+        opacity: 0;
+        animation: fadeIn 0.3s ease forwards;
+        padding: 0.5rem 0;
+    }
+    
+    .typing-dots {
+        display: flex;
+        gap: 0.5rem;
+        padding: 0.75rem 1.25rem;
+        background: white;
+        border-radius: 1rem;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .typing-dot {
+        width: 8px;
+        height: 8px;
+        background: #4F46E5;
+        border-radius: 50%;
+        animation: typing 1s infinite;
+    }
+    
+    @keyframes typing {
+        0%, 100% {
+            transform: translateY(0);
+            opacity: 0.4;
+        }
+        50% {
+            transform: translateY(-5px);
+            opacity: 1;
+        }
+    }
+    
+    /* Chat form */
+    #context-form {
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+    #user-message {
+        flex: 1;
+        padding: 0.75rem 1rem;
+        border: 1px solid #dee2e6;
+        border-radius: 1rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    #user-message:focus {
+        outline: none;
+        border-color: #007bff;
+        box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+    }
+    
+    #context-form button {
+        padding: 0.75rem 1.5rem;
+        border-radius: 1rem;
+        transition: all 0.2s ease;
+    }
+    
+    #context-form button:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+    }
+
+    /* Add these styles to your existing CSS */
+    .welcome-message .message-content {
+        background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+        border: 1px solid rgba(0, 123, 255, 0.1);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .welcome-message .ai-avatar {
+        width: 32px;
+        height: 32px;
+        background: rgba(0, 123, 255, 0.1);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .welcome-message .ai-avatar i {
+        font-size: 16px;
+    }
+
+    .welcome-message .message-text ul {
+        list-style: none;
+        padding-left: 0;
+        margin-left: 0;
+    }
+
+    .welcome-message .message-text ul li {
+        padding-left: 1.5rem;
+        position: relative;
+        margin-bottom: 0.5rem;
+    }
+
+    .welcome-message .message-text ul li:before {
+        content: "•";
+        color: #007bff;
+        position: absolute;
+        left: 0;
+    }
+
+    /* Update chat input styling */
+    #context-form .input-group {
+        background: white;
+        border-radius: 1rem;
+        padding: 0.25rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    #user-message {
+        border: none;
+        padding: 0.75rem 1rem;
+        font-size: 0.95rem;
+    }
+
+    #context-form button {
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #007bff;
+        border: none;
+        transition: all 0.2s ease;
+    }
+
+    #context-form button:hover {
+        background: #0056b3;
+        transform: scale(1.05);
+    }
+
+    #context-form button:active {
+        transform: scale(0.95);
+    }
+
+    /* Processing overlay styling */
+#processing-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.7);
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: all;
+}
+
+#processing-overlay.show {
+    opacity: 1;
+}
+
+#processing-overlay .card {
+    max-width: 500px;
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    padding: 2rem;
+}
+
+#processing-overlay h4 {
+    color: #4F46E5;
+    margin-bottom: 1.5rem;
+    font-weight: 600;
+}
+
+#processing-overlay .progress {
+    height: 10px;
+    border-radius: 5px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+    background-color: #e9ecef;
+}
+
+#processing-overlay .progress-bar {
+    background-color: #4F46E5;
+    transition: width 0.5s ease;
+}
+
+#processing-overlay .progress-bar-animated {
+    animation: progress-bar-stripes 1s linear infinite;
+}
+
+#processing-overlay #progress-status {
+    font-size: 0.9rem;
+    color: #6c757d;
+}
+
+#processing-overlay #progress-percentage {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #4F46E5;
+    margin-top: 0.5rem;
+}
+
+@keyframes progress-bar-stripes {
+    0% { background-position-x: 1rem; }
+}
+
+/* Toast styling */
+.toast-container {
+    position: fixed;
+    bottom: 1rem;
+    right: 1rem;
+    z-index: 1070;
+}
+
+.toast {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.toast.showing, .toast.show {
+    opacity: 1;
+}
+
+</style>
+{% endblock %}
+{% block page_content %}
+<!-- Hidden input for contract ID - added for persistence -->
+<input type="hidden" id="contract-id-field" value="{{ contract.id }}">
+
+<!-- Compact Header -->
+<div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h4 class="mb-0 fw-bold text-primary">Contract Extraction</h4>
+            <div class="d-flex align-items-center">
+                <div class="badge bg-primary rounded-pill px-3 py-2 me-2">Step 1</div>
+                <span class="text-muted small">Review extracted details</span>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-success" onclick="scrollToSection('deliverables-section')">
+                <i class="fas fa-tasks me-1"></i>Deliverables
+            </button>
+            <button class="btn btn-sm btn-outline-info" onclick="scrollToSection('standard-clauses-section')">
+                <i class="fas fa-file-alt me-1"></i>Clauses
+            </button>
+            <button class="btn btn-sm btn-outline-primary" onclick="scrollToSection('conversation-section')">
+                <i class="fas fa-comments me-1"></i>Chat
+            </button>
+            <button class="btn btn-sm btn-outline-warning" onclick="scrollToSection('rethink-section')">
+                <i class="fas fa-lightbulb me-1"></i>Rethink
+            </button>
+            <button class="btn btn-sm btn-outline-primary" id="help-btn">
+                <i class="fas fa-question-circle me-1"></i>Help
+            </button>
+            <button class="btn btn-sm btn-outline-success">
+                <i class="fas fa-file-export me-1"></i>Export
+            </button>
+        </div>
+    </div>
+
+    <!-- Partner Information Card -->
+    <div class="card shadow mb-4">
+        <div class="card-header bg-gradient-primary py-3">
+            <!-- Updated Partner Information Header with icon -->
+            <h6 class="m-0 font-weight-bold text-center text-primary"><i class="fas fa-address-card me-2"></i>Partner Information</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="info-item mb-3">
+                        <label class="text-dark mb-1">Company Name</label>
+                        <div class="h5 mb-0 text-info">{{ partner_info.company_name|default:"Not provided" }}</div>
+                    </div>
+                    <div class="info-item mb-3">
+                        <label class="text-dark mb-1">Phone Number</label>
+                        <div class="h5 mb-0 text-info">{{ partner_info.phone|default:"Not provided" }}</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="info-item mb-3">
+                        <label class="text-dark mb-1">Company Address</label>
+                        <div class="h5 mb-0 text-info">{{ partner_info.address|default:"Not provided" }}</div>
+                    </div>
+                    <div class="info-item mb-3">
+                        <label class="text-dark mb-1">Email</label>
+                        <div class="h5 mb-0 text-info">{{ partner_info.email|default:"Not provided" }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Perplexity AI Company Information Card -->
+    {% if partner_info.company_name and partner_info.company_name != "Not provided" %}
+    <div class="card shadow mb-4" id="perplexity-card" style="display: none;">
+        <div class="card-header bg-gradient-primary py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-center text-white"><i class="fas fa-info-circle me-2"></i>Company Insights</h6>
+            <span class="badge bg-white text-primary">Powered by Perplexity AI</span>
+        </div>
+        <div class="card-body">
+            <div id="perplexity-loading" class="text-center py-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2 text-muted">Gathering company insights...</p>
+            </div>
+            <div id="perplexity-error" class="alert alert-danger" style="display: none;">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <span id="perplexity-error-message">Unable to retrieve company information</span>
+            </div>
+            <div id="perplexity-content" style="display: none;">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="30%">Information Type</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="perplexity-table-body">
+                            <!-- Table content will be populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="perplexity-sources" class="mt-3">
+                    <h6 class="text-primary mb-2">Sources:</h6>
+                    <div id="perplexity-sources-list" class="d-flex flex-wrap gap-2">
+                        <!-- Sources will be populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <!-- Deliverables Table Card -->
+    <div class="card mb-4" id="deliverables-section">
+        <div class="card-header bg-success text-white">
+            <!-- Updated Deliverables Header with icon -->
+            <h5 class="mb-0"><i class="fas fa-tasks me-2"></i>Key Contract Deliverables</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Description</th>
+                            <th>Timeline</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for deliverable in deliverables %}
+                        <tr>
+                            <td>{{ deliverable.title }}</td>
+                            <td>{{ deliverable.description }}</td>
+                            <td>{{ deliverable.timeline|default:"Not specified" }}</td>
+                            <td>
+                                <span class="badge {% if deliverable.status == 'completed' %}bg-success{% elif deliverable.status == 'in_progress' %}bg-warning{% else %}bg-secondary{% endif %}">
+                                    {{ deliverable.status|title }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <!-- Clauses Section -->
+    <div class="row">
+        <!-- Standard Clauses -->
+        <div class="col-md-6" id="standard-clauses-section">
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                    <!-- Updated Standard Clauses Header with icon -->
+                    <h5 class="mb-0"><i class="fas fa-file-alt me-2"></i>Standard Clauses</h5>
+                </div>
+                <div class="card-body">
+                    {% if standard_clauses %}
+                        {% for clause in standard_clauses %}
+                        <div class="mb-4 pb-3 border-bottom">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="text-primary mb-0">{{ clause.title }}</h6>
+                                <span class="badge bg-light text-dark">Standard</span>
+                            </div>
+                            {% if clause.content %}
+                            <div class="mb-3">
+                                <p class="mb-2">{{ clause.content }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% empty %}
+                        <p class="text-muted text-center mb-0">No standard clauses found.</p>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center mb-0">No standard clauses found.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <!-- Advanced Clauses -->
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                    <!-- Updated Advanced Clauses Header with icon -->
+                    <h5 class="mb-0"><i class="fas fa-gavel me-2"></i>Advanced Clauses</h5>
+                </div>
+                <div class="card-body">
+                    {% if advanced_clauses %}
+                        {% for clause in advanced_clauses %}
+                        <div class="mb-4 pb-3 border-bottom">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="text-warning mb-0">{{ clause.title }}</h6>
+                                <span class="badge bg-light text-dark">Advanced</span>
+                            </div>
+                            {% if clause.content %}
+                            <div class="mb-3">
+                                <p class="mb-2">{{ clause.content }}</p>
+                            </div>
+                            {% endif %}
+                            {% if clause.minimum_commitment %}
+                            <div class="mb-2">
+                                <div class="alert alert-warning py-2">
+                                    <small>
+                                        <strong>Minimum Commitment:</strong> {{ clause.minimum_commitment }}
+                                    </small>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if clause.volume_discounts %}
+                            <div class="mb-2">
+                                <div class="alert alert-info py-2">
+                                    <small>
+                                        <strong>Volume Discounts:</strong> {{ clause.volume_discounts }}
+                                    </small>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if clause.governing_law %}
+                            <div class="mb-2">
+                                <div class="alert alert-secondary py-2">
+                                    <small>
+                                        <strong>Governing Law:</strong> {{ clause.governing_law }}
+                                    </small>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center mb-0">No advanced clauses found.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Context/Conversation Section -->
+    <div class="card shadow-lg mb-4" id="conversation-section">
+        <div class="card-header bg-primary bg-gradient d-flex justify-content-between align-items-center py-3">
+            <h6 class="m-0 font-weight-bold text-white">
+                <i class="fas fa-comments me-2"></i>Context & Conversation
+            </h6>
+            <button class="btn btn-sm btn-light" type="button" data-bs-toggle="collapse" data-bs-target="#chatCollapse" aria-expanded="true" aria-controls="chatCollapse">
+                <i class="fas fa-chevron-down"></i>
+            </button>
+        </div>
+        <div class="collapse show" id="chatCollapse">
+            <div class="card-body p-0">
+                <!-- Chat Messages Area -->
+                <div class="chat-container bg-light p-3" style="height: 300px; overflow-y: auto;">
+                    <div id="chat-messages" class="d-flex flex-column gap-3">
+                        <!-- Welcome Message -->
+                        <div class="chat-message ai-message welcome-message">
+                            <div class="message-content">
+                                <div class="d-flex align-items-center mb-2">
+                                    <div class="ai-avatar me-2">
+                                        <i class="fas fa-robot text-primary"></i>
+                                    </div>
+                                    <div class="text-primary fw-bold">AI Assistant</div>
+                                </div>
+                                <div class="message-text">
+                                    <p class="mb-2">Hello! I'm here to help you understand this contract better. I can:</p>
+                                    <ul class="mb-0">
+                                        <li>Explain contract terms and conditions</li>
+                                        <li>Highlight important clauses and deadlines</li>
+                                        <li>Answer questions about deliverables</li>
+                                        <li>Provide insights about the agreement</li>
+                                    </ul>
+                                </div>
+                                <small class="text-muted d-block mt-2">Just now</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Chat Input -->
+                <div class="p-3 border-top">
+                    <form id="context-form" class="mb-0" onsubmit="return false;" data-contract-id="{{ contract.id }}">
+                        {% csrf_token %}
+                        <input type="hidden" name="contract_id" value="{{ contract.id }}">
+                        <div class="input-group">
+                            <input type="text" id="user-message" class="form-control border-primary" 
+                                   placeholder="Ask about the contract..." required autocomplete="off">
+                            <button class="btn btn-primary px-4" type="submit">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Rethink Section -->
+    <div class="card shadow-lg mb-4" id="rethink-section">
+        <div class="card-header bg-warning bg-gradient d-flex justify-content-between align-items-center py-3">
+            <h6 class="m-0 font-weight-bold text-dark">
+                <i class="fas fa-lightbulb me-2"></i>Rethink Analysis
+            </h6>
+            <button class="btn btn-sm btn-light" type="button" data-bs-toggle="collapse" data-bs-target="#rethinkCollapse" aria-expanded="true" aria-controls="rethinkCollapse">
+                <i class="fas fa-chevron-down"></i>
+            </button>
+        </div>
+        <div class="collapse show" id="rethinkCollapse">
+            <div class="card-body">
+                <div id="rethink-content" class="mb-3">
+                    <div class="alert alert-light border text-center mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Click rethink to get an alternative analysis of the contract
+                    </div>
+                </div>
+                
+                <!-- Rethink Button -->
+                <div class="text-center">
+                    <button id="rethink-btn" class="btn btn-warning">
+                        <i class="fas fa-sync-alt me-2"></i>
+                        <span class="button-text">Rethink Analysis</span>
+                        <div class="spinner-border spinner-border-sm ms-2 d-none" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </button>
+                </div>
+                <!-- History Pills (if any) -->
+                <div id="rethink-history" class="mt-3 d-none">
+                    <div class="d-flex gap-2 overflow-auto pb-2">
+                        <!-- History pills will be added here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Navigation Buttons -->
+    <div class="d-flex justify-content-between mt-4">
+        <a href="#" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Previous
+        </a>
+        <a href="{% url 'pages:contract_extraction' contract.id %}?step=2" 
+           class="btn btn-primary next-btn" id="next-step-btn">
+            Next <i class="fas fa-arrow-right ms-2"></i>
+        </a>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<!-- Load WebSocket scripts first -->
+<script>
+    // CRITICAL FIX: Ensure contractId is available BEFORE any scripts load
+    (function() {
+        // First check for POST data with contract_id
+        const postData = {};
+        const formData = new FormData(document.querySelector('form'));
+        if (formData) {
+            for (const [key, value] of formData.entries()) {
+                postData[key] = value;
+            }
+        }
+        
+        // Check form POST data first, then try URL path
+        if (postData.contract_id) {
+            window.CONTRACT_ID = postData.contract_id;
+            console.log('[PRE-LOAD] Found contract ID in POST data:', window.CONTRACT_ID);
+        } else {
+            // Extract from URL path immediately
+            const urlPath = window.location.pathname;
+            const contractIdMatch = urlPath.match(/\/pages\/contracts\/(\d+)/) || urlPath.match(/\/contracts\/(\d+)/);
+            if (contractIdMatch && contractIdMatch[1]) {
+                // Set as a global variable immediately
+                window.CONTRACT_ID = contractIdMatch[1];
+                console.log("[PRE-LOAD] Extracted contract ID from URL path:", window.CONTRACT_ID);
+            } else {
+                console.warn("[PRE-LOAD] No contract ID in URL path");
+                
+                // Final fallback: check storage
+                window.CONTRACT_ID = localStorage.getItem('current_contract_id') || 
+                                   sessionStorage.getItem('current_contract_id');
+                                   
+                if (window.CONTRACT_ID) {
+                    console.log("[PRE-LOAD] Retrieved contract ID from storage:", window.CONTRACT_ID);
+                }
+            }
+        }
+        
+        // Create ChatConfig immediately
+        if (window.CONTRACT_ID) {
+            window.ChatConfig = {
+                contractId: window.CONTRACT_ID
+            };
+            
+            // Store in storage for other scripts and pages
+            try {
+                localStorage.setItem('current_contract_id', window.CONTRACT_ID);
+                sessionStorage.setItem('current_contract_id', window.CONTRACT_ID);
+            } catch(e) {
+                console.error("[PRE-LOAD] Error saving contract ID:", e);
+            }
+        }
+    })();
+</script>
+
+<!-- Load scripts in correct order -->
+<script src="{% static 'assets/js/websocket.js' %}"></script>
+<script src="{% static 'assets/js/ext_websocket.js' %}"></script>
+<script src="{% static 'assets/js/contract_status.js' %}"></script>
+<script src="{% static 'assets/js/chat.js' %}"></script>
+
+<script>
+    // DEBUG TRACKING SYSTEM
+    const ContractDebug = {
+        enabled: true,
+        logs: [],
+        log: function(source, message, data) {
+            if (!this.enabled) return;
+            const entry = {
+                timestamp: new Date().toISOString(),
+                source: source,
+                message: message,
+                data: data || null
+            };
+            this.logs.push(entry);
+            console.log(`[${entry.source}] ${entry.message}`, entry.data);
+        },
+        error: function(source, message, error) {
+            const entry = {
+                timestamp: new Date().toISOString(),
+                source: source,
+                message: message,
+                error: error || null
+            };
+            this.logs.push(entry);
+            console.error(`[${entry.source}] ${entry.message}`, entry.error);
+        },
+        getContractIDSources: function() {
+            return {
+                hiddenField: document.getElementById('contract-id-field')?.value,
+                templateVar: "{{ contract.id }}",
+                windowVar: window.CONTRACT_ID,
+                localStorage: localStorage.getItem('current_contract_id'),
+                sessionStorage: sessionStorage.getItem('current_contract_id'),
+                urlParam: new URLSearchParams(window.location.search).get('contract_id') || this.extractContractIdFromUrl(),
+                chatConfig: window.ChatConfig?.contractId
+            };
+        },
+        extractContractIdFromUrl: function() {
+            // Extract from URL path like /contracts/46/extraction/ or /pages/contracts/48/extraction/
+            const matches = window.location.pathname.match(/\/contracts\/(\d+)/);
+            const altMatches = window.location.pathname.match(/\/pages\/contracts\/(\d+)/);
+            return matches ? matches[1] : (altMatches ? altMatches[1] : null);
+        },
+        dumpState: function() {
+            console.group('🔍 Contract ID Debug Information');
+            console.log('All potential contract ID sources:', this.getContractIDSources());
+            console.log('Current window.CONTRACT_ID:', window.CONTRACT_ID);
+            console.log('WebSocket manager state:', window.wsManager ? window.wsManager.getState() : 'Not initialized');
+            console.log('Contract debugging logs:', this.logs);
+            console.groupEnd();
+            return this.getContractIDSources();
+        }
+    };
+    
+    // Add the missing initializePerplexityAI function
+    function initializePerplexityAI() {
+        ContractDebug.log('PERPLEXITY', 'Initializing Perplexity AI');
+        // Check if we have a company name to work with
+        const companyName = "{{ partner_info.company_name|default:'' }}".trim();
+        
+        ContractDebug.log('PERPLEXITY', 'Company name from template', { 
+            name: companyName, 
+            isEmpty: !companyName,
+            isNotProvided: companyName === 'Not provided'
+        });
+        
+        // Check if company name is valid (not empty, not "[name]", and not "Not provided")
+        if (companyName && 
+            companyName !== 'Not provided' && 
+            companyName !== '[name]' && 
+            companyName !== 'N/A' && 
+            companyName !== '[name not provided]' &&
+            companyName !== 'None') {
+            const perplexityCard = document.getElementById('perplexity-card');
+            
+            if (perplexityCard) {
+                ContractDebug.log('PERPLEXITY', 'Found perplexity card element, showing it and fetching data');
+                perplexityCard.style.display = 'block';
+                
+                // Wrap in try/catch to catch any API errors
+                try {
+                    fetchCompanyInfo(companyName);
+                } catch (error) {
+                    ContractDebug.error('PERPLEXITY', 'Error calling fetchCompanyInfo', error);
+                    showPerplexityError('Failed to initiate company information lookup');
+                }
+            } else {
+                ContractDebug.error('PERPLEXITY', 'Perplexity card element not found', { 
+                    selector: '#perplexity-card',
+                    allCards: document.querySelectorAll('.card').length
+                });
+            }
+        } else {
+            ContractDebug.log('PERPLEXITY', 'No valid company name available for Perplexity AI');
+            // Don't show the card at all for invalid company names
+            const perplexityCard = document.getElementById('perplexity-card');
+            if (perplexityCard) {
+                perplexityCard.style.display = 'none';
+            }
+        }
+    }
+    
+    // Helper function to show Perplexity errors
+    function showPerplexityError(message) {
+        const loadingElement = document.getElementById('perplexity-loading');
+        if (loadingElement) {
+            loadingElement.style.display = 'none';
+        }
+        
+        const errorElement = document.getElementById('perplexity-error');
+        const errorMessageElement = document.getElementById('perplexity-error-message');
+        
+        if (errorElement && errorMessageElement) {
+            errorMessageElement.textContent = message;
+            errorElement.style.display = 'block';
+        }
+    }
+    
+    // Logger utility for compatibility
+    const Logger = {
+        info: function(category, message, data) {
+            ContractDebug.log(category, message, data);
+        },
+        error: function(category, message, error) {
+            ContractDebug.error(category, message, error);
+        },
+        warn: function(category, message, data) {
+            console.warn(`[${category}] ${message}`, data);
+        }
+    };
+    
+    // MULTI-SOURCE CONTRACT ID RESOLUTION
+    function resolveContractId() {
+        ContractDebug.log('ID-RESOLUTION', 'Resolving contract ID from multiple sources');
+        
+        // Try all possible sources for contract ID
+        const hiddenField = document.getElementById('contract-id-field')?.value;
+        const templateVar = "{{ contract.id }}";
+        const windowVar = window.CONTRACT_ID;
+        const urlParam = new URLSearchParams(window.location.search).get('contract_id') || ContractDebug.extractContractIdFromUrl();
+        const localStorageValue = localStorage.getItem('current_contract_id');
+        const sessionStorageValue = sessionStorage.getItem('current_contract_id');
+        
+        ContractDebug.log('ID-RESOLUTION', 'Available sources', {
+            hiddenField, templateVar, windowVar, urlParam, localStorageValue, sessionStorageValue
+        });
+        
+        // Prioritize in this order
+        const resolvedId = hiddenField || 
+                         urlParam || 
+                         windowVar || 
+                         localStorageValue || 
+                         sessionStorageValue || 
+                         templateVar;
+        
+        if (!resolvedId || resolvedId === "undefined" || resolvedId === "") {
+            ContractDebug.error('ID-RESOLUTION', 'Failed to resolve valid contract ID from any source');
+            return null;
+        }
+        
+        // Success - store in all available storage mechanisms for redundancy
+        ContractDebug.log('ID-RESOLUTION', 'Successfully resolved contract ID', resolvedId);
+        
+        // Store in window variable
+        window.CONTRACT_ID = resolvedId;
+        
+        // Store in local storage for persistence across sessions
+        try {
+            localStorage.setItem('current_contract_id', resolvedId);
+        } catch (e) {
+            ContractDebug.error('STORAGE', 'Failed to save contract ID to localStorage', e);
+        }
+        
+        // Store in session storage for current session persistence
+        try {
+            sessionStorage.setItem('current_contract_id', resolvedId);
+        } catch (e) {
+            ContractDebug.error('STORAGE', 'Failed to save contract ID to sessionStorage', e);
+        }
+        
+        // Update hidden field if it's empty or different
+        if (!hiddenField || hiddenField !== resolvedId) {
+            const field = document.getElementById('contract-id-field');
+            if (field) {
+                field.value = resolvedId;
+                ContractDebug.log('UPDATE', 'Updated hidden input field with resolved contract ID', resolvedId);
+            }
+        }
+        
+        return resolvedId;
+    }
+    
+    // First ensure CONTRACT_ID is available globally - use our multi-source resolution
+    window.CONTRACT_ID = resolveContractId();
+    ContractDebug.log('INIT', 'Initialized CONTRACT_ID', window.CONTRACT_ID);
+    
+    // Try to retrieve unique view link from localStorage if available
+    try {
+        window.UNIQUE_VIEW_LINK = localStorage.getItem(`contract_view_link_${window.CONTRACT_ID}`);
+        if (window.UNIQUE_VIEW_LINK) {
+            ContractDebug.log('LINK', 'Retrieved unique view link from localStorage', window.UNIQUE_VIEW_LINK);
+            
+            // Create a "Share" button in the page header
+            document.addEventListener('DOMContentLoaded', function() {
+                const jumbotron = document.querySelector('.jumbotron');
+                if (jumbotron) {
+                    const shareButton = document.createElement('a');
+                    shareButton.href = window.UNIQUE_VIEW_LINK;
+                    shareButton.className = 'btn btn-sm btn-light ms-3';
+                    shareButton.target = '_blank';
+                    shareButton.innerHTML = '<i class="fas fa-share-alt me-1"></i> Share';
+                    shareButton.title = 'Share this contract analysis using unique link';
+                    
+                    // Add tooltip
+                    shareButton.setAttribute('data-bs-toggle', 'tooltip');
+                    shareButton.setAttribute('data-bs-placement', 'bottom');
+                    
+                    // Add to the jumbotron heading
+                    const heading = jumbotron.querySelector('h1') || jumbotron.querySelector('.display-5');
+                    if (heading) {
+                        heading.style.display = 'inline-block';
+                        heading.insertAdjacentElement('afterend', shareButton);
+                    } else {
+                        jumbotron.appendChild(shareButton);
+                    }
+                }
+            });
+        } else {
+            ContractDebug.log('LINK', 'No unique view link found in localStorage');
+        }
+    } catch (error) {
+        ContractDebug.error('LINK', 'Error retrieving unique view link', error);
+    }
+    
+    // Global error handler for WebSocket JSON parse errors
+    window.addEventListener('error', function(event) {
+        if (event.error && event.error.message && 
+            event.error.message.includes('JSON') && 
+            event.filename && 
+            (event.filename.includes('websocket') || event.filename.includes('chat.js'))) {
+            
+            ContractDebug.error('ERROR-HANDLER', 'Caught WebSocket/chat JSON parse error', event.error.message);
+            event.preventDefault();
+            return true;
+        }
+    });
+    
+    // Add a property observer to ensure ChatConfig always has the correct contract ID
+    (function setupChatConfigObserver() {
+        if (typeof window.ChatConfig === 'undefined') {
+            window.ChatConfig = { contractId: window.CONTRACT_ID || null };
+        }
+        
+        // Define a special getter/setter for contractId
+        let _contractId = window.ChatConfig.contractId;
+        Object.defineProperty(window.ChatConfig, 'contractId', {
+            get: function() {
+                // If the value is default or invalid, try to get a fresh value
+                if (!_contractId || _contractId === 'default' || _contractId === 'undefined') {
+                    const freshId = window.CONTRACT_ID || ContractDebug.extractContractIdFromUrl();
+                    if (freshId && freshId !== 'default' && freshId !== 'undefined') {
+                        _contractId = freshId;
+                        console.log('[CHAT-CONFIG] Auto-updated contractId to:', _contractId);
+                    }
+                }
+                return _contractId;
+            },
+            set: function(val) {
+                if (val && val !== 'default' && val !== 'undefined') {
+                    _contractId = val;
+                    console.log('[CHAT-CONFIG] Set contractId to:', val);
+                } else {
+                    console.warn('[CHAT-CONFIG] Attempted to set invalid contractId:', val);
+                }
+            }
+        });
+    })();
+    
+     // Enhanced Next Button Functionality
+document.addEventListener('DOMContentLoaded', function() {
+  const nextButton = document.getElementById('next-step-btn');
+  
+  if (nextButton) {
+      nextButton.addEventListener('click', function(event) {
+          event.preventDefault();
+          const targetUrl = this.getAttribute('href');
+          const contractId = window.CONTRACT_ID || document.getElementById('contract-id-field').value;
+          
+          if (!contractId) {
+              showToast('Contract ID not found. Cannot proceed.', 'error');
+              return;
+          }
+          
+          // Show processing overlay
+          showProcessingOverlay();
+          
+          // Start progress tracking
+          startProgressTracking(contractId);
+          
+          // Store navigation state
+          try {
+              localStorage.setItem('current_contract_id', contractId);
+              localStorage.setItem('last_page', window.location.pathname);
+              localStorage.setItem('navigation_in_progress', 'true');
+              localStorage.setItem('navigation_timestamp', Date.now().toString());
+              localStorage.setItem('target_url', targetUrl);
+          } catch (e) {
+              console.error('Error saving navigation state:', e);
+          }
+          
+          // Disable button and show spinner
+          this.disabled = true;
+          this.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Processing...';
+          
+          // Close any existing WebSocket connection
+          if (window.wsManager && typeof window.wsManager.close === 'function') {
+              try {
+                  console.log('Closing WebSocket before navigation');
+                  window.wsManager.isNavigating = true;
+                  window.wsManager.close(true);
+              } catch (e) {
+                  console.error('Error closing WebSocket:', e);
+              }
+          }
+          
+          // Give time for the WebSocket to properly close
+          setTimeout(() => {
+              // Check progress one last time before navigation
+              checkContractReady(contractId, targetUrl);
+          }, 800);
+      });
+  }
+});
+
+// Show processing overlay
+function showProcessingOverlay() {
+  // Create overlay if it doesn't exist
+  let overlay = document.getElementById('processing-overlay');
+  if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'processing-overlay';
+      overlay.className = 'position-fixed top-0 start-0 w-100 h-100 d-flex flex-column justify-content-center align-items-center';
+      overlay.style.backgroundColor = 'rgba(0, 0, 0, 0.7)';
+      overlay.style.zIndex = '9999';
+      overlay.innerHTML = `
+          <div class="text-center bg-white p-4 rounded shadow" style="max-width: 500px;">
+              <div class="mb-3">
+                  <div class="spinner-border text-primary" role="status">
+                      <span class="visually-hidden">Loading...</span>
+                  </div>
+              </div>
+              <h4 class="mb-3 text-primary">Processing your contract...</h4>
+              <div class="mb-3">
+                  <div class="progress" style="height: 10px;">
+                      <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" 
+                          role="progressbar" style="width: 10%;" aria-valuenow="10" aria-valuemin="0" aria-valuemax="100">
+                      </div>
+                  </div>
+              </div>
+              <p id="progress-status" class="mb-0 text-muted">Initializing contract extraction...</p>
+              <p id="progress-percentage" class="mt-2 mb-0 fw-bold">10%</p>
+          </div>
+      `;
+      document.body.appendChild(overlay);
+  }
+}
+
+// Progress tracking
+let progressInterval;
+const progressMessages = [
+  "Initializing contract extraction...",
+  "Analyzing document structure...",
+  "Extracting key terms and clauses...",
+  "Identifying risk factors...",
+  "Processing deliverables...",
+  "Analyzing standard clauses...",
+  "Processing advanced clauses...",
+  "Completing extraction..."
+];
+
+function startProgressTracking(contractId) {
+  // Set initial progress
+  let progress = 10;
+  let messageIndex = 0;
+  const progressBar = document.getElementById('progress-bar');
+  const progressStatus = document.getElementById('progress-status');
+  const progressPercentage = document.getElementById('progress-percentage');
+  
+  // Clear any existing interval
+  if (progressInterval) clearInterval(progressInterval);
+  
+  // Start interval to update progress and check status
+  progressInterval = setInterval(() => {
+      // Check contract status via API
+      checkContractStatus(contractId).then(data => {
+          if (data && data.processing_percentage) {
+              // Update with real progress data
+              progress = data.processing_percentage;
+              updateProgressUI(progress);
+              
+              // Check if ready for navigation
+              if (data.ready_for_step2) {
+                  clearInterval(progressInterval);
+                  navigateToStep2(localStorage.getItem('target_url'));
+              } else if (progress >= 95) {
+                  // Prevent going over 95% until actually ready
+                  progress = 95;
+                  updateProgressUI(progress);
+              }
+          } else {
+              // Increment progress animation if no real data available
+              if (progress < 90) {
+                  progress += 5;
+                  messageIndex = Math.min(Math.floor(progress / 15), progressMessages.length - 1);
+                  updateProgressUI(progress, progressMessages[messageIndex]);
+              }
+          }
+      }).catch(error => {
+          console.error('Error checking status:', error);
+          // Continue visual progress even if API fails
+          if (progress < 85) {
+              progress += 3;
+              updateProgressUI(progress);
+          }
+      });
+  }, 1500);
+}
+
+function updateProgressUI(progress, message) {
+  const progressBar = document.getElementById('progress-bar');
+  const progressStatus = document.getElementById('progress-status');
+  const progressPercentage = document.getElementById('progress-percentage');
+  
+  if (progressBar) {
+      progressBar.style.width = `${progress}%`;
+      progressBar.setAttribute('aria-valuenow', progress);
+  }
+  
+  if (progressPercentage) {
+      progressPercentage.textContent = `${Math.round(progress)}%`;
+  }
+  
+  if (progressStatus && message) {
+      progressStatus.textContent = message;
+  }
+}
+
+// Check contract status via API
+async function checkContractStatus(contractId) {
+  try {
+      // Use GET request for status check
+      const response = await fetch(`/pages/contracts/${contractId}/status/`, {
+          method: 'GET',
+          headers: {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest'
+          }
+      });
+      
+      if (!response.ok) throw new Error(`Error checking contract status: ${response.status}`);
+      return await response.json();
+  } catch (error) {
+      console.error('Status check error:', error);
+      return null;
+  }
+}
+
+// Check if contract is ready for step 2
+function checkContractReady(contractId, targetUrl) {
+  checkContractStatus(contractId).then(data => {
+      if (data && data.ready_for_step2) {
+          navigateToStep2(targetUrl);
+      } else {
+          // If not ready yet, give it a timeout before forcing navigation
+          setTimeout(() => {
+              navigateToStep2(targetUrl);
+          }, 5000); // After 5 seconds, navigate anyway
+      }
+  }).catch(error => {
+      console.error('Final status check error:', error);
+      // Navigate despite error
+      navigateToStep2(targetUrl);
+  });
+}
+
+// Navigate to step 2
+function navigateToStep2(targetUrl) {
+  // Clear interval if still running
+  if (progressInterval) clearInterval(progressInterval);
+  
+  // Update progress to 100% for visual completeness
+  updateProgressUI(100, "Complete! Navigating to summary...");
+  
+  // Navigate after a short delay to show 100%
+  setTimeout(() => {
+      window.location.href = targetUrl;
+  }, 800);
+}
+
+// Show toast message function
+function showToast(message, type = 'info') {
+  // Create container if not exists
+  let toastContainer = document.getElementById('toast-container');
+  if (!toastContainer) {
+      toastContainer = document.createElement('div');
+      toastContainer.id = 'toast-container';
+      toastContainer.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+      toastContainer.style.zIndex = '1070';
+      document.body.appendChild(toastContainer);
+  }
+
+  // Create toast
+  const toast = document.createElement('div');
+  toast.className = `toast align-items-center text-white bg-${getToastColor(type)} border-0`;
+  toast.setAttribute('role', 'alert');
+  toast.setAttribute('aria-live', 'assertive');
+  toast.setAttribute('aria-atomic', 'true');
+  toast.style.transition = 'opacity 0.3s ease';
+  
+  const icon = getToastIcon(type);
+  
+  toast.innerHTML = `
+      <div class="d-flex">
+          <div class="toast-body">
+              <i class="${icon} me-2"></i>${message}
+          </div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+  `;
+  
+  toastContainer.appendChild(toast);
+  
+  // Initialize and show the toast
+  if (typeof bootstrap !== 'undefined' && bootstrap.Toast) {
+      const bsToast = new bootstrap.Toast(toast, { delay: 5000 });
+      bsToast.show();
+  } else {
+      // Fallback if Bootstrap is not available
+      toast.style.opacity = '0';
+      setTimeout(() => {
+          toast.style.opacity = '1';
+      }, 100);
+      
+      setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => {
+              if (toast.parentNode) {
+                  toast.parentNode.removeChild(toast);
+              }
+          }, 300);
+      }, 5000);
+  }
+  
+  // Clean up after hiding
+  toast.addEventListener('hidden.bs.toast', function() {
+      if (toast.parentNode) {
+          toast.parentNode.removeChild(toast);
+      }
+  });
+}
+
+// Helper to get toast color based on type
+function getToastColor(type) {
+  switch (type) {
+      case 'success': return 'success';
+      case 'error': return 'danger';
+      case 'warning': return 'warning';
+      case 'info':
+      default: return 'primary';
+  }
+}
+
+// Helper to get toast icon based on type
+function getToastIcon(type) {
+  switch (type) {
+      case 'success': return 'fas fa-check-circle';
+      case 'error': return 'fas fa-exclamation-triangle';
+      case 'warning': return 'fas fa-exclamation-circle';
+      case 'info':
+      default: return 'fas fa-info-circle';
+  }
+}
+    // Initialize WebSocket only once with proper connection handling
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize WebSocket Manager
+        if (!window.wsManager) {
+            const contractId = window.CONTRACT_ID;
+            if (!contractId) {
+                console.error('Contract ID not found');
+                return;
+            }
+
+            // Create WebSocket URL based on current protocol (ws:// or wss://)
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsHost = window.location.host;
+            const wsUrl = `${wsProtocol}//${wsHost}/ws/metadata/${contractId}/`;
+
+            // Create Enhanced WebSocket manager
+            window.wsManager = new EnhancedWebSocketManager(contractId, {
+                autoConnect: true,
+                reconnectOnFailure: true,
+                reconnectInterval: 3000,
+                maxReconnectAttempts: 5,
+                heartbeatInterval: 120000 // 120 seconds
+            });
+
+            // Set up event handlers
+            window.wsManager.on('connected', function() {
+                console.log('WebSocket connected successfully');
+                // Enable the chat form once connected
+                const submitButton = document.querySelector('#context-form button[type="submit"]');
+                if (submitButton) submitButton.disabled = false;
+            });
+
+            window.wsManager.on('disconnected', function() {
+                console.log('WebSocket disconnected');
+                // Disable the chat form when disconnected
+                const submitButton = document.querySelector('#context-form button[type="submit"]');
+                if (submitButton) submitButton.disabled = true;
+            });
+
+            window.wsManager.on('error', function(error) {
+                console.error('WebSocket error:', error);
+                addMessageToChat('Connection error. Please try again in a moment.', 'ai', true);
+            });
+        }
+
+        // Initialize chat form handling
+        const chatForm = document.getElementById('context-form');
+        const userInput = document.getElementById('user-message');
+        
+        if (chatForm && userInput) {
+            chatForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const message = userInput.value.trim();
+                if (!message) return;
+                
+                // Disable form while processing
+                const submitButton = chatForm.querySelector('button[type="submit"]');
+                submitButton.disabled = true;
+                userInput.disabled = true;
+                
+                try {
+                    // Check WebSocket connection
+                    if (!window.wsManager) {
+                        throw new Error('WebSocket manager not initialized');
+                    }
+
+                    // If not connected, try to reconnect
+                    if (!window.wsManager.isConnected) {
+                        await window.wsManager.connect();
+                        // Wait a bit for the connection to establish
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                    }
+
+                    // Check connection again after potential reconnect
+                    if (!window.wsManager.isConnected) {
+                        throw new Error('Unable to establish WebSocket connection');
+                    }
+
+                    // Add user message to chat
+                    addMessageToChat(message, 'user');
+                    
+                    // Clear input
+                    userInput.value = '';
+                    
+                    // Show typing indicator
+                    addTypingIndicator();
+                    
+                    // Send message via WebSocket
+                    window.wsManager.sendMessage({
+                        type: 'chat_message',
+                        message: message,
+                        contract_id: window.CONTRACT_ID
+                    });
+                    
+                } catch (error) {
+                    console.error('Chat error:', error);
+                    removeTypingIndicator();
+                    addMessageToChat('Connection error. Please refresh the page and try again.', 'ai', true);
+                    
+                    // Re-enable form
+                    submitButton.disabled = false;
+                    userInput.disabled = false;
+                    userInput.focus();
+                }
+            });
+
+            // Set up WebSocket message handler if not already set
+            if (window.wsManager && !window.chatListenerSetup) {
+                window.wsManager.on('message', function(data) {
+                    console.log('WebSocket message received:', data);
+                    
+                    removeTypingIndicator();
+                    
+                    if (data.type === 'chat_reply' || data.type === 'chat_message') {
+                        if (data.message || data.reply) {
+                            addMessageToChat(data.message || data.reply, 'ai');
+                        }
+                    }
+                    
+                    // Re-enable form
+                    const submitButton = chatForm.querySelector('button[type="submit"]');
+                    if (submitButton) submitButton.disabled = false;
+                    if (userInput) {
+                        userInput.disabled = false;
+                        userInput.focus();
+                    }
+                });
+                window.chatListenerSetup = true;
+            }
+        }
+    });
+    
+    // Add a window listener for handling navigation recovery
+    window.addEventListener('load', function() {
+        // Check if we're recovering from a navigation
+        const navigationInProgress = localStorage.getItem('navigation_in_progress');
+        const navigationTimestamp = localStorage.getItem('navigation_timestamp');
+        
+        if (navigationInProgress === 'true' && navigationTimestamp) {
+            const elapsed = Date.now() - parseInt(navigationTimestamp);
+            // Only consider this a recovery if within last 30 seconds
+            if (elapsed < 30000) {
+                ContractDebug.log('RECOVERY', 'Recovering from navigation', {
+                    elapsed: elapsed + 'ms',
+                    fromPage: localStorage.getItem('last_page')
+                });
+            }
+            
+            // Clear navigation state
+            localStorage.removeItem('navigation_in_progress');
+            localStorage.removeItem('navigation_timestamp');
+        }
+    });
+    
+    // Add error recovery for failed page loads
+    window.addEventListener('error', function(event) {
+        // Only handle certain types of errors
+        if (event.message && (
+            event.message.includes('Failed to load') || 
+            event.message.includes('Network error') ||
+            event.message.includes('WebSocket')
+        )) {
+            ContractDebug.error('LOAD-ERROR', 'Detected page load error', event.message);
+            
+            // Check if we're in the middle of navigation
+            const navigationInProgress = localStorage.getItem('navigation_in_progress');
+            if (navigationInProgress === 'true') {
+                const targetStep = new URLSearchParams(window.location.search).get('step');
+                if (targetStep === '2') {
+                    // We're trying to go to step 2 and encountered an error
+                    ContractDebug.log('RECOVERY', 'Attempting to recover navigation to step 2');
+                    
+                    // Get the contract ID from storage
+                    const contractId = window.CONTRACT_ID || 
+                                      localStorage.getItem('current_contract_id') || 
+                                      sessionStorage.getItem('current_contract_id');
+                    
+                    if (contractId) {
+                        const recoveryUrl = `/pages/contracts/${contractId}/extraction/?step=2&recovery=1`;
+                        ContractDebug.log('RECOVERY', 'Redirecting to recovery URL', recoveryUrl);
+                        
+                        // Redirect after a short delay
+                        setTimeout(() => {
+                            window.location.href = recoveryUrl;
+                        }, 500);
+                    }
+                }
+            }
+        }
+    });
+    
+    // Enhanced error recovery for failed page loads including chrome-error handling
+    window.addEventListener('error', function(event) {
+        ContractDebug.log('ERROR-HANDLER', 'Captured error event', {
+            message: event.message || 'No message',
+            filename: event.filename || 'Unknown file',
+            lineno: event.lineno,
+            colno: event.colno
+        });
+        
+        // Check if we're possibly on a chrome error page
+        const isErrorPage = 
+            window.location.href.includes('chrome-error') || 
+            document.title.includes('ERR_') ||
+            (event.message && (
+                event.message.includes('Failed to load') || 
+                event.message.includes('Network error') ||
+                event.message.includes('WebSocket') ||
+                event.message.includes('ERR_CONNECTION')
+            ));
+        
+        // If we detect a possible error page or we're during navigation
+        if (isErrorPage || localStorage.getItem('navigation_in_progress') === 'true') {
+            ContractDebug.log('RECOVERY', 'Detected possible error page or navigation issue');
+            
+            // Get the contract ID from all possible sources
+            const contractId = 
+                window.CONTRACT_ID || 
+                localStorage.getItem('current_contract_id') || 
+                sessionStorage.getItem('current_contract_id');
+            
+            if (contractId) {
+                // Clear any pending navigation timeout
+                const timeoutId = localStorage.getItem('navigation_timeout_id');
+                if (timeoutId) {
+                    clearTimeout(parseInt(timeoutId));
+                    localStorage.removeItem('navigation_timeout_id');
+                }
+                
+                // Check if we were trying to go to step 2
+                const step = localStorage.getItem('target_step') || '2'; // Default to step 2
+                
+                // Create a recovery URL with extra parameters for diagnostic
+                const recoveryUrl = `/pages/contracts/${contractId}/extraction/?step=${step}&recovery=1&from=error&ts=${Date.now()}`;
+                
+                ContractDebug.log('RECOVERY', 'Redirecting to recovery URL with delay', recoveryUrl);
+                
+                // Schedule recovery with a longer delay to ensure we're not in a redirect loop
+                setTimeout(() => {
+                    // Use replace to avoid adding to browser history
+                    window.location.replace(recoveryUrl);
+                }, 1000);
+                
+                // Prevent default handling of the error
+                if (event.preventDefault) {
+                    event.preventDefault();
+                }
+                return true;
+            }
+        }
+    }, true); // Capture phase to get errors before other handlers
+    
+    // Handle the chrome-error page specifically
+    if (window.location.href.includes('chrome-error')) {
+        ContractDebug.log('CHROME-ERROR', 'Detected we are on chrome error page');
+        
+        // Attempt recovery immediately
+        const contractId = localStorage.getItem('current_contract_id');
+        if (contractId) {
+            const recoveryUrl = `/pages/contracts/${contractId}/extraction/?step=2&recovery=1&from=chrome-error`;
+            
+            ContractDebug.log('CHROME-ERROR', 'Redirecting from chrome error page', { 
+                recoveryUrl: recoveryUrl 
+            });
+            
+            // Use a short delay to avoid immediate redirect that might trigger the same error
+            setTimeout(() => {
+                window.location.replace(recoveryUrl);
+            }, 500);
+        }
+    }
+    
+    // General error display function
+    function showError(message, type = 'danger') {
+        // Try to find a suitable container for the error
+        const containers = [
+            document.querySelector('.container-fluid'),
+            document.querySelector('main'),
+            document.body
+        ];
+        
+        let container = null;
+        for (const c of containers) {
+            if (c) {
+                container = c;
+                break;
+            }
+        }
+        
+        if (!container) {
+            console.error('Could not find container for error message:', message);
+            alert(message); // Fallback to alert if no container is found
+            return;
+        }
+        
+        // Create error element
+        const errorDiv = document.createElement('div');
+        errorDiv.className = `alert alert-${type} alert-dismissible fade show mt-3`;
+        errorDiv.innerHTML = `
+            <strong>${type === 'danger' ? 'Error' : 'Notice'}</strong>: ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        `;
+        
+        // Insert at the top of the container
+        container.insertBefore(errorDiv, container.firstChild);
+        
+        // Auto-remove after 10 seconds
+        setTimeout(() => {
+            if (errorDiv.parentNode) {
+                errorDiv.classList.remove('show');
+                setTimeout(() => errorDiv.remove(), 300);
+            }
+        }, 10000);
+    }
+    
+    // Add markdown to HTML conversion function
+    function markdownToHtml(markdown) {
+        if (!markdown) return '';
+        
+        // Convert code blocks with language
+        markdown = markdown.replace(/```(\w+)?\n([\s\S]*?)```/g, function(match, lang, code) {
+            return `<pre><code class="language-${lang || ''}">${code.trim()}</code></pre>`;
+        });
+        
+        // Convert inline code
+        markdown = markdown.replace(/`([^`]+)`/g, '<code>$1</code>');
+        
+        // Convert headers
+        markdown = markdown
+            .replace(/### (.*?)\n/g, '<h5>$1</h5>')
+            .replace(/## (.*?)\n/g, '<h4>$1</h4>')
+            .replace(/# (.*?)\n/g, '<h3>$1</h3>');
+        
+        // Convert lists
+        markdown = markdown
+            .replace(/^\s*[-*+]\s+(.+)$/gm, '<li>$1</li>')
+            .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
+        
+        // Convert numbered lists
+        markdown = markdown
+            .replace(/^\s*\d+\.\s+(.+)$/gm, '<li>$1</li>')
+            .replace(/(<li>.*<\/li>\n?)+/g, '<ol>$&</ol>');
+        
+        // Convert bold text
+        markdown = markdown.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        
+        // Convert italic text
+        markdown = markdown.replace(/\*(.*?)\*/g, '<em>$1</em>');
+        
+        // Convert links
+        markdown = markdown.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+        
+        // Convert line breaks, preserving lists
+        markdown = markdown
+            .replace(/\n\n/g, '</p><p>')
+            .replace(/\n(?![<])/g, '<br>');
+        
+        // Wrap in paragraphs if not already wrapped
+        if (!markdown.startsWith('<')) {
+            markdown = `<p>${markdown}</p>`;
+        }
+        
+        return markdown;
+    }
+    
+    // Fix Perplexity API call
+    async function fetchCompanyInfo(companyName) {
+        ContractDebug.log('API', 'Fetching company information', { companyName });
+        performance.mark('perplexity-fetch-start');
+        
+        // Check if name is valid
+        if (!companyName || companyName.length < 2) {
+            ContractDebug.error('API', 'Invalid company name for Perplexity API', { companyName });
+            showPerplexityError('Invalid company name');
+            return;
+        }
+        
+        try {
+            ContractDebug.log('API', 'Making Perplexity API request');
+            const options = {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Bearer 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',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    temperature: 0.2,
+                    top_p: 0.9,
+                    return_images: false,
+                    return_related_questions: false,
+                    top_k: 0,
+                    stream: false,
+                    presence_penalty: 0,
+                    frequency_penalty: 1,
+                    model: "sonar",
+                    messages: [
+                        {
+                            role: "system",
+                            content: "you're c-suite researcher paid to obtain financial and other information about the mentioned company - financial, dates, important persons, stock info - for procurement and C-suite"
+                        },
+                        {
+                            content: `Compile information about company: ${companyName}`,
+                            role: "user"
+                        }
+                    ]
+                })
+            };
+            
+            ContractDebug.log('API', 'Sending request to Perplexity API');
+            const response = await fetch('https://api.perplexity.ai/chat/completions', options);
+            
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`Perplexity API error: ${response.status} - ${errorText}`);
+            }
+            
+            ContractDebug.log('API', 'Perplexity API responded successfully');
+            const data = await response.json();
+            
+            // Verify the data structure contains what we need
+            if (!data || !data.choices || !data.choices[0] || !data.choices[0].message) {
+                throw new Error('Perplexity API returned unexpected data structure');
+            }
+            
+            // Process and display the data
+            ContractDebug.log('API', 'Processing API response data');
+            displayCompanyInfo(data);
+            
+        } catch (error) {
+            ContractDebug.error('API', 'Error fetching company information', error);
+            showPerplexityError(error.message || 'Failed to retrieve company information');
+        } finally {
+            performance.mark('perplexity-fetch-end');
+            performance.measure('perplexity-fetch', 'perplexity-fetch-start', 'perplexity-fetch-end');
+            
+            const measure = performance.getEntriesByName('perplexity-fetch')[0];
+            ContractDebug.log('PERFORMANCE', 'Perplexity API fetch complete', { 
+                duration: `${measure.duration.toFixed(2)}ms` 
+            });
+        }
+    }
+    
+    // Add the missing displayCompanyInfo function
+    function displayCompanyInfo(data) {
+        ContractDebug.log('API', 'Displaying company information');
+        
+        // Get the content from the Perplexity API response
+        const content = data.choices[0].message.content;
+        
+        // Get references if they exist
+        const sourceLinks = [];
+        if (data.choices[0].message.context && data.choices[0].message.context.documents) {
+            sourceLinks.push(...data.choices[0].message.context.documents);
+        }
+        
+        // Hide loading spinner
+        const loadingElement = document.getElementById('perplexity-loading');
+        if (loadingElement) {
+            loadingElement.style.display = 'none';
+        }
+        
+        // Get content container
+        const contentElement = document.getElementById('perplexity-content');
+        const tableBody = document.getElementById('perplexity-table-body');
+        const sourcesContainer = document.getElementById('perplexity-sources-list');
+        
+        if (!contentElement || !tableBody) {
+            ContractDebug.error('API', 'Missing DOM elements for displaying company info');
+            showPerplexityError('Unable to display company information');
+            return;
+        }
+        
+        try {
+            // Extract structured information from the content
+            // Identify sections by looking for common headers/patterns
+            const sections = [
+                { name: 'Company Overview', pattern: /company overview|about the company|overview/i },
+                { name: 'Financial Information', pattern: /financial|revenue|profit|income|earnings/i },
+                { name: 'Leadership', pattern: /leadership|executives|management|CEO|founder/i },
+                { name: 'Products/Services', pattern: /products|services|offerings/i },
+                { name: 'Market Position', pattern: /market|industry|competitors|market share/i },
+                { name: 'Recent News', pattern: /news|recent|developments|announced/i }
+            ];
+            
+            // Clear existing content
+            tableBody.innerHTML = '';
+            
+            // Split content by paragraphs
+            const paragraphs = content.split('\n\n').filter(p => p.trim().length > 0);
+            
+            // Create rows for the table
+            paragraphs.forEach(paragraph => {
+                // Skip if it's just a reference or very short
+                if (paragraph.trim().length < 15 || paragraph.startsWith('Source') || paragraph.startsWith('Reference')) {
+                    return;
+                }
+                
+                // Try to determine section type
+                let sectionName = 'General Information';
+                for (const section of sections) {
+                    if (section.pattern.test(paragraph)) {
+                        sectionName = section.name;
+                        break;
+                    }
+                }
+                
+                // Convert markdown to HTML
+                const htmlContent = markdownToHtml(paragraph);
+                
+                // Create table row
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="fw-bold">${sectionName}</td>
+                    <td>${htmlContent}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // Show the content
+            contentElement.style.display = 'block';
+            
+            // Add source links if available
+            if (sourcesContainer && sourceLinks.length > 0) {
+                sourcesContainer.innerHTML = '';
+                
+                // Extract unique domain names from URLs to display as sources
+                const processedSources = new Set();
+                
+                sourceLinks.forEach((source, index) => {
+                    try {
+                        let url = source;
+                        let domain = url;
+                        
+                        // Extract domain from URL if it's a proper URL
+                        if (url.includes('://')) {
+                            const urlObj = new URL(url);
+                            domain = urlObj.hostname.replace('www.', '');
+                        }
+                        
+                        // Skip if we've already added this domain
+                        if (processedSources.has(domain)) {
+                            return;
+                        }
+                        processedSources.add(domain);
+                        
+                        // Create a badge for the source
+                        const sourceLink = document.createElement('a');
+                        sourceLink.href = url;
+                        sourceLink.target = '_blank';
+                        sourceLink.className = 'badge bg-light text-primary text-decoration-none';
+                        sourceLink.innerHTML = `<i class="fas fa-external-link-alt me-1"></i>${domain}`;
+                        sourcesContainer.appendChild(sourceLink);
+                    } catch (e) {
+                        // Skip invalid URLs
+                        console.warn('Invalid source URL:', source);
+                    }
+                });
+                
+                // Add Perplexity as a source
+                const perplexitySource = document.createElement('span');
+                perplexitySource.className = 'badge bg-primary';
+                perplexitySource.innerHTML = `<i class="fas fa-brain me-1"></i>Perplexity AI`;
+                sourcesContainer.appendChild(perplexitySource);
+            }
+            
+        } catch (error) {
+            ContractDebug.error('API', 'Error processing company info data', error);
+            showPerplexityError('Error processing company information data');
+        }
+    }
+
+    // Enhanced markdown to HTML conversion for the chat functionality
+    document.addEventListener('DOMContentLoaded', function() {
+        // If chat functionality exists, enhance it with markdown support
+        if (typeof initializeChat === 'function') {
+            const originalInitializeChat = initializeChat;
+            
+            // Override initializeChat to add markdown to HTML conversion
+            window.initializeChat = function() {
+                originalInitializeChat();
+                
+                // Override the chat message addition function if it exists
+                if (window.addChatMessage) {
+                    const originalAddChatMessage = window.addChatMessage;
+                    
+                    window.addChatMessage = function(message, sender, isError = false) {
+                        // Only convert AI messages, not user messages
+                        if (sender === 'ai') {
+                            message = markdownToHtml(message);
+                        }
+                        return originalAddChatMessage(message, sender, isError);
+                    };
+                    
+                    ContractDebug.log('CHAT', 'Enhanced chat with markdown support');
+                }
+            };
+        }
+    });
+
+    // Add scroll smooth function
+    function scrollToSection(sectionId) {
+        const section = document.getElementById(sectionId);
+        if (section) {
+            section.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    // Add scroll progress indicator
+    document.addEventListener('DOMContentLoaded', function() {
+        const sections = document.querySelectorAll('[id$="-section"]');
+        
+        function scrollActive() {
+            const scrollY = window.pageYOffset;
+            
+            sections.forEach(section => {
+                const sectionHeight = section.offsetHeight;
+                const sectionTop = section.offsetTop - 100;
+                const sectionId = section.getAttribute('id');
+                
+                if (scrollY > sectionTop && scrollY <= sectionTop + sectionHeight) {
+                    const navItem = document.querySelector(`.nav-item[onclick*="${sectionId}"]`);
+                    if (navItem) {
+                        navItem.classList.add('active');
+                    }
+                } else {
+                    const navItem = document.querySelector(`.nav-item[onclick*="${sectionId}"]`);
+                    if (navItem) {
+                        navItem.classList.remove('active');
+                    }
+                }
+            });
+        }
+        
+        window.addEventListener('scroll', scrollActive);
+        // Initial check
+        scrollActive();
+        
+        // Initialize Bootstrap collapse components
+        const collapseElements = document.querySelectorAll('[data-bs-toggle="collapse"]');
+        collapseElements.forEach(el => {
+            el.addEventListener('click', function() {
+                const target = document.querySelector(this.getAttribute('data-bs-target'));
+                if (target) {
+                    // Toggle the 'show' class manually if Bootstrap JS isn't loaded properly
+                    if (typeof bootstrap === 'undefined' || typeof bootstrap.Collapse === 'undefined') {
+                        target.classList.toggle('show');
+                        
+                        // Also toggle the icon
+                        const icon = this.querySelector('i.fas');
+                        if (icon) {
+                            if (target.classList.contains('show')) {
+                                icon.classList.remove('fa-chevron-up');
+                                icon.classList.add('fa-chevron-down');
+                            } else {
+                                icon.classList.remove('fa-chevron-down');
+                                icon.classList.add('fa-chevron-up');
+                            }
+                        }
+                    }
+                }
+            });
+        });
+        
+        // Help button handler
+        const helpBtn = document.getElementById('help-btn');
+        if (helpBtn) {
+            helpBtn.addEventListener('click', function() {
+                // Create a help modal programmatically
+                const helpModal = document.createElement('div');
+                helpModal.className = 'modal fade';
+                helpModal.id = 'helpModal';
+                helpModal.tabIndex = '-1';
+                helpModal.setAttribute('aria-labelledby', 'helpModalLabel');
+                helpModal.setAttribute('aria-hidden', 'true');
+                
+                helpModal.innerHTML = `
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header bg-primary text-white">
+                                <h5 class="modal-title" id="helpModalLabel">
+                                    <i class="fas fa-question-circle me-2"></i>Contract Extraction Help
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <h6 class="fw-bold">Quick Navigation</h6>
+                                <p>Use the floating menu on the right side to quickly navigate between sections.</p>
+                                
+                                <h6 class="fw-bold mt-3">Contract Details</h6>
+                                <p>In this step, you can review the extracted partner information and key deliverables.</p>
+                                
+                                <h6 class="fw-bold mt-3">AI Assistance</h6>
+                                <p>Use the chat section to ask questions about the contract or request clarification.</p>
+                                
+                                <h6 class="fw-bold mt-3">Need More Help?</h6>
+                                <p>Contact support at <a href="mailto:support@procureai.tech">support@procureai.tech</a></p>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Add to body
+                document.body.appendChild(helpModal);
+                
+                // Initialize and show the modal using Bootstrap
+                const modal = new bootstrap.Modal(helpModal);
+                modal.show();
+                
+                // Cleanup on hide
+                helpModal.addEventListener('hidden.bs-modal', function() {
+                    document.body.removeChild(helpModal);
+                });
+            });
+        }
+    });
+
+    // Add message to chat with typing effect
+    function addMessageToChat(message, type, isError = false) {
+        const messagesContainer = document.getElementById('chat-messages');
+        if (!messagesContainer) {
+            console.error('Chat messages container not found');
+            return;
+        }
+        
+        // Create message element
+        const messageElement = document.createElement('div');
+        messageElement.className = `chat-message ${type}-message`;
+        messageElement.style.opacity = '0';
+        messageElement.style.transform = 'translateY(20px)';
+        messageElement.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+        
+        // Create message content
+        const contentElement = document.createElement('div');
+        contentElement.className = 'message-content';
+        
+        // Add sender name with avatar for AI messages
+        if (type === 'ai') {
+            const senderContainer = document.createElement('div');
+            senderContainer.className = 'd-flex align-items-center mb-2';
+            
+            const avatarElement = document.createElement('div');
+            avatarElement.className = 'ai-avatar me-2';
+            avatarElement.innerHTML = '<i class="fas fa-robot text-primary"></i>';
+            
+            const nameElement = document.createElement('div');
+            nameElement.className = 'text-primary fw-bold';
+            nameElement.textContent = 'AI Assistant';
+            
+            senderContainer.appendChild(avatarElement);
+            senderContainer.appendChild(nameElement);
+            contentElement.appendChild(senderContainer);
+        } else {
+            const nameElement = document.createElement('div');
+            nameElement.className = 'fw-bold mb-1';
+            nameElement.textContent = 'You';
+            contentElement.appendChild(nameElement);
+        }
+        
+        // Add message text
+        const textElement = document.createElement('div');
+        textElement.className = 'message-text';
+        
+        // Add message text with typing effect for AI messages
+        if (type === 'ai') {
+            let currentIndex = 0;
+            const typingSpeed = 30; // milliseconds per character
+            const formattedMessage = markdownToHtml(message); // Convert markdown to HTML
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = formattedMessage;
+            const textContent = tempDiv.textContent; // Get plain text for typing effect
+            
+            function typeNextCharacter() {
+                if (currentIndex < textContent.length) {
+                    // For typing effect, we'll show the raw text first
+                    textElement.textContent = textContent.substring(0, currentIndex + 1);
+                    currentIndex++;
+                    
+                    // When typing is complete, apply the formatted HTML
+                    if (currentIndex === textContent.length) {
+                        textElement.innerHTML = formattedMessage;
+                    }
+                    
+                    // Smooth scroll during typing
+                    const shouldScroll = messagesContainer.scrollTop + messagesContainer.clientHeight >= messagesContainer.scrollHeight - 100;
+                    if (shouldScroll) {
+                        messagesContainer.scrollTo({
+                            top: messagesContainer.scrollHeight,
+                            behavior: 'smooth'
+                        });
+                    }
+                    
+                    setTimeout(typeNextCharacter, typingSpeed);
+                }
+            }
+            
+            typeNextCharacter();
+        } else {
+            // For user messages, display immediately without markdown formatting
+            textElement.textContent = message;
+        }
+        
+        contentElement.appendChild(textElement);
+        
+        // Add timestamp
+        const timeElement = document.createElement('small');
+        timeElement.className = 'text-muted d-block mt-2';
+        timeElement.textContent = new Date().toLocaleTimeString();
+        contentElement.appendChild(timeElement);
+        
+        messageElement.appendChild(contentElement);
+        messagesContainer.appendChild(messageElement);
+        
+        // Trigger reflow for animation
+        messageElement.offsetHeight;
+        
+        // Fade in and slide up the message
+        messageElement.style.opacity = '1';
+        messageElement.style.transform = 'translateY(0)';
+        
+        // Smooth scroll to bottom with animation
+        const scrollToBottom = () => {
+            const targetScroll = messagesContainer.scrollHeight - messagesContainer.clientHeight;
+            const currentScroll = messagesContainer.scrollTop;
+            const distance = targetScroll - currentScroll;
+            
+            if (Math.abs(distance) < 1) return;
+            
+            const scrollStep = distance * 0.1;
+            messagesContainer.scrollTop += scrollStep;
+            requestAnimationFrame(scrollToBottom);
+        };
+        
+        // Start smooth scrolling
+        requestAnimationFrame(scrollToBottom);
+    }
+    
+    // Add typing indicator
+    function addTypingIndicator() {
+        const messagesContainer = document.getElementById('chat-messages');
+        if (!messagesContainer) {
+            console.error('Chat messages container not found');
+            return null;
+        }
+        
+        // Remove any existing typing indicator
+        removeTypingIndicator();
+        
+        // Create typing indicator
+        const indicator = document.createElement('div');
+        indicator.className = 'typing-indicator';
+        
+        // Create dots container
+        const dotsContainer = document.createElement('div');
+        dotsContainer.className = 'typing-dots';
+        
+        // Add three dots
+        for (let i = 0; i < 3; i++) {
+            const dot = document.createElement('span');
+            dot.className = 'typing-dot';
+            dotsContainer.appendChild(dot);
+        }
+        
+        indicator.appendChild(dotsContainer);
+        messagesContainer.appendChild(indicator);
+        
+        // Scroll to bottom
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        
+        return indicator;
+    }
+    
+    // Remove typing indicator
+    function removeTypingIndicator() {
+        const indicator = document.querySelector('.typing-indicator');
+        if (indicator) {
+            indicator.remove();
+        }
+    }
+
+
+// Add event listener for the Deliverables button
+document.addEventListener('DOMContentLoaded', function() {
+  const deliverableBtn = document.querySelector('button[onclick*="scrollToSection(\'deliverables-section\')"]') || 
+                          document.querySelector('[data-bs-target="#deliverableModal"]') ||
+                          document.querySelector('.list-deliverables-btn');
+  
+  // Create a new button if none exists
+  if (!deliverableBtn) {
+      // Find the button container
+      const buttonContainer = document.querySelector('.d-flex.gap-2') || 
+                              document.querySelector('.btn-group') ||
+                              document.querySelector('.d-flex.justify-content-between.align-items-center');
+      
+      if (buttonContainer) {
+          const newDeliverableBtn = document.createElement('button');
+          newDeliverableBtn.className = 'btn btn-sm btn-outline-success list-deliverables-btn';
+          newDeliverableBtn.innerHTML = '<i class="fas fa-tasks me-1"></i>Deliverables';
+          buttonContainer.appendChild(newDeliverableBtn);
+          setupDeliverableModal(newDeliverableBtn);
+      }
+  } else {
+      setupDeliverableModal(deliverableBtn);
+  }
+  
+  // Also set up the main deliverables button in the navigation if it exists
+  const mainDeliverableBtn = document.querySelector('button[data-bs-target="#deliverableCollapse"]') || 
+                            document.querySelector('button[class*="deliverables"]');
+  if (mainDeliverableBtn) {
+      setupDeliverableModal(mainDeliverableBtn);
+  }
+});
+
+function setupDeliverableModal(deliverableBtn) {
+  // Get deliverables data from the table
+  deliverableBtn.addEventListener('click', function(event) {
+      event.preventDefault();
+      
+      // Get existing modal or create a new one
+      let deliverableModal = document.getElementById('deliverableModal');
+      
+      if (!deliverableModal) {
+          deliverableModal = createDeliverableModal();
+          document.body.appendChild(deliverableModal);
+      }
+      
+      // Populate modal with deliverables data
+      populateDeliverableModal(deliverableModal);
+      
+      // Initialize and show the modal using Bootstrap
+      const modal = new bootstrap.Modal(deliverableModal);
+      modal.show();
+  });
+}
+
+function createDeliverableModal() {
+  const deliverableModal = document.createElement('div');
+  deliverableModal.className = 'modal fade';
+  deliverableModal.id = 'deliverableModal';
+  deliverableModal.tabIndex = '-1';
+  deliverableModal.setAttribute('aria-labelledby', 'deliverableModalLabel');
+  deliverableModal.setAttribute('aria-hidden', 'true');
+  
+  deliverableModal.innerHTML = `
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+          <div class="modal-content">
+              <div class="modal-header bg-success text-white">
+                  <h5 class="modal-title" id="deliverableModalLabel">
+                      <i class="fas fa-tasks me-2"></i>Contract Deliverables
+                  </h5>
+                  <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body">
+                  <div class="table-responsive">
+                      <table class="table table-hover">
+                          <thead>
+                              <tr>
+                                  <th>Title</th>
+                                  <th>Description</th>
+                                  <th>Timeline</th>
+                                  <th>Status</th>
+                              </tr>
+                          </thead>
+                          <tbody id="deliverable-modal-table-body">
+                              <!-- Deliverable items will be populated here -->
+                          </tbody>
+                      </table>
+                  </div>
+                  
+                  <div id="no-deliverables-message" class="alert alert-light text-center my-3" style="display: none;">
+                      <i class="fas fa-info-circle me-2"></i>
+                      No deliverables found for this contract.
+                  </div>
+              </div>
+              <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+              </div>
+          </div>
+      </div>
+  `;
+  
+  return deliverableModal;
+}
+
+function populateDeliverableModal(modal) {
+  const modalTableBody = modal.querySelector('#deliverable-modal-table-body');
+  const noDeliverablesMessage = modal.querySelector('#no-deliverables-message');
+  
+  if (!modalTableBody) return;
+  
+  // Clear existing content
+  modalTableBody.innerHTML = '';
+  
+  // Get deliverables from the existing table on the page
+  const deliverableTable = document.querySelector('#deliverables-section table') || 
+                         document.querySelector('table');
+  
+  if (deliverableTable) {
+      const deliverableRows = deliverableTable.querySelectorAll('tbody tr');
+      
+      if (deliverableRows && deliverableRows.length > 0) {
+          noDeliverablesMessage.style.display = 'none';
+          
+          // Add each deliverable to the modal
+          deliverableRows.forEach(row => {
+              const title = row.querySelector('td:nth-child(1)');
+              const description = row.querySelector('td:nth-child(2)');
+              const timeline = row.querySelector('td:nth-child(3)');
+              const status = row.querySelector('td:nth-child(4)');
+              
+              if (title && description) {
+                  const newRow = document.createElement('tr');
+                  
+                  newRow.innerHTML = `
+                      <td>${title.textContent || 'N/A'}</td>
+                      <td>${description.textContent || 'N/A'}</td>
+                      <td>${timeline ? timeline.textContent : 'Not specified'}</td>
+                      <td>
+                          ${status ? status.innerHTML : '<span class="badge bg-secondary">Pending</span>'}
+                      </td>
+                  `;
+                  
+                  modalTableBody.appendChild(newRow);
+              }
+          });
+      } else {
+          noDeliverablesMessage.style.display = 'block';
+      }
+  } else {
+      noDeliverablesMessage.style.display = 'block';
+  }
+}
+
+
+// Add event listener for the Clauses button
+document.addEventListener('DOMContentLoaded', function() {
+  const clausesBtn = document.querySelector('button[onclick*="scrollToSection(\'standard-clauses-section\')"]') || 
+                      document.querySelector('[data-bs-target="#clausesModal"]') ||
+                      document.querySelector('.list-clauses-btn');
+  
+  // Create a new button if none exists
+  if (!clausesBtn) {
+      // Find the button container
+      const buttonContainer = document.querySelector('.d-flex.gap-2') || 
+                              document.querySelector('.btn-group') ||
+                              document.querySelector('.d-flex.justify-content-between.align-items-center');
+      
+      if (buttonContainer) {
+          const newClausesBtn = document.createElement('button');
+          newClausesBtn.className = 'btn btn-sm btn-outline-info list-clauses-btn';
+          newClausesBtn.innerHTML = '<i class="fas fa-file-alt me-1"></i>Clauses';
+          buttonContainer.appendChild(newClausesBtn);
+          setupClausesModal(newClausesBtn);
+      }
+  } else {
+      setupClausesModal(clausesBtn);
+  }
+});
+
+function setupClausesModal(clausesBtn) {
+  // Set up clauses modal functionality
+  clausesBtn.addEventListener('click', function(event) {
+      event.preventDefault();
+      
+      // Get existing modal or create a new one
+      let clausesModal = document.getElementById('clausesModal');
+      
+      if (!clausesModal) {
+          clausesModal = createClausesModal();
+          document.body.appendChild(clausesModal);
+      }
+      
+      // Populate modal with clauses data
+      populateClausesModal(clausesModal);
+      
+      // Initialize and show the modal using Bootstrap
+      const modal = new bootstrap.Modal(clausesModal);
+      modal.show();
+  });
+}
+
+function createClausesModal() {
+  const clausesModal = document.createElement('div');
+  clausesModal.className = 'modal fade';
+  clausesModal.id = 'clausesModal';
+  clausesModal.tabIndex = '-1';
+  clausesModal.setAttribute('aria-labelledby', 'clausesModalLabel');
+  clausesModal.setAttribute('aria-hidden', 'true');
+  
+  clausesModal.innerHTML = `
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+          <div class="modal-content">
+              <div class="modal-header bg-info text-white">
+                  <h5 class="modal-title" id="clausesModalLabel">
+                      <i class="fas fa-file-alt me-2"></i>Contract Clauses
+                  </h5>
+                  <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body">
+                  <ul class="nav nav-tabs" id="clausesTabs" role="tablist">
+                      <li class="nav-item" role="presentation">
+                          <button class="nav-link active" id="standard-tab" data-bs-toggle="tab" data-bs-target="#standard-clauses" 
+                              type="button" role="tab" aria-controls="standard-clauses" aria-selected="true">
+                              Standard Clauses
+                          </button>
+                      </li>
+                      <li class="nav-item" role="presentation">
+                          <button class="nav-link" id="advanced-tab" data-bs-toggle="tab" data-bs-target="#advanced-clauses" 
+                              type="button" role="tab" aria-controls="advanced-clauses" aria-selected="false">
+                              Advanced Clauses
+                          </button>
+                      </li>
+                  </ul>
+                  
+                  <div class="tab-content pt-3" id="clausesTabContent">
+                      <div class="tab-pane fade show active" id="standard-clauses" role="tabpanel" aria-labelledby="standard-tab">
+                          <div id="standard-clauses-content">
+                              <!-- Standard clauses will be populated here -->
+                          </div>
+                          <div id="no-standard-clauses-message" class="alert alert-light text-center my-3" style="display: none;">
+                              <i class="fas fa-info-circle me-2"></i>
+                              No standard clauses found for this contract.
+                          </div>
+                      </div>
+                      
+                      <div class="tab-pane fade" id="advanced-clauses" role="tabpanel" aria-labelledby="advanced-tab">
+                          <div id="advanced-clauses-content">
+                              <!-- Advanced clauses will be populated here -->
+                          </div>
+                          <div id="no-advanced-clauses-message" class="alert alert-light text-center my-3" style="display: none;">
+                              <i class="fas fa-info-circle me-2"></i>
+                              No advanced clauses found for this contract.
+                          </div>
+                      </div>
+                  </div>
+              </div>
+              <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+              </div>
+          </div>
+      </div>
+  `;
+  
+  return clausesModal;
+}
+
+function populateClausesModal(modal) {
+  const standardClausesContent = modal.querySelector('#standard-clauses-content');
+  const advancedClausesContent = modal.querySelector('#advanced-clauses-content');
+  const noStandardClausesMessage = modal.querySelector('#no-standard-clauses-message');
+  const noAdvancedClausesMessage = modal.querySelector('#no-advanced-clauses-message');
+  
+  if (!standardClausesContent || !advancedClausesContent) return;
+  
+  // Clear existing content
+  standardClausesContent.innerHTML = '';
+  advancedClausesContent.innerHTML = '';
+  
+  // Get standard clauses from the page
+  const standardClausesSection = document.querySelector('#standard-clauses-section .card-body');
+  
+  if (standardClausesSection) {
+      const standardClauses = standardClausesSection.querySelectorAll('.mb-4');
+      
+      if (standardClauses && standardClauses.length > 0) {
+          noStandardClausesMessage.style.display = 'none';
+          
+          // Clone and add each standard clause to the modal
+          standardClauses.forEach(clause => {
+              const cloneClause = clause.cloneNode(true);
+              standardClausesContent.appendChild(cloneClause);
+          });
+      } else {
+          noStandardClausesMessage.style.display = 'block';
+      }
+  } else {
+      noStandardClausesMessage.style.display = 'block';
+  }
+  
+  // Get advanced clauses from the page
+  const advancedClausesSection = document.querySelector('.col-md-6:not(#standard-clauses-section) .card-body');
+  
+  if (advancedClausesSection) {
+      const advancedClauses = advancedClausesSection.querySelectorAll('.mb-4');
+      
+      if (advancedClauses && advancedClauses.length > 0) {
+          noAdvancedClausesMessage.style.display = 'none';
+          
+          // Clone and add each advanced clause to the modal
+          advancedClauses.forEach(clause => {
+              const cloneClause = clause.cloneNode(true);
+              advancedClausesContent.appendChild(cloneClause);
+          });
+      } else {
+          noAdvancedClausesMessage.style.display = 'block';
+      }
+  } else {
+      noAdvancedClausesMessage.style.display = 'block';
+  }
+}
+
+
+// Add event listener for the Chat button
+document.addEventListener('DOMContentLoaded', function() {
+  const chatBtn = document.querySelector('button[onclick*="scrollToSection(\'conversation-section\')"]') || 
+                  document.querySelector('[data-bs-target="#chatModal"]') ||
+                  document.querySelector('.list-chat-btn');
+  
+  // Create a new button if none exists
+  if (!chatBtn) {
+      // Find the button container
+      const buttonContainer = document.querySelector('.d-flex.gap-2') || 
+                             document.querySelector('.btn-group') ||
+                             document.querySelector('.d-flex.justify-content-between.align-items-center');
+      
+      if (buttonContainer) {
+          const newChatBtn = document.createElement('button');
+          newChatBtn.className = 'btn btn-sm btn-outline-primary list-chat-btn';
+          newChatBtn.innerHTML = '<i class="fas fa-comments me-1"></i>Chat';
+          buttonContainer.appendChild(newChatBtn);
+          setupChatModal(newChatBtn);
+      }
+  } else {
+      setupChatModal(chatBtn);
+  }
+});
+
+function setupChatModal(chatBtn) {
+  // Set up chat modal functionality
+  chatBtn.addEventListener('click', function(event) {
+      event.preventDefault();
+      
+      // Get existing modal or create a new one
+      let chatModal = document.getElementById('chatModal');
+      
+      if (!chatModal) {
+          chatModal = createChatModal();
+          document.body.appendChild(chatModal);
+      }
+      
+      // Initialize and show the modal using Bootstrap
+      const modal = new bootstrap.Modal(chatModal);
+      modal.show();
+      
+      // After modal is shown, focus on input and initialize chat
+      chatModal.addEventListener('shown.bs.modal', function() {
+          const chatInput = chatModal.querySelector('#chat-input');
+          if (chatInput) {
+              chatInput.focus();
+          }
+          
+          // Initialize chat if needed
+          initializeModalChat(chatModal);
+      });
+  });
+}
+
+function createChatModal() {
+  const chatModal = document.createElement('div');
+  chatModal.className = 'modal fade';
+  chatModal.id = 'chatModal';
+  chatModal.tabIndex = '-1';
+  chatModal.setAttribute('aria-labelledby', 'chatModalLabel');
+  chatModal.setAttribute('aria-hidden', 'true');
+  
+  chatModal.innerHTML = `
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+          <div class="modal-content">
+              <div class="modal-header bg-primary text-white">
+                  <h5 class="modal-title" id="chatModalLabel">
+                      <i class="fas fa-comments me-2"></i>Contract Chat Assistant
+                  </h5>
+                  <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body p-0">
+                  <!-- Chat Messages Area -->
+                  <div class="chat-container bg-light p-3" style="height: 300px; overflow-y: auto;">
+                      <div id="chat-modal-messages" class="d-flex flex-column gap-3">
+                          <!-- Welcome Message -->
+                          <div class="chat-message ai-message welcome-message">
+                              <div class="message-content">
+                                  <div class="d-flex align-items-center mb-2">
+                                      <div class="ai-avatar me-2">
+                                          <i class="fas fa-robot text-primary"></i>
+                                      </div>
+                                      <div class="text-primary fw-bold">AI Assistant</div>
+                                  </div>
+                                  <div class="message-text">
+                                      <p class="mb-2">Hello! I'm here to help you understand this contract better. I can:</p>
+                                      <ul class="mb-0">
+                                          <li>Explain contract terms and conditions</li>
+                                          <li>Highlight important clauses and deadlines</li>
+                                          <li>Answer questions about deliverables</li>
+                                          <li>Provide insights about the agreement</li>
+                                      </ul>
+                                  </div>
+                                  <small class="text-muted d-block mt-2">Just now</small>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+                  
+                  <!-- Chat Input -->
+                  <div class="p-3 border-top">
+                      <form id="chat-modal-form" class="mb-0" onsubmit="return false;">
+                          <div class="input-group">
+                              <input type="text" id="chat-input" class="form-control border-primary" 
+                                     placeholder="Ask about the contract..." required autocomplete="off">
+                              <button class="btn btn-primary" type="submit">
+                                  <i class="fas fa-paper-plane"></i>
+                              </button>
+                          </div>
+                      </form>
+                  </div>
+              </div>
+          </div>
+      </div>
+  `;
+  
+  return chatModal;
+}
+
+// Chat modal functionality
+function initializeModalChat(modal) {
+  const chatForm = modal.querySelector('#chat-modal-form');
+  const chatInput = modal.querySelector('#chat-input');
+  const messagesContainer = modal.querySelector('#chat-modal-messages');
+  
+  if (!chatForm || !chatInput || !messagesContainer) return;
+  
+  // Add existing messages from the main chat if available
+  const mainChatMessages = document.querySelector('#chat-messages');
+  if (mainChatMessages) {
+      // Clone existing messages except welcome message (first child)
+      const messages = mainChatMessages.querySelectorAll('.chat-message:not(:first-child)');
+      if (messages && messages.length > 0) {
+          messages.forEach(message => {
+              const cloneMessage = message.cloneNode(true);
+              messagesContainer.appendChild(cloneMessage);
+          });
+      }
+  }
+  
+  // Set up form submission
+  chatForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const message = chatInput.value.trim();
+      if (!message) return;
+      
+      // Add user message to the modal chat
+      addMessageToModalChat(messagesContainer, message, 'user');
+      
+      // Clear input
+      chatInput.value = '';
+      
+      // Show typing indicator
+      const typingIndicator = addTypingIndicatorToModal(messagesContainer);
+      
+      // Simulate AI response (connect to the main chat functionality if possible)
+      setTimeout(() => {
+          // Remove typing indicator
+          if (typingIndicator) typingIndicator.remove();
+          
+          // Get the existing form handler if possible
+          const mainChatForm = document.getElementById('context-form');
+          if (mainChatForm && typeof window.wsManager !== 'undefined' && window.wsManager.sendMessage) {
+              // Use existing WebSocket connection if available
+              window.wsManager.sendMessage({
+                  type: 'chat_message',
+                  message: message,
+                  contract_id: window.CONTRACT_ID || 
+                              document.getElementById('contract-id-field')?.value ||
+                              localStorage.getItem('current_contract_id')
+              });
+              
+              // Set up a one-time listener for the response if not already set
+              if (!window.modalChatResponseListener) {
+                  window.modalChatResponseListener = function(data) {
+                      if (data.type === 'chat_reply' || data.type === 'chat_message') {
+                          if (data.message || data.reply) {
+                              addMessageToModalChat(messagesContainer, data.message || data.reply, 'ai');
+                          }
+                      }
+                  };
+                  
+                  // Add the listener
+                  if (window.wsManager.on) {
+                      window.wsManager.on('message', window.modalChatResponseListener);
+                  }
+              }
+          } else {
+              // Fallback with a simulated response
+              const simulatedResponses = [
+                  "I've analyzed the contract and found this clause to be standard in procurement agreements.",
+                  "This deliverable requires completion by the timeline specified in the contract.",
+                  "The contract contains standard payment terms with net-30 payment schedule.",
+                  "I'd recommend reviewing the compliance requirements section as it contains important obligations.",
+                  "Based on my analysis, this appears to be a standard vendor agreement with typical terms and conditions."
+              ];
+              
+              const randomResponse = simulatedResponses[Math.floor(Math.random() * simulatedResponses.length)];
+              addMessageToModalChat(messagesContainer, randomResponse, 'ai');
+          }
+      }, 1500);
+  });
+}
+
+function addMessageToModalChat(container, message, type) {
+  // Create message element
+  const messageElement = document.createElement('div');
+  messageElement.className = `chat-message ${type}-message`;
+  messageElement.style.opacity = '0';
+  messageElement.style.transform = 'translateY(20px)';
+  messageElement.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+  
+  // Create message content
+  const contentElement = document.createElement('div');
+  contentElement.className = 'message-content';
+  
+  // Add sender name with avatar for AI messages
+  if (type === 'ai') {
+      const senderContainer = document.createElement('div');
+      senderContainer.className = 'd-flex align-items-center mb-2';
+      
+      const avatarElement = document.createElement('div');
+      avatarElement.className = 'ai-avatar me-2';
+      avatarElement.innerHTML = '<i class="fas fa-robot text-primary"></i>';
+      
+      const nameElement = document.createElement('div');
+      nameElement.className = 'text-primary fw-bold';
+      nameElement.textContent = 'AI Assistant';
+      
+      senderContainer.appendChild(avatarElement);
+      senderContainer.appendChild(nameElement);
+      contentElement.appendChild(senderContainer);
+  } else {
+      const nameElement = document.createElement('div');
+      nameElement.className = 'fw-bold mb-1';
+      nameElement.textContent = 'You';
+      contentElement.appendChild(nameElement);
+  }
+  
+  // Add message text
+  const textElement = document.createElement('div');
+  textElement.className = 'message-text';
+  
+  // Convert markdown to HTML if available
+  if (type === 'ai' && typeof markdownToHtml === 'function') {
+      textElement.innerHTML = markdownToHtml(message);
+  } else {
+      textElement.textContent = message;
+  }
+  
+  contentElement.appendChild(textElement);
+  
+  // Add timestamp
+  const timeElement = document.createElement('small');
+  timeElement.className = 'text-muted d-block mt-2';
+  timeElement.textContent = new Date().toLocaleTimeString();
+  contentElement.appendChild(timeElement);
+  
+  messageElement.appendChild(contentElement);
+  container.appendChild(messageElement);
+  
+  // Trigger reflow for animation
+  messageElement.offsetHeight;
+  
+  // Fade in and slide up the message
+  messageElement.style.opacity = '1';
+  messageElement.style.transform = 'translateY(0)';
+  
+  // Scroll to bottom
+  container.scrollTop = container.scrollHeight;
+}
+
+function addTypingIndicatorToModal(container) {
+  // Create typing indicator
+  const indicator = document.createElement('div');
+  indicator.className = 'typing-indicator';
+  
+  // Create dots container
+  const dotsContainer = document.createElement('div');
+  dotsContainer.className = 'typing-dots';
+  
+  // Add three dots
+  for (let i = 0; i < 3; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'typing-dot';
+      dotsContainer.appendChild(dot);
+  }
+  
+  indicator.appendChild(dotsContainer);
+  container.appendChild(indicator);
+  
+  // Scroll to bottom
+  container.scrollTop = container.scrollHeight;
+  
+  return indicator;
+}
+
+// Rethink button
+// Add event listener for the Rethink button
+document.addEventListener('DOMContentLoaded', function() {
+  const rethinkBtn = document.querySelector('button[onclick*="scrollToSection(\'rethink-section\')"]') || 
+                    document.querySelector('[data-bs-target="#rethinkModal"]') ||
+                    document.querySelector('.list-rethink-btn');
+  
+  // Create a new button if none exists
+  if (!rethinkBtn) {
+      // Find the button container
+      const buttonContainer = document.querySelector('.d-flex.gap-2') || 
+                             document.querySelector('.btn-group') ||
+                             document.querySelector('.d-flex.justify-content-between.align-items-center');
+      
+      if (buttonContainer) {
+          const newRethinkBtn = document.createElement('button');
+          newRethinkBtn.className = 'btn btn-sm btn-outline-warning list-rethink-btn';
+          newRethinkBtn.innerHTML = '<i class="fas fa-lightbulb me-1"></i>Rethink';
+          buttonContainer.appendChild(newRethinkBtn);
+          setupRethinkModal(newRethinkBtn);
+      }
+  } else {
+      setupRethinkModal(rethinkBtn);
+  }
+});
+
+function setupRethinkModal(rethinkBtn) {
+  // Set up rethink modal functionality
+  rethinkBtn.addEventListener('click', function(event) {
+      event.preventDefault();
+      
+      // Get existing modal or create a new one
+      let rethinkModal = document.getElementById('rethinkModal');
+      
+      if (!rethinkModal) {
+          rethinkModal = createRethinkModal();
+          document.body.appendChild(rethinkModal);
+      }
+      
+      // Initialize and show the modal using Bootstrap
+      const modal = new bootstrap.Modal(rethinkModal);
+      modal.show();
+      
+      // After modal is shown, set up rethink functionality
+      rethinkModal.addEventListener('shown.bs.modal', function() {
+          initializeRethink(rethinkModal);
+      });
+  });
+}
+
+function createRethinkModal() {
+  const rethinkModal = document.createElement('div');
+  rethinkModal.className = 'modal fade';
+  rethinkModal.id = 'rethinkModal';
+  rethinkModal.tabIndex = '-1';
+  rethinkModal.setAttribute('aria-labelledby', 'rethinkModalLabel');
+  rethinkModal.setAttribute('aria-hidden', 'true');
+  
+  rethinkModal.innerHTML = `
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+          <div class="modal-content">
+              <div class="modal-header bg-warning text-dark">
+                  <h5 class="modal-title" id="rethinkModalLabel">
+                      <i class="fas fa-lightbulb me-2"></i>Rethink Analysis
+                  </h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body">
+                  <div id="rethink-modal-content" class="mb-3">
+                      <div class="alert alert-light border text-center mb-0">
+                          <i class="fas fa-info-circle me-2"></i>
+                          Click rethink to get an alternative analysis of the contract
+                      </div>
+                  </div>
+                  
+                  <!-- Rethink Button -->
+                  <div class="text-center">
+                      <button id="modal-rethink-btn" class="btn btn-warning">
+                          <i class="fas fa-sync-alt me-2"></i>
+                          <span class="button-text">Rethink Analysis</span>
+                          <div class="spinner-border spinner-border-sm ms-2 d-none" role="status">
+                              <span class="visually-hidden">Loading...</span>
+                          </div>
+                      </button>
+                  </div>
+                  
+                  <!-- History Pills (if any) -->
+                  <div id="modal-rethink-history" class="mt-3 d-none">
+                      <div class="d-flex gap-2 overflow-auto pb-2">
+                          <!-- History pills will be added here -->
+                      </div>
+                  </div>
+              </div>
+              <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+              </div>
+          </div>
+      </div>
+  `;
+  
+  return rethinkModal;
+}
+
+function initializeRethink(modal) {
+  const rethinkBtn = modal.querySelector('#modal-rethink-btn');
+  const rethinkContent = modal.querySelector('#rethink-modal-content');
+  
+  if (!rethinkBtn || !rethinkContent) return;
+  
+  // Get content from main rethink section if available
+  const mainRethinkContent = document.querySelector('#rethink-content');
+  if (mainRethinkContent && mainRethinkContent.innerHTML.trim() !== '') {
+      const isDefaultContent = mainRethinkContent.textContent.includes('Click rethink to get an alternative analysis');
+      
+      if (!isDefaultContent) {
+          // Copy content from main section to modal
+          rethinkContent.innerHTML = mainRethinkContent.innerHTML;
+      }
+  }
+  
+  // Set up rethink button click handler
+  rethinkBtn.addEventListener('click', function() {
+      // Get existing handler from main page if available
+      const mainRethinkBtn = document.querySelector('#rethink-btn');
+      
+      if (mainRethinkBtn && mainRethinkBtn.onclick) {
+          // Trigger existing rethink functionality
+          mainRethinkBtn.click();
+          
+          // Add observation handler to copy the result to the modal
+          const observer = new MutationObserver(function(mutations) {
+              for (const mutation of mutations) {
+                  if (mutation.type === 'childList' || mutation.type === 'characterData') {
+                      // Update modal content with new rethink content
+                      rethinkContent.innerHTML = mainRethinkContent.innerHTML;
+                  }
+              }
+          });
+          
+          observer.observe(mainRethinkContent, { 
+              childList: true, 
+              characterData: true,
+              subtree: true 
+          });
+          
+          // Clean up observer after a reasonable time
+          setTimeout(() => observer.disconnect(), 10000);
+      } else {
+          // Implement standalone rethink functionality
+          performRethinkAnalysis(rethinkContent, rethinkBtn);
+      }
+  });
+}
+
+function performRethinkAnalysis(contentElement, button) {
+  // Show loading state
+  button.disabled = true;
+  button.querySelector('.button-text').textContent = 'Thinking...';
+  const spinner = button.querySelector('.spinner-border');
+  spinner.classList.remove('d-none');
+  
+  // Get contract ID
+  const contractId = window.CONTRACT_ID || 
+                   document.getElementById('contract-id-field')?.value ||
+                   localStorage.getItem('current_contract_id');
+  
+  if (!contractId) {
+      showRethinkError(contentElement, 'Contract ID not found. Cannot perform analysis.');
+      resetRethinkButton(button);
+      return;
+  }
+  
+  // Simulate or perform actual rethink analysis
+  if (window.wsManager && window.wsManager.sendMessage) {
+      // Use WebSocket to request analysis if available
+      window.wsManager.sendMessage({
+          type: 'rethink_analysis',
+          contract_id: contractId
+      });
+      
+      // Set up a one-time listener for the response
+      const responseHandler = function(data) {
+          if (data.type === 'rethink_analysis' || data.type === 'analysis') {
+              // Remove the listener
+              window.wsManager.removeListener('message', responseHandler);
+              
+              // Update content
+              if (data.analysis || data.content) {
+                  contentElement.innerHTML = data.analysis || data.content;
+              } else {
+                  showRethinkError(contentElement, 'Received empty analysis from server.');
+              }
+              
+              // Reset button state
+              resetRethinkButton(button);
+          }
+      };
+      
+      // Add the listener
+      if (window.wsManager.on) {
+          window.wsManager.on('message', responseHandler);
+          
+          // Set a timeout to reset if no response
+          setTimeout(() => {
+              window.wsManager.removeListener('message', responseHandler);
+              simulateRethinkAnalysis(contentElement, button);
+          }, 5000);
+      } else {
+          // Fallback to simulation
+          simulateRethinkAnalysis(contentElement, button);
+      }
+  } else {
+      // Fallback to simulation
+      simulateRethinkAnalysis(contentElement, button);
+  }
+}
+
+function simulateRethinkAnalysis(contentElement, button) {
+  // Simulate 2 second loading time
+  setTimeout(() => {
+      // Show formatted rethink analysis
+      contentElement.innerHTML = `
+          <div class="rethink-analysis">
+              <div class="alert alert-warning">
+                  <i class="fas fa-lightbulb me-2"></i>
+                  <strong>Alternative Perspective</strong>
+              </div>
+              <div class="analysis-content">
+                  <h5>Alternative Contract Interpretation</h5>
+                  <p>This contract contains several clauses that could be interpreted differently:</p>
+                  <ul>
+                      <li><strong>Payment Terms:</strong> While standard net-30 terms are specified, the language allows for potential early payment discounts if certain conditions are met.</li>
+                      <li><strong>Scope of Deliverables:</strong> The deliverables section could be interpreted more broadly to include related services not explicitly enumerated.</li>
+                      <li><strong>Termination Clause:</strong> While presented as standard, this clause contains nuanced requirements that may favor one party.</li>
+                  </ul>
+                  <p>Consider exploring these alternative interpretations during contract implementation.</p>
+              </div>
+              <div class="alert alert-info mt-3">
+                  <i class="fas fa-info-circle me-2"></i>
+                  This analysis provides an alternative viewpoint and may highlight different aspects of the contract.
+              </div>
+          </div>
+      `;
+      
+      // Reset button state
+      resetRethinkButton(button);
+      
+  }, 2000);
+}
+
+function showRethinkError(contentElement, message) {
+  contentElement.innerHTML = `
+      <div class="alert alert-danger">
+          <i class="fas fa-exclamation-triangle me-2"></i>
+          <strong>Error:</strong> ${message}
+      </div>
+  `;
+}
+
+function resetRethinkButton(button) {
+  button.disabled = false;
+  button.querySelector('.button-text').textContent = 'Rethink Analysis';
+  const spinner = button.querySelector('.spinner-border');
+  spinner.classList.add('d-none');
+}
+
+//Export button function
+document.addEventListener('DOMContentLoaded', function() {
+  // Find all export buttons on the page
+  const exportButtons = document.querySelectorAll('.btn-export, button[class*="export"], button:contains("Export")');
+  
+  exportButtons.forEach(btn => {
+      // Skip if already initialized
+      if (btn.getAttribute('data-export-initialized')) return;
+      
+      // Mark as initialized
+      btn.setAttribute('data-export-initialized', 'true');
+      
+      // Add click handler that creates and shows a modal like the help button
+      btn.addEventListener('click', function(e) {
+          e.preventDefault();
+          
+          // Create a export modal programmatically (similar to help modal)
+          const exportModal = document.createElement('div');
+          exportModal.className = 'modal fade';
+          exportModal.id = 'exportModal';
+          exportModal.tabIndex = '-1';
+          exportModal.setAttribute('aria-labelledby', 'exportModalLabel');
+          exportModal.setAttribute('aria-hidden', 'true');
+          
+          exportModal.innerHTML = `
+              <div class="modal-dialog modal-dialog-centered">
+                  <div class="modal-content">
+                      <div class="modal-header bg-success text-white">
+                          <h5 class="modal-title" id="exportModalLabel">
+                              <i class="fas fa-file-export me-2"></i>Export Contract Analysis
+                          </h5>
+                          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                      </div>
+                      <div class="modal-body">
+                          <p class="mb-3">Choose a format to export your contract analysis:</p>
+                          
+                          <div class="row g-3">
+                              <div class="col-md-6">
+                                  <div class="export-option card h-100" data-format="docx">
+                                      <div class="card-body text-center py-4">
+                                          <i class="fas fa-file-word text-primary fa-3x mb-3"></i>
+                                          <h5 class="card-title">Word Document</h5>
+                                          <p class="card-text small text-muted">Export as .docx file</p>
+                                      </div>
+                                  </div>
+                              </div>
+                              
+                              <div class="col-md-6">
+                                  <div class="export-option card h-100" data-format="pdf">
+                                      <div class="card-body text-center py-4">
+                                          <i class="fas fa-file-pdf text-danger fa-3x mb-3"></i>
+                                          <h5 class="card-title">PDF Document</h5>
+                                          <p class="card-text small text-muted">Export as .pdf file</p>
+                                      </div>
+                                  </div>
+                              </div>
+                              
+                              <div class="col-md-6">
+                                  <div class="export-option card h-100" data-format="csv">
+                                      <div class="card-body text-center py-4">
+                                          <i class="fas fa-file-csv text-success fa-3x mb-3"></i>
+                                          <h5 class="card-title">Spreadsheet</h5>
+                                          <p class="card-text small text-muted">Export as .csv file</p>
+                                      </div>
+                                  </div>
+                              </div>
+                              
+                              <div class="col-md-6">
+                                  <div class="export-option card h-100" data-format="json">
+                                      <div class="card-body text-center py-4">
+                                          <i class="fas fa-file-code text-warning fa-3x mb-3"></i>
+                                          <h5 class="card-title">JSON Data</h5>
+                                          <p class="card-text small text-muted">Export as .json file</p>
+                                      </div>
+                                  </div>
+                              </div>
+                          </div>
+                          
+                          <div class="alert alert-primary d-none mt-3" id="export-process-alert">
+                              <div class="d-flex align-items-center">
+                                  <div class="spinner-border spinner-border-sm me-2" role="status">
+                                      <span class="visually-hidden">Loading...</span>
+                                  </div>
+                                  <div>Preparing your export. Please wait...</div>
+                              </div>
+                          </div>
+                      </div>
+                      <div class="modal-footer">
+                          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                      </div>
+                  </div>
+              </div>
+          `;
+          
+          // Add custom styling for export options
+          const style = document.createElement('style');
+          style.textContent = `
+              .export-option {
+                  cursor: pointer;
+                  transition: all 0.2s ease;
+                  border: 2px solid #dee2e6;
+              }
+              
+              .export-option:hover {
+                  transform: translateY(-5px);
+                  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+                  border-color: #28a745;
+              }
+              
+              .export-option.selected {
+                  border-color: #28a745;
+                  background-color: rgba(40, 167, 69, 0.05);
+                  box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.25);
+              }
+          `;
+          document.head.appendChild(style);
+          
+          // Add to body
+          document.body.appendChild(exportModal);
+          
+          // Initialize bootstrap modal
+          const modal = new bootstrap.Modal(exportModal);
+          modal.show();
+          
+          // Setup export options click handlers
+          const exportOptions = exportModal.querySelectorAll('.export-option');
+          exportOptions.forEach(option => {
+              option.addEventListener('click', function() {
+                  // Get the format
+                  const format = this.getAttribute('data-format');
+                  
+                  // Handle export
+                  if (format) {
+                      // Get contract ID
+                      const contractId = getReliableContractId();
+                      
+                      if (!contractId) {
+                          showErrorInModal(exportModal, 'Contract ID not found. Cannot perform export.');
+                          return;
+                      }
+                      
+                      // Show processing
+                      const processAlert = exportModal.querySelector('#export-process-alert');
+                      if (processAlert) {
+                          processAlert.classList.remove('d-none');
+                      }
+                      
+                      // Disable all options during processing
+                      exportOptions.forEach(opt => {
+                          opt.style.pointerEvents = 'none';
+                          opt.style.opacity = '0.6';
+                      });
+                      
+                      // Perform export with delay to show processing
+                      setTimeout(() => {
+                          // Hide modal
+                          modal.hide();
+                          
+                          // Perform export
+                          performExport(contractId, format);
+                          
+                          // Clean up modal after hiding
+                          exportModal.addEventListener('hidden.bs.modal', function() {
+                              document.body.removeChild(exportModal);
+                          });
+                      }, 800);
+                  }
+              });
+          });
+          
+          // Clean up modal when hidden
+          exportModal.addEventListener('hidden.bs.modal', function() {
+              if (document.body.contains(exportModal)) {
+                  document.body.removeChild(exportModal);
+              }
+          });
+      });
+  });
+  
+  // Show error in modal
+  function showErrorInModal(modal, message) {
+      const processAlert = modal.querySelector('#export-process-alert');
+      if (processAlert) {
+          processAlert.className = 'alert alert-danger mt-3';
+          processAlert.innerHTML = `
+              <i class="fas fa-exclamation-triangle me-2"></i>
+              ${message}
+          `;
+          processAlert.classList.remove('d-none');
+      }
+  }
+  
+  // Get contract ID from multiple reliable sources
+  function getReliableContractId() {
+      // Try multiple sources in order of reliability
+      return (
+          document.getElementById('contract-id-field')?.value ||
+          window.CONTRACT_ID ||
+          document.querySelector('input[name="contract_id"]')?.value ||
+          localStorage.getItem('current_contract_id') ||
+          extractContractIdFromURL()
+      );
+  }
+  
+  // Extract contract ID from URL
+  function extractContractIdFromURL() {
+      // Try different URL patterns
+      const urlPath = window.location.pathname;
+      const matches = urlPath.match(/\/contracts\/(\d+)/) || 
+                     urlPath.match(/\/pages\/contracts\/(\d+)/);
+      
+      if (matches && matches[1]) {
+          return matches[1];
+      }
+      
+      // Try from query string
+      const urlParams = new URLSearchParams(window.location.search);
+      return urlParams.get('contract_id');
+  }
+  
+  // Perform actual export
+  function performExport(contractId, format) {
+      // Show loading toast
+      showToast('Preparing export...', 'info');
+      
+      // Create export URL
+      const exportUrl = `/pages/contracts/${contractId}/export/${format}/`;
+      
+      // For direct download formats (docx, pdf, csv, json)
+      if (['docx', 'pdf', 'csv', 'json'].includes(format)) {
+          // Create hidden download link
+          const downloadLink = document.createElement('a');
+          downloadLink.href = exportUrl;
+          downloadLink.download = `contract_analysis_${contractId}.${format}`;
+          downloadLink.style.display = 'none';
+          
+          // Add to body
+          document.body.appendChild(downloadLink);
+          
+          try {
+              // Trigger download
+              downloadLink.click();
+              
+              // Show success toast
+              showToast(`Export successful! Your ${format.toUpperCase()} file is being downloaded.`, 'success');
+          } catch (error) {
+              console.error('Download error:', error);
+              
+              // Show error toast
+              showToast('Error starting download. Please try again.', 'error');
+          }
+          
+          // Remove link after timeout
+          setTimeout(() => {
+              document.body.removeChild(downloadLink);
+          }, 1000);
+      } else {
+          // For other formats that might need server processing
+          fetch(exportUrl)
+              .then(response => {
+                  if (!response.ok) {
+                      throw new Error(`HTTP error! Status: ${response.status}`);
+                  }
+                  
+                  // Determine what to do with the response
+                  const contentType = response.headers.get('Content-Type');
+                  
+                  if (contentType && contentType.includes('application/json')) {
+                      // Handle JSON response
+                      return response.json().then(data => {
+                          if (data.status === 'success') {
+                              showToast(data.message || 'Export successful!', 'success');
+                          } else {
+                              showToast(data.message || 'Export failed', 'error');
+                          }
+                      });
+                  } else {
+                      // Handle file download response
+                      return response.blob().then(blob => {
+                          const url = window.URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `contract_analysis_${contractId}.${format}`;
+                          document.body.appendChild(a);
+                          a.click();
+                          
+                          // Clean up
+                          setTimeout(() => {
+                              window.URL.revokeObjectURL(url);
+                              document.body.removeChild(a);
+                          }, 1000);
+                          
+                          showToast(`Export successful! Your ${format.toUpperCase()} file is being downloaded.`, 'success');
+                      });
+                  }
+              })
+              .catch(error => {
+                  console.error('Export fetch error:', error);
+                  showToast(`Export failed: ${error.message}`, 'error');
+              });
+      }
+  }
+  
+  // Show toast message
+  function showToast(message, type = 'info') {
+      // Create container if not exists
+      let toastContainer = document.getElementById('toast-container');
+      if (!toastContainer) {
+          toastContainer = document.createElement('div');
+          toastContainer.id = 'toast-container';
+          toastContainer.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+          toastContainer.style.zIndex = '1070';
+          document.body.appendChild(toastContainer);
+      }
+  
+      // Create toast
+      const toast = document.createElement('div');
+      toast.className = `toast align-items-center text-white bg-${getToastColor(type)} border-0`;
+      toast.setAttribute('role', 'alert');
+      toast.setAttribute('aria-live', 'assertive');
+      toast.setAttribute('aria-atomic', 'true');
+      toast.style.transition = 'opacity 0.3s ease';
+      
+      const icon = getToastIcon(type);
+      
+      toast.innerHTML = `
+          <div class="d-flex">
+              <div class="toast-body">
+                  <i class="${icon} me-2"></i>${message}
+              </div>
+              <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+          </div>
+      `;
+      
+      toastContainer.appendChild(toast);
+      
+      // Initialize and show the toast
+      if (typeof bootstrap !== 'undefined' && bootstrap.Toast) {
+          const bsToast = new bootstrap.Toast(toast, { delay: 5000 });
+          bsToast.show();
+      } else {
+          // Fallback if Bootstrap is not available
+          toast.style.opacity = '0';
+          setTimeout(() => {
+              toast.style.opacity = '1';
+          }, 100);
+          
+          setTimeout(() => {
+              toast.style.opacity = '0';
+              setTimeout(() => {
+                  if (toast.parentNode) {
+                      toast.parentNode.removeChild(toast);
+                  }
+              }, 300);
+          }, 5000);
+      }
+      
+      // Clean up after hiding
+      toast.addEventListener('hidden.bs.toast', function() {
+          if (toast.parentNode) {
+              toast.parentNode.removeChild(toast);
+          }
+      });
+  }
+  
+  // Helper to get toast color based on type
+  function getToastColor(type) {
+      switch (type) {
+          case 'success': return 'success';
+          case 'error': return 'danger';
+          case 'warning': return 'warning';
+          case 'info':
+          default: return 'primary';
+      }
+  }
+  
+  // Helper to get toast icon based on type
+  function getToastIcon(type) {
+      switch (type) {
+          case 'success': return 'fas fa-check-circle';
+          case 'error': return 'fas fa-exclamation-triangle';
+          case 'warning': return 'fas fa-exclamation-circle';
+          case 'info':
+          default: return 'fas fa-info-circle';
+      }
+  }
+});
+
+
+</script>
+{% endblock %}

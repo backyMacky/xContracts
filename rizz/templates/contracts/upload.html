@@ -1,0 +1,1486 @@
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+{% block title %}Rizz - Upload Contract{% endblock %}
+
+{% block extra_css %}
+<style>
+    .custom-container {
+        max-width: 90%;
+        margin-top: 2rem;
+    }
+
+    .card {
+        border-radius: 15px;
+        overflow: hidden;
+        border: none;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .card:hover {
+        transform: translateY(-5px);
+    }
+
+    .card-header {
+        background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+        padding: 1.5rem 2rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .card-header::after {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: linear-gradient(45deg, transparent 20%, rgba(255,255,255,0.1) 50%, transparent 80%);
+        animation: shine 3s infinite;
+    }
+
+    #drop-area {
+        border: 2px dashed #4F46E5;
+        border-radius: 12px;
+        padding: 3rem 1.5rem;
+        background-color: rgba(79, 70, 229, 0.05);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+    }
+
+    #drop-area.dragover {
+        background-color: rgba(79, 70, 229, 0.15);
+        transform: scale(1.02);
+        box-shadow: 0 8px 25px rgba(79, 70, 229, 0.15);
+        border-width: 3px;
+        border-style: dashed;
+        border-color: #4F46E5;
+    }
+
+    .file-preview-grid {
+        display: grid;
+        gap: 1.5rem;
+        margin-top: 2rem;
+        opacity: 0;
+        transform: translateY(20px);
+        animation: slideUp 0.5s ease forwards;
+    }
+
+    .file-info-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        position: relative;
+    }
+
+    .next-step-card {
+        background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+        color: white;
+        border-radius: 12px;
+        padding: 2rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        transition: transform 0.3s ease;
+    }
+
+    .next-step-card:hover {
+        transform: scale(1.02);
+    }
+
+    .progress {
+        height: 10px;
+        border-radius: 5px;
+        background-color: #e9ecef;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .progress-bar {
+        background-color: #4F46E5;
+        width: 0%;
+        transition: width 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .progress-bar.complete {
+        box-shadow: 0 0 15px rgba(79, 70, 229, 0.4);
+    }
+
+    @keyframes shine {
+        0% { transform: translateX(-50%) rotate(45deg); }
+        100% { transform: translateX(150%) rotate(45deg); }
+    }
+
+    @keyframes slideUp {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .upload-pulse {
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+    }
+    
+    /* New animations and UX enhancements */
+    .success-animation {
+        opacity: 0;
+        transform: scale(0.8);
+        animation: successPop 0.5s ease forwards;
+    }
+    
+    @keyframes successPop {
+        0% { opacity: 0; transform: scale(0.8); }
+        50% { opacity: 1; transform: scale(1.1); }
+        100% { opacity: 1; transform: scale(1); }
+    }
+    
+    .success-checkmark {
+        position: relative;
+        display: inline-block;
+        width: 60px;
+        height: 60px;
+        margin-bottom: 20px;
+    }
+    
+    .checkmark-circle {
+        position: absolute;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background-color: #4BB543;
+        opacity: 0;
+        animation: scaleIn 0.3s ease-out forwards;
+    }
+    
+    .checkmark-stem {
+        position: absolute;
+        width: 8px;
+        height: 25px;
+        background-color: white;
+        left: 28px;
+        top: 18px;
+        border-radius: 3px;
+        transform: rotate(45deg) scale(0);
+        animation: stemAnim 0.3s ease-out 0.3s forwards;
+    }
+    
+    .checkmark-kick {
+        position: absolute;
+        width: 16px;
+        height: 8px;
+        background-color: white;
+        left: 17px;
+        top: 35px;
+        border-radius: 3px;
+        transform: rotate(45deg) scale(0);
+        animation: kickAnim 0.3s ease-out 0.3s forwards;
+    }
+    
+    @keyframes scaleIn {
+        0% { opacity: 0; transform: scale(0); }
+        100% { opacity: 1; transform: scale(1); }
+    }
+    
+    @keyframes stemAnim {
+        0% { transform: rotate(45deg) scale(0); }
+        100% { transform: rotate(45deg) scale(1); }
+    }
+    
+    @keyframes kickAnim {
+        0% { transform: rotate(45deg) scale(0); }
+        100% { transform: rotate(45deg) scale(1); }
+    }
+    
+    .confetti {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        background-color: #f0f;
+        opacity: 0;
+    }
+    
+    @keyframes confettiDrop {
+        0% { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+        100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+    }
+    
+    .fade-transition {
+        transition: all 0.5s ease;
+    }
+    
+    .success-glow {
+        animation: successGlow 2s infinite;
+    }
+    
+    @keyframes successGlow {
+        0%, 100% { box-shadow: 0 0 5px rgba(16, 185, 129, 0.5); }
+        50% { box-shadow: 0 0 25px rgba(16, 185, 129, 0.8); }
+    }
+    
+    .celebrate-text {
+        animation: celebrateText 1.5s ease forwards;
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    
+    @keyframes celebrateText {
+        0% { opacity: 0; transform: translateY(20px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeOutUp {
+        from {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
+        to {
+            opacity: 0;
+            transform: translate3d(0, -20px, 0);
+        }
+    }
+    
+    @keyframes fadeInDown {
+        from {
+            opacity: 0;
+            transform: translate3d(0, -20px, 0);
+        }
+        to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
+    }
+    
+    .fadeOutUp {
+        animation: fadeOutUp 0.5s ease forwards;
+    }
+    
+    .fadeInDown {
+        animation: fadeInDown 0.5s ease forwards;
+    }
+</style>
+{% endblock extra_css %}
+
+{% block page_content %}
+<div class="container-fluid custom-container mb-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-xl-10">
+            <div class="card shadow-lg border-0 upload-pulse">
+                <div class="card-header">
+                    <h5 class="card-title mb-0 text-white">
+                        <i class="fas fa-rocket me-2"></i>Launch Contract Analysis
+                    </h5>
+                </div>
+                <div class="card-body p-md-5 p-4">
+                    <div class="d-flex align-items-center mb-4">
+                        {% if profile.profile_picture %}
+                            <img src="{{ profile.profile_picture.url }}" alt="Profile Picture" class="rounded-circle me-3" style="width: 50px; height: 50px; object-fit: cover;">
+                        {% else %}
+                            <div class="bg-primary text-white rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                <i class="fas fa-user"></i>
+                            </div>
+                        {% endif %}
+                        <div>
+                            <h6 class="mb-0">{{ user.get_full_name|default:user.username }}</h6>
+                            <small class="text-muted">{{ profile.bio|truncatechars:30|default:"Contract Manager" }}</small>
+                        </div>
+                        
+                        <!-- Quick stats section -->
+                        <div class="ms-auto d-none d-md-flex">
+                            <div class="text-center me-4">
+                                <div class="bg-light rounded-circle p-3 mb-1 shadow-sm">
+                                    <i class="fas fa-file-upload text-primary"></i>
+                                </div>
+                                <small class="d-block text-muted">{{ upload_count|default:"0" }}</small>
+                                <small class="d-block text-muted">Uploads</small>
+                            </div>
+                            <div class="text-center">
+                                <div class="bg-light rounded-circle p-3 mb-1 shadow-sm">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                </div>
+                                <small class="d-block text-muted">{{ completed_count|default:"0" }}</small>
+                                <small class="d-block text-muted">Completed</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Two-column layout -->
+                    <div class="row mb-4">
+                        <!-- Left column: Process steps -->
+                        <div class="col-12 col-md-5">
+                            <div class="mb-4">
+                                <h4 class="mb-3"><i class="fas fa-magic me-2 text-purple"></i>3-Step Magic Process</h4>
+                                <div class="d-grid gap-3">
+                                    <div class="d-flex align-items-center bg-light p-3 rounded-3">
+                                        <div class="bg-primary text-white rounded-circle me-3 p-2">
+                                            <i class="fas fa-cloud-upload-alt fa-lg"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0">Upload</h6>
+                                            <small class="text-muted">PDF or DOCX files up to 10MB</small>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center bg-light p-3 rounded-3">
+                                        <div class="bg-info text-white rounded-circle me-3 p-2">
+                                            <i class="fas fa-search fa-lg"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0">Analyze</h6>
+                                            <small class="text-muted">AI extracts key information</small>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center bg-light p-3 rounded-3">
+                                        <div class="bg-success text-white rounded-circle me-3 p-2">
+                                            <i class="fas fa-file-signature fa-lg"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0">Review</h6>
+                                            <small class="text-muted">Get actionable insights</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- File type badges -->
+                                <div class="mt-3 text-center">
+                                    <span class="badge bg-success me-2" data-bs-toggle="tooltip" title="Supported format">
+                                        <i class="fas fa-file-pdf me-1"></i>PDF
+                                    </span>
+                                    <span class="badge bg-success" data-bs-toggle="tooltip" title="Supported format">
+                                        <i class="fas fa-file-word me-1"></i>DOCX
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Right column: Upload zone -->
+                        <div class="col-12 col-md-7">
+                            <form method="post" enctype="multipart/form-data" id="upload-form">
+                                {% csrf_token %}
+                                <div class="upload-container">
+                                    <div class="text-center p-4" id="drop-area">
+                                        <div class="position-relative">
+                                            <div class="upload-icon-container mb-3">
+                                                <i class="fas fa-file-import fa-3x text-primary"></i>
+                                                <div class="position-absolute top-0 start-100 translate-middle">
+                                                    <span class="badge bg-danger rounded-pill">+</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <h5 class="fw-bold mb-2">Drop Your Contract Here</h5>
+                                        <p class="text-muted mb-3">or</p>
+                                        <label class="btn btn-primary px-4 py-2 rounded-pill">
+                                            <i class="fas fa-folder-open me-2"></i> Explore Files
+                                            <input type="file" name="file" hidden accept=".pdf,.docx" id="file-input">
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="file-preview-grid" id="file-preview" style="display: none;">
+                                    <div class="row">
+                                        <div class="col-md-7">
+                                            <div class="file-info-card">
+                                                <h6 class="mb-3"><i class="fas fa-file-certificate me-2"></i>Document Snapshot</h6>
+                                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                                    <div>
+                                                        <div class="fw-bold" id="file-name">-</div>
+                                                        <div class="text-muted small" id="file-size">-</div>
+                                                    </div>
+                                                    <span id="file-type-icon" class="fa-stack fa-2x">
+                                                        <i class="fas fa-circle fa-stack-2x text-light"></i>
+                                                        <i class="fas fa-file fa-stack-1x text-primary"></i>
+                                                    </span>
+                                                </div>
+                                                <div class="progress">
+                                                    <div class="progress-bar"></div>
+                                                </div>
+                                                <div class="text-end mt-2">
+                                                    <small class="text-muted"><i class="fas fa-shield-alt me-1"></i>Secure Upload</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-5">
+                                            <div class="next-step-card h-100">
+                                                <div class="mb-2">
+                                                    <i class="fas fa-microscope fa-2x text-light"></i>
+                                                </div>
+                                                <h5 class="mb-3">Ready for Analysis</h5>
+                                                <button type="button" id="next-button" class="btn btn-light px-4 py-2 rounded-pill hover-lift">
+                                                    Continue <i class="fas fa-arrow-right ms-2"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Additional Context Section -->
+                                <div class="mt-4" id="additional-context" style="display: none;">
+                                    <div class="card border-0 shadow-sm">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0"><i class="fas fa-comment-alt me-2"></i>Additional Context</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="alert alert-info mb-3">
+                                                <i class="fas fa-info-circle me-2"></i>
+                                                Any additional context you provide (text or voice) will be used to enhance the document analysis and included as "user added context about document" in the AI analysis.
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="text-message" class="form-label">Text Message</label>
+                                                <textarea class="form-control" name="text_message" id="text-message" rows="3" placeholder="Add any additional notes or context about this contract..."></textarea>
+                                            </div>
+                                            
+                                            <div class="voice-recording mt-3">
+                                                <label class="form-label">Voice Message</label>
+                                                <div class="d-flex align-items-center">
+                                                    <button type="button" id="record-button" class="btn btn-outline-danger me-2">
+                                                        <i class="fas fa-microphone me-1"></i> Start Recording
+                                                    </button>
+                                                    <span id="recording-status" class="text-muted small"></span>
+                                                </div>
+                                                <div class="audio-preview mt-2" style="display: none;">
+                                                    <audio id="audio-preview" controls class="w-100"></audio>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                            
+                            <div id="upload-success" style="display:none;" class="card shadow-lg p-4 text-center border-0 mt-4" style="border-radius: 15px;">
+                                <div class="success-animation">
+                                    <div class="success-checkmark">
+                                        <div class="checkmark-circle"></div>
+                                        <div class="checkmark-stem"></div>
+                                        <div class="checkmark-kick"></div>
+                                    </div>
+                                    <h5 class="mb-3 celebrate-text">Upload Successful!</h5>
+                                    <div class="bg-success text-white p-3 rounded success-glow">
+                                        <h4 class="mb-0"><i class="fas fa-check-circle me-2"></i>Your contract is ready for analysis</h4>
+                                    </div>
+                                    <p class="mt-3 celebrate-text" style="animation-delay: 0.3s;">Processing will begin immediately</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Recent uploads section at the bottom -->
+                    {% if user.is_authenticated and not request.session.is_trial_session %}
+                    <div class="row mt-5">
+                        <div class="col-12">
+                            <div class="card shadow-sm border-0">
+                                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-0"><i class="fas fa-history me-2"></i>Recent Uploads</h6>
+                                    <a href="{% url 'pages:recent_contracts' %}" class="btn btn-sm btn-outline-primary">View All</a>
+                                </div>
+                                <div class="card-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover mb-0">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>File Name</th>
+                                                    <th>Type</th>
+                                                    <th>Date</th>
+                                                    <th>Status</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for upload in recent_uploads|slice:":5" %}
+                                                    <tr>
+                                                        <td>
+                                                            <i class="fas fa-file-{% if upload.file_type == 'pdf' %}pdf text-danger{% else %}word text-primary{% endif %} me-2"></i>
+                                                            {{ upload.filename|default:"Document" }}
+                                                        </td>
+                                                        <td><span class="badge bg-light text-dark">{{ upload.file_type|upper }}</span></td>
+                                                        <td><small class="text-muted">{{ upload.upload_date|default:"Recent" }}</small></td>
+                                                        <td>
+                                                            {% if upload.processed %}
+                                                                <span class="badge bg-success">Completed</span>
+                                                            {% else %}
+                                                                <span class="badge bg-warning text-dark">Processing</span>
+                                                            {% endif %}
+                                                        </td>
+                                                        <td>
+                                                            <div class="btn-group btn-group-sm">
+                                                                <a href="{% url 'pages:contract_extraction' upload.id %}" class="btn btn-outline-primary">
+                                                                    <i class="fas fa-eye"></i>
+                                                                </a>
+                                                                <a href="{% url 'pages:download_contract' upload.id %}" class="btn btn-outline-secondary">
+                                                                    <i class="fas fa-download"></i>
+                                                                </a>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                {% empty %}
+                                                    <tr>
+                                                        <td colspan="5" class="text-center py-3 text-muted">
+                                                            <i class="fas fa-inbox me-2"></i>No recent uploads
+                                                        </td>
+                                                    </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock page_content %}
+
+{% block extra_js %}
+<!-- Load WebSocket scripts first -->
+<script type="module" src="{% static 'assets/js/websocket.js' %}"></script>
+<script type="module" src="{% static 'assets/js/ext_websocket.js' %}"></script>
+<script type="module" src="{% static 'assets/js/contract_status.js' %}"></script>
+
+<script>
+    // Add global error handling for WebSocket JSON parse errors
+    window.addEventListener('error', function(event) {
+        // Check if this is a JSON parse error from WebSocket
+        if (event.error && event.error.message && 
+            event.error.message.includes('JSON') && 
+            event.filename && event.filename.includes('websocket')) {
+            
+            console.warn('Caught WebSocket JSON parse error:', event.error.message);
+            event.preventDefault(); // Prevent the error from propagating
+            return true; // Indicate we've handled it
+        }
+    });
+
+    // Enable debug mode for better diagnostics
+    const DEBUG_MODE = true;
+
+    // Debug logger function
+    function debugLog(message, data) {
+        if (DEBUG_MODE) {
+            if (data) {
+                console.log(`[DEBUG] ${message}`, data);
+            } else {
+                console.log(`[DEBUG] ${message}`);
+            }
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const dropArea = document.getElementById('drop-area');
+        const fileInput = document.getElementById('file-input');
+        const filePreview = document.getElementById('file-preview');
+        const fileName = document.getElementById('file-name');
+        const fileSize = document.getElementById('file-size');
+        const fileTypeIcon = document.getElementById('file-type-icon');
+        const uploadForm = document.getElementById('upload-form');
+        const nextButton = document.getElementById('next-button');
+        const uploadContainer = document.querySelector('.upload-container');
+
+        // Check if CONTRACT_ID already exists in a hidden input (from previous uploads)
+        const existingContractID = document.getElementById('CONTRACT_ID');
+        if (existingContractID && existingContractID.value) {
+            window.CONTRACT_ID = existingContractID.value;
+            console.info('Found existing CONTRACT_ID in hidden input:', window.CONTRACT_ID);
+        } else {
+            console.info('No existing CONTRACT_ID found in DOM');
+        }
+
+        // Add CSS animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeOutUp {
+                from {
+                    opacity: 1;
+                    transform: translate3d(0, 0, 0);
+                }
+                to {
+                    opacity: 0;
+                    transform: translate3d(0, -20px, 0);
+                }
+            }
+            
+            @keyframes fadeInDown {
+                from {
+                    opacity: 0;
+                    transform: translate3d(0, -20px, 0);
+                }
+                to {
+                    opacity: 1;
+                    transform: translate3d(0, 0, 0);
+                }
+            }
+            
+            .fadeOutUp {
+                animation: fadeOutUp 0.5s ease forwards;
+            }
+            
+            .fadeInDown {
+                animation: fadeInDown 0.5s ease forwards;
+            }
+        `;
+        document.head.appendChild(style);
+
+        // File input change handler
+        fileInput.addEventListener('change', function(e) {
+            handleFiles(this.files);
+        });
+
+        // Drag and drop handlers
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, unhighlight, false);
+        });
+
+        dropArea.addEventListener('drop', handleDrop, false);
+
+        function highlight() {
+            dropArea.classList.add('dragover');
+        }
+
+        function unhighlight() {
+            dropArea.classList.remove('dragover');
+        }
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+
+        function handleFiles(files) {
+            if (files.length > 0) {
+                const file = files[0];
+                const fileExtension = file.name.split('.').pop().toLowerCase();
+                
+                // Validate file type
+                if (fileExtension !== 'pdf' && fileExtension !== 'docx') {
+                    alert('Please upload only PDF or DOCX files');
+                    return;
+                }
+                
+                // Display file info
+                fileName.textContent = file.name;
+                fileSize.textContent = formatFileSize(file.size);
+                
+                // Update icon based on file type
+                if (fileExtension === 'pdf') {
+                    if (fileTypeIcon.querySelector('.fa-file')) {
+                        fileTypeIcon.querySelector('.fa-file').className = 'fas fa-file-pdf fa-stack-1x text-primary';
+                    } else if (fileTypeIcon.querySelector('.fa-file-pdf')) {
+                        fileTypeIcon.querySelector('.fa-file-pdf').className = 'fas fa-file-pdf fa-stack-1x text-primary';
+                    } else if (fileTypeIcon.querySelector('.fa-file-word')) {
+                        fileTypeIcon.querySelector('.fa-file-word').className = 'fas fa-file-pdf fa-stack-1x text-primary';
+                    }
+                } else if (fileExtension === 'docx') {
+                    if (fileTypeIcon.querySelector('.fa-file')) {
+                        fileTypeIcon.querySelector('.fa-file').className = 'fas fa-file-word fa-stack-1x text-primary';
+                    } else if (fileTypeIcon.querySelector('.fa-file-pdf')) {
+                        fileTypeIcon.querySelector('.fa-file-pdf').className = 'fas fa-file-word fa-stack-1x text-primary';
+                    } else if (fileTypeIcon.querySelector('.fa-file-word')) {
+                        fileTypeIcon.querySelector('.fa-file-word').className = 'fas fa-file-word fa-stack-1x text-primary';
+                    }
+                }
+                
+                // IMPORTANT: Update the file input with the dropped file
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                fileInput.files = dataTransfer.files;
+                
+                // Animate transition from drop area to file preview
+                dropArea.classList.add('fadeOutUp');
+                
+                setTimeout(() => {
+                    uploadContainer.style.display = 'none';
+                    filePreview.style.display = 'grid';
+                    filePreview.classList.add('fadeInDown');
+                    document.getElementById('additional-context').style.display = 'block';
+                    document.getElementById('additional-context').classList.add('fadeInDown');
+                }, 500);
+            }
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' bytes';
+            else if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+            else return (bytes / 1048576).toFixed(1) + ' MB';
+        }
+
+        // Simulate upload progress
+        const simulateUploadProgress = () => {
+            const progressBar = document.querySelector('.progress-bar');
+            let width = 0;
+            progressBar.style.width = '0%';
+            
+            return new Promise((resolve) => {
+                const interval = setInterval(() => {
+                    width += 5;
+                    progressBar.style.width = width + '%';
+                    if (width >= 100) {
+                        clearInterval(interval);
+                        progressBar.classList.add('complete');
+                        // Fix for null reference error - using more specific selectors and proper checks
+                        const iconElement = fileTypeIcon.querySelector('.fa-file-pdf, .fa-file-word');
+                        if (iconElement) {
+                            iconElement.classList.add('text-success');
+                        }
+                        resolve();
+                    }
+                }, 100);
+            });
+        };
+
+        // Add hover effect to continue button
+        nextButton.addEventListener('mouseover', function() {
+            this.querySelector('i').style.transform = 'translateX(5px)';
+        });
+
+        nextButton.addEventListener('mouseout', function() {
+            this.querySelector('i').style.transform = 'translateX(0)';
+        });
+        
+        // Voice recording logic
+        const recordButton = document.getElementById('record-button');
+        const recordingStatus = document.getElementById('recording-status');
+        const audioPreview = document.getElementById('audio-preview');
+        const audioPreviewContainer = document.querySelector('.audio-preview');
+        let mediaRecorder;
+        let audioChunks = [];
+        
+        recordButton.addEventListener('click', async () => {
+            if (!mediaRecorder || mediaRecorder.state === 'inactive') {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    mediaRecorder.start();
+                    audioChunks = [];
+
+                    mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+                    mediaRecorder.onstop = () => {
+                        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                        const audioURL = URL.createObjectURL(audioBlob);
+                        audioPreview.src = audioURL;
+                        audioPreviewContainer.style.display = 'block';
+                        
+                        // Add the audio blob to the form data
+                        const audioFile = new File([audioBlob], "voice_message.webm", { 
+                            type: "audio/webm" 
+                        });
+                        
+                        // Create a hidden input for the audio file and add to form
+                        const existingAudioInput = document.getElementById('voice-recording-input');
+                        if (existingAudioInput) {
+                            existingAudioInput.remove();
+                        }
+                        
+                        const audioInput = document.createElement('input');
+                        audioInput.type = 'file';
+                        audioInput.id = 'voice-recording-input';
+                        audioInput.name = 'voice_message';
+                        audioInput.style.display = 'none';
+                        
+                        // Use DataTransfer to set the file
+                        const dataTransfer = new DataTransfer();
+                        dataTransfer.items.add(audioFile);
+                        audioInput.files = dataTransfer.files;
+                        
+                        uploadForm.appendChild(audioInput);
+                    };
+
+                    recordingStatus.textContent = "Recording...";
+                    recordingStatus.classList.add('text-danger');
+                    recordButton.innerHTML = '<i class="fas fa-stop-circle me-1"></i> Stop Recording';
+                    recordButton.classList.replace('btn-outline-danger', 'btn-danger');
+                } catch (err) {
+                    console.error('Error accessing microphone:', err);
+                    alert('Could not access your microphone. Please check your browser permissions.');
+                }
+            } else {
+                mediaRecorder.stop();
+                recordingStatus.textContent = "Recording stopped";
+                recordingStatus.classList.remove('text-danger');
+                recordButton.innerHTML = '<i class="fas fa-microphone me-1"></i> Start Recording';
+                recordButton.classList.replace('btn-danger', 'btn-outline-danger');
+            }
+        });
+        
+        // Handle next button click to show success message
+        nextButton.addEventListener('click', function() {
+            // Check if a file is selected
+            if (fileInput.files.length === 0) {
+                alert('Please select a file to upload');
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            const fileExtension = file.name.split('.').pop().toLowerCase();
+            
+            // Final validation of file type
+            if (fileExtension !== 'pdf' && fileExtension !== 'docx') {
+                alert('Please upload only PDF or DOCX files');
+                return;
+            }
+            
+            // Check file size (max 10MB)
+            const maxSizeInBytes = 10 * 1024 * 1024; // 10MB
+            if (file.size > maxSizeInBytes) {
+                alert('File size exceeds 10MB limit. Please choose a smaller file.');
+                return;
+            }
+            
+            // Check if CSRF token is present
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]');
+            if (!csrfToken) {
+                console.error('CSRF token is missing - form cannot be submitted safely');
+                alert('Security token missing. Please refresh the page and try again.');
+                return;
+            }
+            
+            // Disable the button to prevent multiple submissions
+            nextButton.disabled = true;
+            nextButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Processing...';
+            
+            // First simulate the upload progress and wait for it to complete
+            simulateUploadProgress().then(() => {
+                // Create form data to submit
+                const formData = new FormData(uploadForm);
+                
+                // Make sure text message is included in formData
+                const textMessage = document.getElementById('text-message').value.trim();
+                if (textMessage) {
+                    formData.set('text_message', textMessage);
+                }
+                
+                // Make sure voice recording is included in formData
+                const voiceRecordingInput = document.getElementById('voice-recording-input');
+                if (voiceRecordingInput && voiceRecordingInput.files.length > 0) {
+                    formData.set('voice_message', voiceRecordingInput.files[0]);
+                }
+                
+                // Log form data for debugging
+                debugLog("Form data being submitted:");
+                for (let [key, value] of formData.entries()) {
+                    if (value instanceof File) {
+                        debugLog(`- ${key}: File '${value.name}' (${formatFileSize(value.size)}, ${value.type})`);
+                    } else {
+                        debugLog(`- ${key}: ${value}`);
+                    }
+                }
+                
+                // Log CSRF token presence
+                debugLog("CSRF token present:", !!document.querySelector('[name=csrfmiddlewaretoken]')?.value);
+                
+                // Submit the form and handle the response
+                const uploadUrl = uploadForm.action || window.location.href;
+                debugLog("Submitting to URL:", uploadUrl);
+                
+                fetch(uploadUrl, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-Process-Immediately': 'true'  // Add special header to signal immediate processing
+                    },
+                    credentials: 'same-origin'  // Include cookies (for CSRF)
+                })
+                .then(response => {
+                    console.log('Server response status:', response.status);
+                    console.log('Response headers:', [...response.headers.entries()]);
+                    
+                    if (!response.ok) {
+                        return response.text().then(text => {
+                            console.error('Full server error response:', text);
+                            
+                            // Try to extract more useful error information
+                            let errorMessage = `Server error (${response.status})`;
+                            
+                            // Look for common Django error patterns in the HTML
+                            if (text.includes('Exception Value:')) {
+                                const exceptionMatch = text.match(/Exception Value:[^\n]*\n\s*(.*?)(\n|<)/);
+                                if (exceptionMatch && exceptionMatch[1]) {
+                                    errorMessage += ': ' + exceptionMatch[1].trim();
+                                }
+                            }
+                            
+                            throw new Error(errorMessage);
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Server response data:', data);
+                    
+                    if (data.status === 'error' || data.error) {
+                        throw new Error(data.message || data.error || 'Unknown server error');
+                    }
+                    
+                    if (data.status === 'success') {
+                        // Enhanced logging for contract ID
+                        console.info('Contract upload successful, received response:', data);
+                        
+                        // Check for direct contract_id first, then try to extract from redirect_url
+                        if (!data.contract_id && data.redirect_url) {
+                            // Extract contract_id from redirect URL 
+                            // URL format: /pages/contracts/{contract_id}/extraction/step1/?step=1
+                            const urlParts = data.redirect_url.split('/');
+                            const contractsIndex = urlParts.indexOf('contracts');
+                            if (contractsIndex !== -1 && contractsIndex + 1 < urlParts.length) {
+                                data.contract_id = urlParts[contractsIndex + 1];
+                                console.log('Extracted contract_id from redirect_url:', data.contract_id);
+                            }
+                        }
+                        
+                        // Validate that server returned or we extracted a contract_id
+                        if (!data.contract_id) {
+                            console.error('Server returned success but no contract_id was provided or could be extracted!');
+                            alert('Server error: Missing contract ID. Please try again or contact support.');
+                            nextButton.disabled = false;
+                            nextButton.innerHTML = 'Continue <i class="fas fa-arrow-right ms-2"></i>';
+                            return;
+                        }
+                        
+                        // Store the contract ID in a global variable 
+                        window.CONTRACT_ID = data.contract_id;
+                        console.log('Set window.CONTRACT_ID =', window.CONTRACT_ID);
+                        
+                        // Store the unique view link if provided
+                        if (data.unique_view_link) {
+                            window.UNIQUE_VIEW_LINK = data.unique_view_link;
+                            // Also save in localStorage for access from extraction page
+                            localStorage.setItem(`contract_view_link_${data.contract_id}`, data.unique_view_link);
+                            console.log('Stored unique view link:', window.UNIQUE_VIEW_LINK);
+                        }
+                        
+                        // Create a hidden input for the contract ID
+                        const contractIdInput = document.createElement('input');
+                        contractIdInput.type = 'hidden';
+                        contractIdInput.id = 'CONTRACT_ID';
+                        contractIdInput.value = data.contract_id;
+                        document.body.appendChild(contractIdInput);
+                        console.log('Added hidden input with CONTRACT_ID =', contractIdInput.value);
+                        
+                        // Run an immediate check to confirm we can access the ID
+                        const verifyId = document.getElementById('CONTRACT_ID')?.value;
+                        if (verifyId) {
+                            console.log('Verified CONTRACT_ID accessible in DOM:', verifyId);
+                        } else {
+                            console.warn('CONTRACT_ID element appears to be missing after creation');
+                        }
+                        
+                        // Add a direct_redirect flag to bypass status checks if the server tells us to
+                        const directRedirect = data.direct_redirect === true || data.ready_for_step1 === true;
+                        
+                        // If server indicates we can redirect immediately, set this flag
+                        window.canDirectRedirect = directRedirect;
+                        console.log('Direct redirect enabled:', window.canDirectRedirect);
+                        
+                        // Explicitly trigger processing start via a separate request
+                        if (window.CONTRACT_ID) {
+                            fetch(`/pages/contracts/${window.CONTRACT_ID}/status/`, {
+                                method: 'POST',  // Use POST to signal processing should start
+                                headers: {
+                                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                                    'Content-Type': 'application/json',
+                                    'X-Start-Processing': 'true'  // Signal to start processing
+                                },
+                                body: JSON.stringify({ start_processing: true })
+                            })
+                            .then(procResponse => procResponse.json())
+                            .catch(err => console.error('Error triggering processing:', err));
+                        }
+                        
+                        // Show single success message with Swal
+                        Swal.fire({
+                            title: 'Upload Successful!',
+                            html: `
+                                <div class="success-animation">
+                                    <div class="success-checkmark">
+                                        <div class="checkmark-circle"></div>
+                                        <div class="checkmark-stem"></div>
+                                        <div class="checkmark-kick"></div>
+                                    </div>
+                                    <h5 class="mb-3 celebrate-text">Your contract has been uploaded successfully!</h5>
+                                    <div class="bg-success text-white p-3 rounded success-glow">
+                                        <h4 class="mb-0"><i class="fas fa-check-circle me-2"></i>Starting Extraction Process</h4>
+                                    </div>
+                                    <div class="mt-4">
+                                        <div class="progress" style="height: 10px;">
+                                            <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                                        </div>
+                                        <p class="mt-2 text-muted">Initializing contract analysis...</p>
+                                    </div>
+                                </div>
+                            `,
+                            showConfirmButton: false,
+                            allowOutsideClick: false,
+                            didOpen: () => {
+                                // Animate progress bar
+                                const progressBar = Swal.getHtmlContainer().querySelector('.progress-bar');
+                                const progressText = Swal.getHtmlContainer().querySelector('p.text-muted');
+                                let progress = 0;
+                                
+                                // Check if we can bypass status checks and redirect immediately
+                                if (window.canDirectRedirect && window.CONTRACT_ID) {
+                                    console.log('Direct redirect enabled - bypassing status checks');
+                                    // Quickly animate to 100%
+                                    const quickProgress = setInterval(() => {
+                                        if (progress < 100) {
+                                            progress += 10;
+                                            progressBar.style.width = progress + '%';
+                                            if (progress >= 100) {
+                                                clearInterval(quickProgress);
+                                                // Add a small delay to show completion state
+                                                setTimeout(() => {
+                                                    progressText.textContent = 'Ready! Redirecting to analysis...';
+                                                    // Create transition effect before redirect
+                                                    document.body.style.opacity = '0';
+                                                    document.body.style.transition = 'opacity 0.5s ease';
+                                                    
+                                                    // Handle direct redirect to extraction step1
+                                                    setTimeout(() => {
+                                                        // If we have a redirect URL, use that
+                                                        if (data.redirect_url) {
+                                                            window.location.href = data.redirect_url;
+                                                        }
+                                                        // Otherwise if we have a contract ID from status update, use that
+                                                        else if (data.contract_id) {
+                                                            window.location.href = `/pages/contracts/${data.contract_id}/extraction/?step=1`;
+                                                        } 
+                                                        // Fall back to our stored contract ID
+                                                        else {
+                                                            window.location.href = `/pages/contracts/${window.CONTRACT_ID}/extraction/?step=1`;
+                                                        }
+                                                    }, 500);
+                                                }, 500);
+                                            }
+                                        }
+                                    }, 100);
+                                    return; // Exit early since we're handling redirect directly
+                                }
+                                
+                                const updateProgress = () => {
+                                    if (progress < 90) {
+                                        progress += 5;
+                                        progressBar.style.width = progress + '%';
+                                        if (progress < 30) {
+                                            progressText.textContent = 'Analyzing document structure...';
+                                        } else if (progress < 60) {
+                                            progressText.textContent = 'Extracting key information...';
+                                        } else {
+                                            progressText.textContent = 'Preparing for detailed analysis...';
+                                        }
+                                    }
+                                };
+                                
+                                const progressInterval = setInterval(updateProgress, 500);
+                                
+                                // Check contract status periodically
+                                const checkStatus = async () => {
+                                    try {
+                                        // Use the stored contract ID directly
+                                        const contractId = window.CONTRACT_ID;
+                                        if (!contractId) {
+                                            console.warn("No contract ID available yet. Skipping status check.", {
+                                                'element_value': document.getElementById('CONTRACT_ID')?.value || 'not found'
+                                            });
+                                            return;
+                                        }
+                                        
+                                        console.log('Checking status for contract ID:', contractId);
+                                        
+                                        const statusResponse = await fetch(`/pages/contracts/${contractId}/status/`, {
+                                            method: 'GET',
+                                            headers: {
+                                                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                                            }
+                                        });
+                                        
+                                        const statusData = await statusResponse.json();
+                                        
+                                        if (statusData.status === 'success' && statusData.ready_for_step1 === true) {
+                                            clearInterval(progressInterval);
+                                            clearInterval(statusCheckInterval);
+                                            
+                                            // Clear the timeout since we're redirecting naturally
+                                            if (window.statusCheckTimeout) {
+                                                clearTimeout(window.statusCheckTimeout);
+                                            }
+                                            
+                                            progressBar.style.width = '100%';
+                                            progressText.textContent = 'Extraction complete! Redirecting to analysis...';
+                                            
+                                            // Add a small delay to show completion state
+                                            setTimeout(() => {
+                                                // Create transition effect before redirect
+                                                document.body.style.opacity = '0';
+                                                document.body.style.transition = 'opacity 0.5s ease';
+                                                
+                                                // Clear status check interval
+                                                if (window.statusCheckInterval) {
+                                                    clearInterval(window.statusCheckInterval);
+                                                }
+                                                
+                                                // Close WebSocket before navigation
+                                                if (window.wsManager) {
+                                                    console.log('Manually closing WebSocket connection before navigation');
+                                                    try {
+                                                        window.wsManager.close();
+                                                        window.wsManager = null;
+                                                    } catch (e) {
+                                                        console.error('Error closing WebSocket:', e);
+                                                    }
+                                                }
+                                                
+                                                // CRITICAL: Persist contract ID in multiple storage options before navigation
+                                                if (window.CONTRACT_ID) {
+                                                    console.log('Persisting contract ID before navigation:', window.CONTRACT_ID);
+                                                    try {
+                                                        // Add to localStorage and sessionStorage
+                                                        localStorage.setItem('current_contract_id', window.CONTRACT_ID);
+                                                        sessionStorage.setItem('current_contract_id', window.CONTRACT_ID);
+                                                        
+                                                        // Create a hidden form to POST the contract ID to the next page
+                                                        const hiddenForm = document.createElement('form');
+                                                        hiddenForm.method = 'POST';
+                                                        hiddenForm.action = `/pages/contracts/${window.CONTRACT_ID}/extraction/?step=1`;
+                                                        
+                                                        // Add CSRF token
+                                                        const csrfInput = document.createElement('input');
+                                                        csrfInput.type = 'hidden';
+                                                        csrfInput.name = 'csrfmiddlewaretoken';
+                                                        csrfInput.value = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                                                        hiddenForm.appendChild(csrfInput);
+                                                        
+                                                        // Add contract ID
+                                                        const contractInput = document.createElement('input');
+                                                        contractInput.type = 'hidden';
+                                                        contractInput.name = 'contract_id';
+                                                        contractInput.value = window.CONTRACT_ID;
+                                                        hiddenForm.appendChild(contractInput);
+                                                        
+                                                        // Submit the form if GET navigation fails (backup approach)
+                                                        setTimeout(() => {
+                                                            // If we're still on the same page after timeout, try form submission
+                                                            document.body.appendChild(hiddenForm);
+                                                            hiddenForm.submit();
+                                                        }, 2000);
+                                                    } catch (e) {
+                                                        console.error('Error persisting contract ID:', e);
+                                                    }
+                                                }
+                                                
+                                                // Handle direct redirect to extraction step1
+                                                setTimeout(() => {
+                                                    // If we have a redirect URL, use that
+                                                    if (statusData.redirect_url) {
+                                                        window.location.href = statusData.redirect_url;
+                                                    }
+                                                    // Otherwise if we have a contract ID from status update, use that
+                                                    else if (statusData.contract_id) {
+                                                        window.location.href = `/pages/contracts/${statusData.contract_id}/extraction/?step=1`;
+                                                    } 
+                                                    // Fall back to our stored contract ID
+                                                    else {
+                                                        window.location.href = `/pages/contracts/${window.CONTRACT_ID}/extraction/?step=1`;
+                                                    }
+                                                }, 500);
+                                            }, 500);
+                                        } else if (statusData.status === 'success') {
+                                            // Update contract ID if server now provides it
+                                            if (statusData.contract_id && statusData.contract_id !== window.CONTRACT_ID) {
+                                                console.log('Updating contract ID from status response:', statusData.contract_id);
+                                                window.CONTRACT_ID = statusData.contract_id;
+                                                
+                                                // Update hidden input
+                                                const contractIdInput = document.getElementById('CONTRACT_ID');
+                                                if (contractIdInput) {
+                                                    contractIdInput.value = statusData.contract_id;
+                                                }
+                                            }
+                                        
+                                            // Update progress based on server data
+                                            if (statusData.processing_percentage) {
+                                                progress = statusData.processing_percentage;
+                                                progressBar.style.width = `${progress}%`;
+                                                
+                                                // Update status message based on progress
+                                                if (progress < 30) {
+                                                    progressText.textContent = 'Analyzing document structure...';
+                                                } else if (progress < 60) {
+                                                    progressText.textContent = 'Extracting key information...';
+                                                } else if (progress < 90) {
+                                                    progressText.textContent = 'Finalizing extraction...';
+                                                } else {
+                                                    progressText.textContent = 'Almost ready...';
+                                                }
+                                            }
+                                            
+                                            // Initialize WebSocket only when processing starts and we have a contract ID
+                                            if (!window.wsManager && progress > 0 && window.CONTRACT_ID) {
+                                                try {
+                                                    console.log('Initializing WebSocket with CONTRACT_ID:', window.CONTRACT_ID);
+                                                    
+                                                    // Add a delay to ensure Daphne is ready
+                                                    setTimeout(() => {
+                                                        // Check if the EnhancedWebSocketManager class is available
+                                                        if (typeof EnhancedWebSocketManager === 'undefined') {
+                                                            console.warn('EnhancedWebSocketManager not defined. Using fallback.');
+                                                            // Skip WebSocket initialization but continue with status checks
+                                                        }
+                                                        
+                                                        window.wsManager = new EnhancedWebSocketManager(window.CONTRACT_ID, {
+                                                            heartbeatInterval: 60000,
+                                                            reconnectInterval: 3000,
+                                                            maxReconnectAttempts: 5
+                                                        });
+                                                        console.log('WebSocket manager created successfully');
+                                                        
+                                                        // Set up WebSocket event handlers
+                                                        window.wsManager.on('message', (event) => {
+                                                            try {
+                                                                // Check if event.data exists and is not undefined
+                                                                if (!event.data) {
+                                                                    console.log('Received empty WebSocket message');
+                                                                    return;
+                                                                }
+                                                                
+                                                                // Try to parse as JSON, but handle non-JSON messages gracefully
+                                                                let data;
+                                                                try {
+                                                                    data = JSON.parse(event.data);
+                                                                } catch (parseError) {
+                                                                    console.log('Received non-JSON WebSocket message:', event.data);
+                                                                    return;
+                                                                }
+                                                                
+                                                                console.log('WebSocket message received:', data);
+                                                                if (data.type === 'progress') {
+                                                                    progress = data.progress;
+                                                                    progressBar.style.width = `${progress}%`;
+                                                                    progressText.textContent = data.message || 'Processing contract...';
+                                                                }
+                                                            } catch (error) {
+                                                                console.error('Error handling WebSocket message:', error);
+                                                            }
+                                                        });
+                                                        
+                                                        window.wsManager.on('error', (error) => {
+                                                            console.error('WebSocket error:', error);
+                                                            // Don't show error to user, just log it
+                                                        });
+                                                        
+                                                        window.wsManager.on('close', () => {
+                                                            // Clean up WebSocket when processing is complete
+                                                            if (window.wsManager) {
+                                                                window.wsManager.close();
+                                                                window.wsManager = null;
+                                                            }
+                                                        });
+                                                    }, 1000);
+                                                } catch (error) {
+                                                    console.error('Error initializing WebSocket:', error);
+                                                    
+                                                    // Check if we need to trigger a direct redirect if too many WebSocket errors
+                                                    if (!window.wsErrorCount) {
+                                                        window.wsErrorCount = 1;
+                                                    } else {
+                                                        window.wsErrorCount++;
+                                                    }
+                                                    
+                                                    // After 3 WebSocket errors, force direct redirect
+                                                    if (window.wsErrorCount >= 3) {
+                                                        console.log('Multiple WebSocket errors, triggering direct redirect');
+                                                        window.canDirectRedirect = true;
+                                                        
+                                                        // Clear intervals and redirect
+                                                        clearInterval(progressInterval);
+                                                        clearInterval(statusCheckInterval);
+                                                        
+                                                        progressBar.style.width = '100%';
+                                                        progressText.textContent = 'Complete! Redirecting...';
+                                                        
+                                                        // Delay redirect to show completion
+                                                        setTimeout(() => {
+                                                            window.location.href = `/pages/contracts/${window.CONTRACT_ID}/extraction/?step=1`;
+                                                        }, 1000);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } catch (error) {
+                                        console.error("Status check error:", error);
+                                    }
+                                };
+                                
+                                // Start the status checks only if we have a contract ID
+                                if (window.CONTRACT_ID) {
+                                    console.log('Starting status checks with CONTRACT_ID =', window.CONTRACT_ID);
+                                    const statusCheckInterval = setInterval(checkStatus, 2000);
+                                    
+                                    // Store the interval ID in a global variable for cleanup
+                                    window.statusCheckInterval = statusCheckInterval;
+                                    
+                                    // Add a maximum timeout (30 seconds) to ensure we don't get stuck
+                                    window.statusCheckTimeout = setTimeout(() => {
+                                        console.log('Status check timeout reached (30s) - forcing redirect');
+                                        
+                                        // Clear intervals
+                                        clearInterval(statusCheckInterval);
+                                        if (window.wsManager) {
+                                            window.wsManager.close();
+                                        }
+                                        
+                                        // Show 100% completion
+                                        progressBar.style.width = '100%';
+                                        progressText.textContent = 'Extraction ready! Redirecting...';
+                                        
+                                        // Redirect after a brief delay
+                                        setTimeout(() => {
+                                            window.location.href = `/pages/contracts/${window.CONTRACT_ID}/extraction/?step=1`;
+                                        }, 1000);
+                                    }, 30000);
+                                } else {
+                                    console.warn("No contract ID available - status checks disabled", {
+                                        'window.CONTRACT_ID': window.CONTRACT_ID,
+                                        'hidden_input': document.getElementById('CONTRACT_ID')?.value || 'not found',
+                                        'data_received': data ? 'yes' : 'no'
+                                    });
+                                }
+                            }
+                        });
+                    } else {
+                        throw new Error(data.message || 'An error occurred');
+                    }
+                })
+                .catch(error => {
+                    console.error("Upload error:", error);
+                    
+                    // Add retry functionality and fallback
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Upload Failed',
+                        text: error.message || 'An error occurred while uploading the file.',
+                        showCancelButton: true,
+                        confirmButtonText: 'Try Again',
+                        cancelButtonText: 'Use Alternative Method'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            // Reset button state for retry
+                            nextButton.disabled = false;
+                            nextButton.innerHTML = 'Continue <i class="fas fa-arrow-right ms-2"></i>';
+                        } else if (result.dismiss === Swal.DismissReason.cancel) {
+                            // Use alternative upload method (traditional form submission)
+                            console.log("Using traditional form submission as fallback");
+                            
+                            // Create a backup form for traditional submission
+                            const backupForm = document.createElement('form');
+                            backupForm.method = 'POST';
+                            backupForm.action = uploadForm.action || window.location.href;
+                            backupForm.enctype = 'multipart/form-data';
+                            
+                            // Add CSRF token
+                            const csrfInput = document.createElement('input');
+                            csrfInput.type = 'hidden';
+                            csrfInput.name = 'csrfmiddlewaretoken';
+                            csrfInput.value = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                            backupForm.appendChild(csrfInput);
+                            
+                            // Copy the file from the original form
+                            const fileClone = document.createElement('input');
+                            fileClone.type = 'file';
+                            fileClone.name = 'file';
+                            fileClone.style.display = 'none';
+                            
+                            // Use DataTransfer to copy the selected file
+                            const dt = new DataTransfer();
+                            dt.items.add(fileInput.files[0]);
+                            fileClone.files = dt.files;
+                            backupForm.appendChild(fileClone);
+                            
+                            // Add message if exists
+                            const textMessage = document.getElementById('text-message').value.trim();
+                            if (textMessage) {
+                                const msgInput = document.createElement('input');
+                                msgInput.type = 'hidden';
+                                msgInput.name = 'text_message';
+                                msgInput.value = textMessage;
+                                backupForm.appendChild(msgInput);
+                            }
+                            
+                            // Flag for traditional submission method
+                            const flagInput = document.createElement('input');
+                            flagInput.type = 'hidden';
+                            flagInput.name = 'traditional_upload';
+                            flagInput.value = 'true';
+                            backupForm.appendChild(flagInput);
+                            
+                            // Add to document and submit
+                            document.body.appendChild(backupForm);
+                            backupForm.submit();
+                        } else {
+                            // Reset button if dialog is dismissed
+                            nextButton.disabled = false;
+                            nextButton.innerHTML = 'Continue <i class="fas fa-arrow-right ms-2"></i>';
+                        }
+                    });
+                });
+            });
+        });
+        
+        // Create confetti animation
+        function createConfetti() {
+            const colors = ['#4F46E5', '#10B981', '#F59E0B', '#EF4444', '#EC4899'];
+            const container = document.body;
+            
+            for (let i = 0; i < 100; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.width = Math.random() * 10 + 5 + 'px';
+                confetti.style.height = Math.random() * 10 + 5 + 'px';
+                confetti.style.opacity = '0';
+                confetti.style.animation = 'confettiDrop ' + (Math.random() * 3 + 2) + 's ease forwards';
+                confetti.style.animationDelay = Math.random() * 0.5 + 's';
+                
+                container.appendChild(confetti);
+                
+                // Remove confetti after animation completes
+                setTimeout(() => {
+                    confetti.remove();
+                }, 5000);
+            }
+        }
+        
+        // Initialize tooltips
+        if (typeof bootstrap !== 'undefined') {
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl)
+            });
+        }
+    });
+</script>
+{% endblock extra_js %}

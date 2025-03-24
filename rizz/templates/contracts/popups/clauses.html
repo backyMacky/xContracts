@@ -1,0 +1,100 @@
+{% extends "contracts/popups/base_popup.html" %}
+
+{% block title %}Contract Clauses{% endblock %}
+{% block header_title %}Contract Clauses{% endblock %}
+
+{% block content %}
+<ul class="nav nav-tabs" id="clausesTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="standard-tab" data-bs-toggle="tab" data-bs-target="#standard" type="button" role="tab" aria-controls="standard" aria-selected="true">
+            Standard Clauses
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="advanced-tab" data-bs-toggle="tab" data-bs-target="#advanced" type="button" role="tab" aria-controls="advanced" aria-selected="false">
+            Advanced Clauses
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="clausesTabsContent">
+    <!-- Standard Clauses Tab -->
+    <div class="tab-pane fade show active" id="standard" role="tabpanel" aria-labelledby="standard-tab">
+        <div class="card">
+            <div class="card-body">
+                {% if standard_clauses %}
+                    {% for clause in standard_clauses %}
+                    <div class="mb-4 pb-3 border-bottom">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="text-primary mb-0">{{ clause.title }}</h6>
+                            <span class="badge bg-light text-dark">Standard</span>
+                        </div>
+                        {% if clause.content %}
+                        <div class="mb-3">
+                            <p class="mb-2">{{ clause.content }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center mb-0">No standard clauses found.</p>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted text-center mb-0">No standard clauses found.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Advanced Clauses Tab -->
+    <div class="tab-pane fade" id="advanced" role="tabpanel" aria-labelledby="advanced-tab">
+        <div class="card">
+            <div class="card-body">
+                {% if advanced_clauses %}
+                    {% for clause in advanced_clauses %}
+                    <div class="mb-4 pb-3 border-bottom">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="text-warning mb-0">{{ clause.title }}</h6>
+                            <span class="badge bg-light text-dark">Advanced</span>
+                        </div>
+                        {% if clause.content %}
+                        <div class="mb-3">
+                            <p class="mb-2">{{ clause.content }}</p>
+                        </div>
+                        {% endif %}
+                        {% if clause.minimum_commitment %}
+                        <div class="mb-2">
+                            <div class="alert alert-warning py-2">
+                                <small>
+                                    <strong>Minimum Commitment:</strong> {{ clause.minimum_commitment }}
+                                </small>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if clause.volume_discounts %}
+                        <div class="mb-2">
+                            <div class="alert alert-info py-2">
+                                <small>
+                                    <strong>Volume Discounts:</strong> {{ clause.volume_discounts }}
+                                </small>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if clause.governing_law %}
+                        <div class="mb-2">
+                            <div class="alert alert-secondary py-2">
+                                <small>
+                                    <strong>Governing Law:</strong> {{ clause.governing_law }}
+                                </small>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted text-center mb-0">No advanced clauses found.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

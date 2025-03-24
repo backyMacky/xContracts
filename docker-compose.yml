@@ -1,0 +1,194 @@
+x-common-variables: &common-variables
+  DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+  DB_NAME: ${DB_NAME}
+  DB_USER: ${DB_USER}
+  DB_PASSWORD: ${DB_PASSWORD}
+  DB_HOST: ${DB_HOST}
+  DB_PORT: 5432
+  REDIS_URL: redis://redis:6379/0
+  CELERY_BROKER_URL: ${CELERY_BROKER_URL}
+  CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND}
+  CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP: "true"
+  OPENAI_API_KEY: ${OPENAI_API_KEY}
+  MPLCONFIGDIR: "/tmp"
+  CELERY_ENABLE_UTC: 1
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: postgres
+    restart: always
+    env_file: .env
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_PORT: 5432
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5433:5432"
+    networks:
+      - app_network
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: always
+    command: redis-server --appendonly yes
+    ports:
+      - "6679:6379"
+    networks:
+      - app_network
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: django-web
+    restart: always
+    user: root
+    command: >
+      bash -c "
+      mkdir -p /code/rizz/media/admin_pictures &&
+      chown -R root:root /code/rizz/media &&
+      chmod -R 777 /code/rizz/media &&
+      python manage.py migrate &&
+      python manage.py collectstatic --noinput &&
+      gunicorn config.wsgi:application --bind 0.0.0.0:8000 
+      --workers 4 
+      --timeout 120 
+      --worker-class=gthread 
+      --threads 3 
+      --worker-tmp-dir=/dev/shm 
+      --max-requests 1000 
+      --max-requests-jitter 50 
+      --log-level=debug"
+    volumes:
+      - .:/code
+      - ./rizz/media:/code/rizz/media
+      - static_volume:/code/static
+      - /dev/shm:/dev/shm
+    environment:
+      <<: *common-variables
+    env_file:
+      - .env
+    ports:
+      - "8809:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - app_network
+      
+  daphne:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: daphne-server
+    restart: always
+    user: root
+    command: ["bash", "-c", "daphne -b 0.0.0.0 -p 8000 config.asgi:application"]
+    volumes:
+      - .:/code
+    environment:
+      <<: *common-variables
+    env_file:
+      - .env
+    ports:
+      - "8808:8000"
+    depends_on:
+      - web
+      - redis
+    networks:
+      - app_network
+      
+  celery:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: celery
+    restart: always
+    user: root
+    command: >
+      bash -c "
+      mkdir -p /tmp/celery &&
+      chmod -R 777 /tmp/celery &&
+      celery -A config worker 
+      --loglevel=info 
+      --max-memory-per-child=512000"
+    volumes:
+      - .:/code
+      - ./rizz/media:/code/rizz/media
+      - celery_data:/tmp/celery
+    environment:
+      <<: *common-variables
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - app_network
+      
+  celery-beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: celery-beat
+    restart: always
+    user: root
+    command: >
+      bash -c "
+      mkdir -p /tmp/celerybeat &&
+      chmod -R 777 /tmp/celerybeat &&
+      cd /tmp/celerybeat &&
+      celery -A config beat 
+      --loglevel=info 
+      --schedule=/tmp/celerybeat/celerybeat-schedule"
+    volumes:
+      - .:/code
+      - ./rizz/media:/code/rizz/media
+      - celerybeat_data:/tmp/celerybeat
+    environment:
+      <<: *common-variables
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      celery:
+        condition: service_started
+    networks:
+      - app_network
+      
+networks:
+  app_network:
+    driver: bridge
+    
+volumes:
+  postgres_data:
+  redis_data:
+  static_volume:
+  celery_data:
+  celerybeat_data:

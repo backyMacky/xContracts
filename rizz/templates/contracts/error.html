@@ -1,0 +1,410 @@
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+{% block title %}Rizz - Error{% endblock %}
+
+{% block page_content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-exclamation-circle me-2"></i>Error Occurred
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <img src="{% static 'images/error.svg' %}" alt="Error" class="img-fluid mb-4" style="max-width: 200px;">
+                        <h4 class="text-danger">Oops! Something went wrong</h4>
+                        <p class="text-muted">{{ error|default:"An unexpected error occurred while processing your request." }}</p>
+                    </div>
+
+                    <div class="alert alert-light border">
+                        <h6 class="alert-heading">What can you do?</h6>
+                        <ul class="mb-0">
+                            <li>Try refreshing the page</li>
+                            <li>Check your internet connection</li>
+                            <li>Try uploading your document again</li>
+                            <li>Contact support if the problem persists</li>
+                        </ul>
+                    </div>
+
+                    <div class="text-center mt-4">
+                        <a href="{% url 'pages:contract_upload' %}" class="btn btn-primary me-2">
+                            <i class="fas fa-upload me-2"></i>Upload New Document
+                        </a>
+                        <a href="{% url 'pages:dashboard' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-home me-2"></i>Go to Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            {% if debug and error %}
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Error Details</h6>
+                </div>
+                <div class="card-body">
+                    <pre class="bg-light p-3 rounded"><code>{{ error }}</code></pre>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="container-fluid py-4 bg-light">
+    <!-- Analysis Summary -->
+    <div class="row">
+        <div class="col-12">
+    
+
+            <!-- Partner Information & Feedback Section -->
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-start">
+        <!-- Partner Information -->
+        <div class="card shadow-sm p-4 flex-fill me-3" style="min-width: 300px;">
+            <h5 class="text-center">Partner Information</h5>
+            <div class="bg-warning p-3 rounded">
+                <ul class="list-unstyled mb-0">
+                    <li><strong>Company Name:</strong> ABC Corp</li>
+                    <li><strong>Company Address:</strong> 123 Business St, New York, NY</li>
+                    <li><strong>Phone Number:</strong> (123) 456-7890</li>
+                    <li><strong>Email:</strong> contact@abccorp.com</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Feedback Section with Interactive Stars -->
+        <div class="card shadow-sm p-4 flex-fill text-center" style="min-width: 300px;">
+            <h5>Rate Your Experience</h5>
+            <p>Click on the stars to leave a message</p>
+            <div id="star-rating" class="mb-3">
+                <i class="fas fa-star text-secondary" onclick="rateExperience(1)"></i>
+                <i class="fas fa-star text-secondary" onclick="rateExperience(2)"></i>
+                <i class="fas fa-star text-secondary" onclick="rateExperience(3)"></i>
+                <i class="fas fa-star text-secondary" onclick="rateExperience(4)"></i>
+                <i class="fas fa-star text-secondary" onclick="rateExperience(5)"></i>
+            </div>
+            <textarea id="feedbackMessage" class="form-control mb-3" placeholder="Leave your message here..."></textarea>
+            <button class="btn btn-primary" onclick="submitFeedback()">Submit Feedback</button>
+        </div>
+    </div>
+</div>
+
+ 
+
+<!-- File Statistics & Sharing Options -->
+<div class="container py-4">
+    <h3 class="text-center">File Management & Sharing</h3>
+    <p class="text-center text-muted">Manage and share extracted data effortlessly</p>
+    
+    <div class="row mt-4">
+        <!-- File Statistics -->
+        <div class="col-md-6 text-center">
+            <div class="card shadow-sm p-4">
+                <i class="fas fa-file-alt fa-3x text-primary mb-3"></i>
+                <h5>File Statistics</h5>
+                <p class="text-muted">View details of extracted items, including file name and count of extracted data.</p>
+            </div>
+        </div>
+
+   <!-- Share & Export Section -->
+<div class="container my-4">
+    <div class="row justify-content-center">
+        <!-- Share Export Button -->
+        <div class="col-md-6">
+            <div class="card shadow-sm p-4 text-center">
+                <i class="fas fa-share-square fa-3x text-primary mb-3"></i>
+                <h5>Share Export</h5>
+                <p class="text-muted">Select a format and share the export via email.</p>
+                <button class="btn btn-primary w-100" onclick="shareExport()">
+                    <i class="fas fa-share"></i> Share Export
+                </button>
+            </div>
+        </div>
+
+        <!-- Email Sharing Option -->
+        <div class="col-md-6">
+            <div class="card shadow-sm p-4 text-center">
+                <i class="fas fa-envelope fa-3x text-success mb-3"></i>
+                <h5>Email Sharing</h5>
+                <p class="text-muted">Share the contract file via email.</p>
+                <button type="button" class="btn btn-success w-100" onclick="shareFile()">
+                    <i class="fas fa-paper-plane"></i> Send Email
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+ 
+            <!-- Analysis Sections -->
+            <h3>General summary & Analysis</h>
+            {% for section_key, section in summary_sections.items %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">{{ section.title }}</h5>
+                    <div>
+                        <button class="btn btn-light btn-sm" onclick="handleSectionEdit('{{ section_key }}')">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-light btn-sm" onclick="handleSectionRegenerate('{{ section_key }}')">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p>{{ section.content|default:"No content available" }}</p>
+                </div>
+            </div>
+            {% endfor %}
+
+         
+        <!-- Extracted Terms Table -->
+<div class="card shadow-lg my-4">
+    <div class="card-header bg-light text-success d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Extracted Terms by Category</h5>
+        <button class="btn btn-warning" onclick="handleRedoAllTerms()">
+            <i class="fas fa-sync-alt me-2"></i>Redo All Terms
+        </button>
+    </div>
+    <div class="card-body">
+        {% for category, terms in categorized_terms.items %}
+            <div class="mb-4">
+                <h6 class="fw-bold">{{ category }}</h6>
+                {% if terms %}
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead class="table-#20c997">
+                                <tr>
+                                    <th>Term</th>
+                                    <th>Description</th>
+                                    <th>Risk Level</th>
+                                    <th>Compliance</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for term in terms %}
+                                    <tr data-term-id="{{ term.id }}">
+                                        <td data-field="term">{{ term.term }}</td>
+                                        <td data-field="description">{{ term.description }}</td>
+                                        <td>
+                                            <span class="badge {% if term.risk == 'HIGH' %}bg-danger{% elif term.risk == 'MEDIUM' %}bg-warning{% else %}bg-success{% endif %}">
+                                                {{ term.risk }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge {% if term.compliance == 'NON-COMPLIANT' %}bg-danger{% else %}bg-success{% endif %}">
+                                                {{ term.compliance }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group">
+                                                <button class="btn btn-sm btn-outline-primary" onclick="handleTermEdit('{{ term.id }}')">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-secondary" onclick="handleTermRedo('{{ term.id }}')">
+                                                    <i class="fas fa-redo"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="alert alert-info">
+                        No terms found for {{ category }}
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+</div>
+        
+
+<!-- Regenerate Analysis Section with Animation -->
+<div class="container py-4">
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0">Regenerate Analysis</h5>
+        </div>
+        <div class="card-body">
+            <div class="d-flex align-items-start">
+                <textarea id="regenerationFeedback" class="form-control" rows="2"
+                          placeholder="Enter feedback for regeneration..."></textarea>
+                <a href="{% url 'pages:contract_extraction' contract.id %}" 
+                   class="btn btn-primary position-relative ms-3"
+                   onclick="showLoadingAnimation(this, event)">
+                    <span class="button-content">
+                        <i class="fas fa-sync-alt me-2"></i>Regenerate All
+                    </span>
+                    <div class="spinner-border spinner-border-sm text-light d-none" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Still Have a Question Section -->
+<div class="container py-5 text-center">
+    <h3>Still have a question?</h3>
+    <p class="text-muted">Explore your most suitable option below</p>
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm text-center p-4">
+                <h5>Get in touch</h5>
+                <p>Contact our professional business development team and get answers to your questions.</p>
+                <a href="#" class="btn btn-primary">Contact Us</a>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm text-center p-4">
+                <h5>Explore Knowledge Base</h5>
+                <p>Learn more about all features and functionality from our detailed knowledge base.</p>
+                <a href="#" class="btn btn-outline-primary">Explore</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Marketing Solutions Section -->
+<div class="container py-5 text-center">
+    <span class="badge bg-primary">Features</span>
+    <h3 class="mt-2">Marketing Solutions That Work for Everyone</h3>
+    <p>Enhance your marketing efforts with <span class="fw-bold text-primary">Prompt</span>. Manage your campaigns efficiently and achieve better results.</p>
+    
+    <div class="row mt-4 py-5">
+        <div class="col-md-4 text-center">
+            <i class="fas fa-envelope-open-text fa-3x text-primary mb-3"></i>
+            <h5>Automated Campaigns</h5>
+            <p class="text-muted">Easily automate your email and digital marketing campaigns to save time and increase engagement.</p>
+        </div>
+        <div class="col-md-4 text-center">
+            <i class="fas fa-chart-line fa-3x text-warning mb-3"></i>
+            <h5>Business Analytics</h5>
+            <p class="text-muted">Gain valuable insights with advanced analytics and reporting to optimize your marketing strategies.</p>
+        </div>
+        <div class="col-md-4 text-center">
+            <i class="fas fa-cogs fa-3x text-success mb-3"></i>
+            <h5>Easy Setup</h5>
+            <p class="text-muted">Quickly set up and integrate with your existing tools to streamline your marketing operations.</p>
+        </div>
+    </div>
+</div>
+ 
+<!-- Admin Section -->
+<div class="container py-5">
+    <div class="card shadow-lg p-4 text-center border-0" style="border-radius: 15px;">
+        <h3 class="mb-3">Admin Dashboard</h3>
+        
+        <!-- Profile Picture Section -->
+        <div class="d-flex justify-content-center mb-3">
+            {% if profile.profile_picture %}
+                <img src="{{ profile.profile_picture.url }}" alt="Admin Profile Picture" 
+                     class="rounded-circle shadow border" width="150" height="150">
+            {% else %}
+                <div class="d-flex flex-column align-items-center bg-light text-dark p-3 rounded-circle border shadow" 
+                     style="width: 150px; height: 150px;">
+                    <i class="fas fa-user-circle fa-5x text-secondary"></i>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Bio Section -->
+        <p class="mt-3 text-muted">{{ profile.bio|default:"No bio available" }}</p>
+
+        {% if user.is_superuser %}
+        <hr class="my-4">
+
+        <!-- Profile Update Form -->
+        <form method="POST" enctype="multipart/form-data" action="{% url 'users:admin_profile_update' %}" class="needs-validation">
+            {% csrf_token %}
+            
+            <div class="mb-3">
+                <label class="form-label fw-bold">Upload New Profile Picture</label>
+                {{ form.profile_picture }}
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Update Bio</label>
+                {{ form.bio }}
+            </div>
+
+            <div class="d-grid gap-2">
+                <button class="btn btn-primary" type="submit">Save Changes</button>
+                <a href="{% url 'users:admin_profile' %}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+
+<!-- Navigation & Export Section -->
+<div class="container py-4">
+    <div class="d-flex justify-content-between">
+        <!-- Back to Previous Page -->
+        <a href="{% url 'pages:contract_extraction' contract.id %}?step=1" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Previous
+        </a>
+
+        <!-- Export Dropdown -->
+        <div class="dropdown">
+            <button class="btn btn-success dropdown-toggle" type="button" id="dropdownMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
+                Export As
+            </button>
+            <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                <li>
+                    <a class="dropdown-item" href="">
+                        <i class="fas fa-file-word me-2"></i>Export as DOCX
+                        <small class="d-block text-muted">Full report with formatting</small>
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="">
+                        <i class="fas fa-file-csv me-2"></i>Export as CSV
+                        <small class="d-block text-muted">Spreadsheet-friendly format</small>
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="">
+                        <i class="fas fa-file-code me-2"></i>Export as JSON
+                        <small class="d-block text-muted">Machine-readable format with statistics</small>
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+

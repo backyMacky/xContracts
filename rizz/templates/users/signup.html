@@ -1,0 +1,44 @@
+{% extends 'users/base_page.html' %}
+
+{% load static i18n crispy_forms_tags %}
+
+{% block title %}Sign Up{% endblock title %}
+
+{% block page_content  %}
+<div class="vh-100 d-flex align-items-center  p-0 m-0 pb-4 justify-content-center" style="background: linear-gradient(135deg, #e0eafc, #cfdef3);">
+    <div class="row justify-content-center w-100 mx-0"> <div class="col-lg-5">
+            <header class="text-center mb-4">
+                <h3 class="display-4 fw-bold text-primary">Join Us Today!</h3>
+                <p class="fs-5 text-info mb-3">Create your account to access our advanced metadata extraction tools.</p>
+                <p class="fs-6 text-dark">Unlock the full potential of your data and streamline your workflow with Rizz.</p>
+            </header>
+            <div class="card shadow rounded-4 border-0">
+                <div class="card-body p-0 bg-primary text-white rounded-top">
+                    <div class="text-center p-3">
+                        <a href="/" class="logo logo-admin">
+                            <img src="{% static 'assets/images/logo-sm.png' %}" height="50" alt="logo" class="auth-logo">
+                        </a>
+                        <h4 class="mt-3 mb-1 fw-semibold">Create an account</h4>
+                        <p class="fw-medium mb-0">Enter your details to create your account today.</p>
+                    </div>
+                </div>
+                <div class="card-body p-4">
+                    <form id="signup_form" method="post" action="{% url 'users:signup' %}" class="authentication-form">
+                        {% csrf_token %}
+                        {{ form|crispy }}
+                        {% if redirect_field_value %}
+                            <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}"/>
+                        {% endif %}
+                        <div class="d-grid mt-3">
+                            <button class="btn btn-primary btn-lg" type="submit">Sign Up</button>
+                        </div>
+                    </form>
+                    <div class="text-center mt-3">
+                        <p class="text-dark">Already have an account? <a href="{% url 'users:login' %}" class="text-primary">Log in</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

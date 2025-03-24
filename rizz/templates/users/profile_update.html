@@ -1,0 +1,49 @@
+{% extends 'layout-vertical.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "Update Profile" %}{% endblock %}
+
+{% block page_content  %}
+<div class="container mt-4">
+    <h1 class="mb-3">{% trans "Edit Your Profile" %}</h1>
+    <form method="post" enctype="multipart/form-data" class="form-horizontal">
+        {% csrf_token %}
+        <div class="mb-3">
+            {{ form.address.label_tag }}
+            {{ form.address }}
+            {% if form.address.errors %}
+                <div class="alert alert-danger">{{ form.address.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="mb-3">
+            {{ form.date_of_birth.label_tag }}
+            {{ form.date_of_birth }}
+            {% if form.date_of_birth.errors %}
+                <div class="alert alert-danger">{{ form.date_of_birth.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="mb-3">
+            {{ form.profile_picture.label_tag }}
+            {{ form.profile_picture }}
+            {% if form.profile_picture.errors %}
+                <div class="alert alert-danger">{{ form.profile_picture.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="mb-3">
+            {{ form.bio.label_tag }}
+            {{ form.bio }}
+            {% if form.bio.errors %}
+                <div class="alert alert-danger">{{ form.bio.errors }}</div>
+            {% endif %}
+        </div>
+        <div class="mb-3">
+            {{ form.professional_title.label_tag }}
+            {{ form.professional_title }}
+            {% if form.professional_title.errors %}
+                <div class="alert alert-danger">{{ form.professional_title.errors }}</div>
+            {% endif %}
+        </div>
+        <button type="submit" class="btn btn-primary">{% trans "Save Changes" %}</button>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,241 @@
+{% extends 'layout-vertical.html' %}
+{% load static i18n %}
+
+{% block title %}Contract Analysis Results{% endblock %}
+
+{% block page_content %}
+<div class="container-fluid">
+    <!-- Document Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h4 class="mb-1">{{ document.document_title|default:"Untitled Document" }}</h4>
+                            <p class="text-muted mb-0">
+                                Uploaded on {{ document.created_at|date:"F j, Y, g:i a" }}
+                            </p>
+                        </div>
+                        <span class="badge {% if document.status == 'completed' %}bg-success{% else %}bg-warning{% endif %} fs-6">
+                            {{ document.status|title }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Basic Information -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Basic Information</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Document Type</dt>
+                        <dd class="col-sm-8">{{ document.document_type|default:"Not specified" }}</dd>
+
+                        <dt class="col-sm-4">Document ID</dt>
+                        <dd class="col-sm-8">{{ document.document_id|default:"Not specified" }}</dd>
+
+                        <dt class="col-sm-4">Industry</dt>
+                        <dd class="col-sm-8">{{ document.industry|default:"Not specified" }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Important Dates</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Creation Date</dt>
+                        <dd class="col-sm-8">{{ document.creation_date|date:"F j, Y"|default:"Not specified" }}</dd>
+
+                        <dt class="col-sm-4">Start Date</dt>
+                        <dd class="col-sm-8">{{ document.start_date|date:"F j, Y"|default:"Not specified" }}</dd>
+
+                        <dt class="col-sm-4">End Date</dt>
+                        <dd class="col-sm-8">{{ document.end_date|date:"F j, Y"|default:"Not specified" }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary and Keywords -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Summary</h5>
+                </div>
+                <div class="card-body">
+                    {{ document.summary|linebreaks|default:"No summary available" }}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Keywords</h5>
+                </div>
+                <div class="card-body">
+                    {% if document.keywords %}
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for keyword in document.keywords %}
+                                <span class="badge bg-primary">{{ keyword }}</span>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="mb-0">No keywords extracted</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Parties and Financial Details -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Parties & Signatories</h5>
+                </div>
+                <div class="card-body">
+                    <h6>Involved Parties</h6>
+                    {% if document.parties %}
+                        <ul class="list-unstyled">
+                            {% for party in document.parties %}
+                                <li><i class="bi bi-building me-2"></i>{{ party }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p>No parties specified</p>
+                    {% endif %}
+
+                    <h6 class="mt-4">Signatories</h6>
+                    {% if document.signatories %}
+                        <ul class="list-unstyled">
+                            {% for signatory in document.signatories %}
+                                <li><i class="bi bi-person me-2"></i>{{ signatory }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p>No signatories specified</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Financial Details</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Contract Value</dt>
+                        <dd class="col-sm-8">{{ document.contract_value|default:"Not specified" }}</dd>
+
+                        <dt class="col-sm-4">Payment Terms</dt>
+                        <dd class="col-sm-8">{{ document.payment_terms|linebreaks|default:"Not specified" }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Legal Information -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Legal Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <dl class="row">
+                                <dt class="col-sm-4">Jurisdiction</dt>
+                                <dd class="col-sm-8">{{ document.jurisdiction|default:"Not specified" }}</dd>
+
+                                <dt class="col-sm-4">Territory</dt>
+                                <dd class="col-sm-8">{{ document.territory|default:"Not specified" }}</dd>
+                            </dl>
+                        </div>
+                        <div class="col-md-6">
+                            <dl class="row">
+                                <dt class="col-sm-4">Dispute Resolution</dt>
+                                <dd class="col-sm-8">{{ document.dispute_resolution|default:"Not specified" }}</dd>
+
+                                <dt class="col-sm-4">Renewal Terms</dt>
+                                <dd class="col-sm-8">{{ document.renewal_terms|default:"Not specified" }}</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Obligations and Products -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Party Obligations</h5>
+                </div>
+                <div class="card-body">
+                    {{ document.parties_obligations|linebreaks|default:"No obligations specified" }}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Products & Services</h5>
+                </div>
+                <div class="card-body">
+                    {% if document.products_services_items %}
+                        <ul class="list-unstyled">
+                            {% for item in document.products_services_items %}
+                                <li><i class="bi bi-box me-2"></i>{{ item }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p>No products or services specified</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions Footer -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'metadata:dashboard' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left me-2"></i>Back to Dashboard
+                        </a>
+                        <div class="btn-group">
+                            <button class="btn btn-primary" onclick="window.print()">
+                                <i class="bi bi-printer me-2"></i>Print Report
+                            </button>
+                            
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+ 

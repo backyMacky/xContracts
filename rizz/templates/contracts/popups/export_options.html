@@ -1,0 +1,164 @@
+{% extends "contracts/popups/base_popup.html" %}
+
+{% block title %}Export Contract Analysis{% endblock %}
+{% block header_title %}Export Options{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-body">
+        <form id="export-form" data-contract-id="{{ contract.id }}">
+            {% csrf_token %}
+            
+            <div class="mb-3">
+                <label for="export-format" class="form-label">Export Format</label>
+                <select class="form-select" id="export-format" name="format" required>
+                    {% for format in export_formats %}
+                    <option value="{{ format.value }}">{{ format.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">Include Sections</label>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="include-partner-info" name="include_partner_info" checked>
+                    <label class="form-check-label" for="include-partner-info">
+                        Partner Information
+                    </label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="include-deliverables" name="include_deliverables" checked>
+                    <label class="form-check-label" for="include-deliverables">
+                        Key Deliverables
+                    </label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="include-clauses" name="include_clauses" checked>
+                    <label class="form-check-label" for="include-clauses">
+                        Contract Clauses
+                    </label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="include-rethink" name="include_rethink">
+                    <label class="form-check-label" for="include-rethink">
+                        Alternative Analysis (if available)
+                    </label>
+                </div>
+            </div>
+            
+            <div class="mb-3 border-top pt-3">
+                <label class="form-label">Share Options</label>
+                <div class="mb-3">
+                    <label for="share-email" class="form-label">Email Address</label>
+                    <input type="email" class="form-control" id="share-email" name="email" placeholder="recipient@example.com">
+                    <div class="form-text">The recipient will receive a download link valid for 48 hours.</div>
+                </div>
+                <button type="button" id="share-btn" class="btn btn-primary">
+                    <i class="fas fa-share-alt me-1"></i> Share
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer_buttons %}
+<button type="button" id="download-btn" class="btn btn-primary">
+    <i class="fas fa-download me-1"></i> Download
+</button>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('export-form');
+    const downloadBtn = document.getElementById('download-btn');
+    const shareBtn = document.getElementById('share-btn');
+    const contractId = form.getAttribute('data-contract-id');
+    
+    // Handle download button click
+    downloadBtn.addEventListener('click', function() {
+        const format = document.getElementById('export-format').value;
+        const includePartner = document.getElementById('include-partner-info').checked;
+        const includeDeliverables = document.getElementById('include-deliverables').checked;
+        const includeClauses = document.getElementById('include-clauses').checked;
+        const includeRethink = document.getElementById('include-rethink').checked;
+        
+        // Construct download URL with query parameters
+        const params = new URLSearchParams({
+            partner: includePartner ? '1' : '0',
+            deliverables: includeDeliverables ? '1' : '0',
+            clauses: includeClauses ? '1' : '0',
+            rethink: includeRethink ? '1' : '0'
+        });
+        
+        const downloadUrl = `/pages/contracts/${contractId}/export/${format}/?${params.toString()}`;
+        
+        // Open download in new tab
+        window.open(downloadUrl, '_blank');
+    });
+    
+    // Handle share button click
+    shareBtn.addEventListener('click', function() {
+        const email = document.getElementById('share-email').value;
+        if (!email) {
+            alert('Please enter an email address for sharing');
+            return;
+        }
+        
+        // Validate email
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            alert('Please enter a valid email address');
+            return;
+        }
+        
+        // Get form data
+        const format = document.getElementById('export-format').value;
+        const includePartner = document.getElementById('include-partner-info').checked;
+        const includeDeliverables = document.getElementById('include-deliverables').checked;
+        const includeClauses = document.getElementById('include-clauses').checked;
+        const includeRethink = document.getElementById('include-rethink').checked;
+        
+        // Show loading state
+        shareBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Sharing...';
+        shareBtn.disabled = true;
+        
+        // Send share request
+        fetch(`/pages/contracts/${contractId}/share/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('input[name="csrfmiddlewaretoken"]').value
+            },
+            body: JSON.stringify({
+                email: email,
+                format: format,
+                include_partner: includePartner,
+                include_deliverables: includeDeliverables,
+                include_clauses: includeClauses,
+                include_rethink: includeRethink
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert('Export shared successfully with ' + email);
+                document.getElementById('share-email').value = '';
+            } else {
+                throw new Error(data.message || 'Error sharing export');
+            }
+        })
+        .catch(error => {
+            alert('Error sharing export: ' + error.message);
+            console.error('Share error:', error);
+        })
+        .finally(() => {
+            // Reset button state
+            shareBtn.innerHTML = '<i class="fas fa-share-alt me-1"></i> Share';
+            shareBtn.disabled = false;
+        });
+    });
+});
+</script>
+{% endblock %}

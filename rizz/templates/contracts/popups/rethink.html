@@ -1,0 +1,670 @@
+<!-- improved-rethink.html -->
+{% extends "contracts/popups/base_popup.html" %}
+
+{% block title %}Contract Rethink Analysis{% endblock %}
+{% block header_title %}Alternative Analysis Perspective{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Container styling */
+  .rethink-container {
+    background-color: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  
+  /* Header styling */
+  .rethink-header {
+    background-color: #ffc107;
+    color: #212529;
+    padding: 1rem;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  
+  .rethink-header h5 {
+    margin: 0;
+    font-weight: 600;
+  }
+  
+  /* Content styling */
+  .rethink-content {
+    padding: 1.5rem;
+    min-height: 350px;
+    max-height: 500px;
+    overflow-y: auto;
+  }
+  
+  /* Enhanced markdown styling */
+  .markdown-content h3 {
+    color: #212529;
+    font-size: 1.3rem;
+    margin-top: 1.5rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #f1f1f1;
+  }
+  
+  .markdown-content h4 {
+    color: #495057;
+    font-size: 1.1rem;
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+  
+  .markdown-content h5 {
+    color: #6c757d;
+    font-size: 1rem;
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+  }
+  
+  .markdown-content p {
+    margin-bottom: 1rem;
+    line-height: 1.6;
+  }
+  
+  .markdown-content ul, 
+  .markdown-content ol {
+    margin-bottom: 1rem;
+    padding-left: 1.5rem;
+  }
+  
+  .markdown-content li {
+    margin-bottom: 0.5rem;
+    line-height: 1.5;
+  }
+  
+  .markdown-content pre {
+    background-color: #f8f9fa;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    margin-bottom: 1rem;
+    overflow-x: auto;
+  }
+  
+  .markdown-content code {
+    background-color: #f8f9fa;
+    padding: 0.2rem 0.4rem;
+    border-radius: 0.25rem;
+    font-size: 0.875em;
+    color: #d63384;
+  }
+  
+  .markdown-content blockquote {
+    border-left: 4px solid #ffc107;
+    padding: 0.5rem 1rem;
+    margin-bottom: 1rem;
+    background-color: #fff9e6;
+  }
+  
+  .markdown-content table {
+    width: 100%;
+    margin-bottom: 1rem;
+    border-collapse: collapse;
+  }
+  
+  .markdown-content table th,
+  .markdown-content table td {
+    padding: 0.5rem;
+    border: 1px solid #dee2e6;
+  }
+  
+  .markdown-content table th {
+    background-color: #f8f9fa;
+  }
+  
+  .markdown-content hr {
+    margin: 1.5rem 0;
+    border: 0;
+    border-top: 1px solid #dee2e6;
+  }
+  
+  .markdown-content a {
+    color: #0d6efd;
+    text-decoration: none;
+  }
+  
+  .markdown-content a:hover {
+    text-decoration: underline;
+  }
+  
+  /* Highlight important sections */
+  .markdown-content .highlight {
+    background-color: #fff3cd;
+    padding: 0.25rem;
+    border-radius: 0.25rem;
+  }
+  
+  /* Section headers */
+  .section-header {
+    background-color: #f8f9fa;
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    font-weight: 600;
+    color: #0d6efd;
+    border-left: 4px solid #0d6efd;
+  }
+  
+  /* Empty state */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 1rem;
+    text-align: center;
+  }
+  
+  .empty-state-icon {
+    font-size: 3rem;
+    color: #ffc107;
+    margin-bottom: 1rem;
+  }
+  
+  /* Button styling */
+  .generate-button {
+    background-color: #ffc107;
+    color: #212529;
+    border: none;
+    padding: 0.5rem 1.5rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  
+  .generate-button:hover {
+    background-color: #ffca2c;
+    transform: translateY(-2px);
+  }
+  
+  .generate-button:active {
+    transform: translateY(0);
+  }
+  
+  .generate-button:disabled {
+    background-color: #e9ecef;
+    cursor: not-allowed;
+    transform: none;
+  }
+  
+  .button-icon {
+    margin-right: 0.5rem;
+  }
+  
+  /* Loading animation */
+  .loading-container {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 1rem;
+    animation: fadeIn 0.3s ease;
+  }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  
+  .loading-spinner {
+    width: 48px;
+    height: 48px;
+    border: 5px solid #f3f3f3;
+    border-top: 5px solid #ffc107;
+    border-radius: 50%;
+    margin-bottom: 1rem;
+    animation: spin 1s linear infinite;
+  }
+  
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  
+  .loading-text {
+    font-size: 1rem;
+    color: #6c757d;
+    text-align: center;
+  }
+  
+  /* History pills */
+  .history-container {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid #dee2e6;
+  }
+  
+  .history-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #6c757d;
+    margin-bottom: 0.75rem;
+  }
+  
+  .history-pills-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  
+  .history-pill {
+    background-color: white;
+    color: #6c757d;
+    border: 1px solid #dee2e6;
+    border-radius: 1rem;
+    padding: 0.4rem 0.75rem;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  
+  .history-pill:hover {
+    background-color: #f8f9fa;
+    transform: translateY(-1px);
+  }
+  
+  .history-pill.active {
+    background-color: #ffc107;
+    color: #212529;
+    border-color: #ffc107;
+  }
+  
+  .history-pill i {
+    margin-right: 0.35rem;
+  }
+  
+  /* Analysis sections */
+  .analysis-section {
+    margin-bottom: 1.5rem;
+  }
+  
+  .section-title {
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: #495057;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+  }
+  
+  .section-title i {
+    margin-right: 0.5rem;
+    color: #ffc107;
+  }
+  
+  .section-content {
+    line-height: 1.6;
+  }
+  
+  /* Animation for content loading */
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  .fade-in-up {
+    animation: fadeInUp 0.5s ease forwards;
+  }
+  
+  /* Insights box */
+  .insights-box {
+    background-color: #f8f9fa;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    border-left: 4px solid #0d6efd;
+  }
+  
+  .insights-header {
+    font-weight: 600;
+    color: #0d6efd;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+  }
+  
+  .insights-header i {
+    margin-right: 0.5rem;
+  }
+  
+  .insights-content {
+    font-size: 0.95rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="rethink-container">
+  <div class="rethink-header">
+    <h5><i class="fas fa-lightbulb me-2"></i>Alternative Analysis</h5>
+    <span class="badge bg-light text-dark">AI-powered insights</span>
+  </div>
+  
+  <div class="rethink-content">
+    <!-- Empty state (shown initially) -->
+    <div class="empty-state-icon">
+        <i class="fas fa-lightbulb"></i>
+      </div>
+      <h6 class="mb-3">Generate an Alternative Perspective</h6>
+      <p class="text-muted mb-4">Click the button below to get a fresh perspective on this contract, highlighting different interpretations and insights.</p>
+      <button id="generate-button" class="generate-button" data-contract-id="{{ contract.id }}">
+        <i class="fas fa-sync-alt button-icon"></i>
+        <span class="button-text">Generate Analysis</span>
+      </button>
+    </div>
+    
+    <!-- Loading animation (shown during generation) -->
+    <div id="loading-container" class="loading-container">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">
+        <p class="mb-1">Analyzing contract from a new perspective...</p>
+        <p class="text-muted mb-0">This might take a moment</p>
+      </div>
+    </div>
+    
+    <!-- Results container (populated after generation) -->
+    <div id="results-container" class="results-container" style="display: none;">
+      <div id="markdown-content" class="markdown-content">
+        <!-- Content will be populated by JavaScript -->
+      </div>
+      
+      <!-- History container -->
+      <div id="history-container" class="history-container" style="display: none;">
+        <div class="history-title">Previous Analyses</div>
+        <div id="history-pills-container" class="history-pills-container">
+          <!-- History pills will be populated by JavaScript -->
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Elements
+  const generateButton = document.getElementById('generate-button');
+  const emptyState = document.getElementById('empty-state');
+  const loadingContainer = document.getElementById('loading-container');
+  const resultsContainer = document.getElementById('results-container');
+  const markdownContent = document.getElementById('markdown-content');
+  const historyContainer = document.getElementById('history-container');
+  const historyPillsContainer = document.getElementById('history-pills-container');
+  
+  // Get contract ID
+  const contractId = generateButton.getAttribute('data-contract-id');
+  
+  // Load history from localStorage
+  loadHistory();
+  
+  // Function to load history
+  function loadHistory() {
+    try {
+      const historyData = localStorage.getItem(`rethink_history_${contractId}`);
+      if (historyData) {
+        const history = JSON.parse(historyData);
+        if (history && history.length > 0) {
+          // Show last analysis if available
+          markdownContent.innerHTML = markdownToHtml(history[history.length - 1].content);
+          emptyState.style.display = 'none';
+          resultsContainer.style.display = 'block';
+          
+          // Show history container
+          populateHistoryPills(history);
+          historyContainer.style.display = 'block';
+        }
+      }
+    } catch (error) {
+      console.error('Error loading history:', error);
+    }
+  }
+  
+  // Function to populate history pills
+  function populateHistoryPills(history) {
+    historyPillsContainer.innerHTML = '';
+    
+    history.forEach((item, index) => {
+      const timestamp = new Date(item.timestamp);
+      const formattedTime = timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      
+      const pill = document.createElement('button');
+      pill.className = 'history-pill';
+      pill.innerHTML = `<i class="fas fa-history"></i> Analysis ${index + 1} <span class="text-muted ms-1">${formattedTime}</span>`;
+      pill.setAttribute('data-index', index);
+      
+      if (index === history.length - 1) {
+        pill.classList.add('active');
+      }
+      
+      pill.addEventListener('click', function() {
+        const historyIndex = parseInt(this.getAttribute('data-index'));
+        
+        // Update active state
+        document.querySelectorAll('.history-pill').forEach(p => p.classList.remove('active'));
+        this.classList.add('active');
+        
+        // Show selected analysis with animation
+        markdownContent.style.opacity = '0';
+        setTimeout(() => {
+          markdownContent.innerHTML = markdownToHtml(history[historyIndex].content);
+          markdownContent.style.opacity = '1';
+        }, 200);
+      });
+      
+      historyPillsContainer.appendChild(pill);
+    });
+  }
+  
+  // Function to convert markdown to HTML with enhanced formatting
+  function markdownToHtml(markdown) {
+    if (!markdown) return '';
+    
+    // Process section headers (lines starting with ##)
+    markdown = markdown.replace(/^## (.*?)$/gm, '<div class="section-title"><i class="fas fa-angle-right"></i>$1</div>');
+    
+    // Process blockquotes
+    markdown = markdown.replace(/^> (.*?)$/gm, '<blockquote>$1</blockquote>');
+    
+    // Process code blocks
+    markdown = markdown.replace(/```(\w+)?\n([\s\S]*?)```/g, function(match, lang, code) {
+      return `<pre><code class="language-${lang || ''}">${code.trim()}</code></pre>`;
+    });
+    
+    // Process inline code
+    markdown = markdown.replace(/`([^`]+)`/g, '<code>$1</code>');
+    
+    // Process headers
+    markdown = markdown.replace(/^### (.*?)$/gm, '<h5>$1</h5>');
+    markdown = markdown.replace(/^## (.*?)$/gm, '<h4>$1</h4>');
+    markdown = markdown.replace(/^# (.*?)$/gm, '<h3>$1</h3>');
+    
+    // Process bold and italic
+    markdown = markdown.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    markdown = markdown.replace(/\*(.*?)\*/g, '<em>$1</em>');
+    
+    // Process lists
+    markdown = markdown.replace(/^\s*[-*+]\s+(.+)$/gm, '<li>$1</li>');
+    markdown = markdown.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
+    
+    // Process numbered lists
+    markdown = markdown.replace(/^\s*\d+\.\s+(.+)$/gm, '<li>$1</li>');
+    markdown = markdown.replace(/(<li>.*<\/li>\n?)+/g, '<ol>$&</ol>');
+    
+    // Process links
+    markdown = markdown.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+    
+    // Process tables (if any)
+    if (markdown.includes('|')) {
+      const tableRegex = /(\|[^\n]+\|\n)(\|[-|]+\|\n)(\|[^\n]+\|\n)+/g;
+      markdown = markdown.replace(tableRegex, function(table) {
+        const rows = table.split('\n').filter(row => row.trim());
+        
+        let html = '<table class="table table-bordered table-sm">';
+        
+        rows.forEach((row, index) => {
+          if (index === 1) return; // Skip the separator row
+          
+          const cells = row.split('|').filter(cell => cell.trim() !== '');
+          const cellTag = index === 0 ? 'th' : 'td';
+          
+          html += '<tr>';
+          cells.forEach(cell => {
+            html += `<${cellTag}>${cell.trim()}</${cellTag}>`;
+          });
+          html += '</tr>';
+          
+          if (index === 0) {
+            html += '<tbody>';
+          }
+        });
+        
+        html += '</tbody></table>';
+        return html;
+      });
+    }
+    
+    // Process paragraphs
+    const paragraphs = markdown.split('\n\n');
+    return paragraphs.map(p => {
+      if (p.trim() === '') return '';
+      if (p.startsWith('<h') || p.startsWith('<ul') || p.startsWith('<ol') || 
+          p.startsWith('<pre') || p.startsWith('<blockquote') || 
+          p.startsWith('<table') || p.startsWith('<div class="section-title">')) {
+        return p;
+      }
+      return `<p>${p.replace(/\n/g, '<br>')}</p>`;
+    }).join('');
+  }
+  
+  // Handle generate button click
+  generateButton.addEventListener('click', function() {
+    // Show loading state
+    emptyState.style.display = 'none';
+    loadingContainer.style.display = 'flex';
+    resultsContainer.style.display = 'none';
+    
+    // Disable button
+    generateButton.disabled = true;
+    
+    // Get CSRF token
+    const csrfToken = document.querySelector('[name="csrfmiddlewaretoken"]').value;
+    
+    // Make API request
+    fetch(`/pages/contracts/${contractId}/rethink/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken
+      }
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`Network response error: ${response.status}`);
+      }
+      return response.json();
+    })
+    .then(data => {
+      // Process response
+      if (data.status === 'success' && data.analysis) {
+        // Save to history
+        saveToHistory(data.analysis);
+        
+        // Convert markdown to HTML
+        const htmlContent = markdownToHtml(data.analysis);
+        
+        // Update content
+        markdownContent.innerHTML = htmlContent;
+        
+        // Hide loading, show results with animation
+        loadingContainer.style.display = 'none';
+        resultsContainer.style.display = 'block';
+        
+        // Animate content
+        markdownContent.classList.add('fade-in-up');
+        setTimeout(() => {
+          markdownContent.classList.remove('fade-in-up');
+        }, 500);
+        
+      } else {
+        throw new Error(data.message || 'Error generating analysis');
+      }
+    })
+    .catch(error => {
+      console.error('Rethink analysis error:', error);
+      
+      // Show error message
+      loadingContainer.style.display = 'none';
+      resultsContainer.style.display = 'block';
+      markdownContent.innerHTML = `
+        <div class="alert alert-danger">
+          <i class="fas fa-exclamation-triangle me-2"></i>
+          <strong>Error:</strong> ${error.message || 'An error occurred while generating the analysis'}
+        </div>
+        <p class="text-center mt-4">
+          <button class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('generate-button').click()">
+            <i class="fas fa-redo me-1"></i> Try Again
+          </button>
+        </p>
+      `;
+    })
+    .finally(() => {
+      // Re-enable button
+      generateButton.disabled = false;
+    });
+  });
+  
+  // Function to save analysis to history
+  function saveToHistory(analysis) {
+    try {
+      // Get existing history
+      const historyDataStr = localStorage.getItem(`rethink_history_${contractId}`);
+      let history = [];
+      
+      if (historyDataStr) {
+        history = JSON.parse(historyDataStr);
+      }
+      
+      // Add new analysis
+      history.push({
+        timestamp: Date.now(),
+        content: analysis
+      });
+      
+      // Keep only last 5 entries
+      if (history.length > 5) {
+        history = history.slice(-5);
+      }
+      
+      // Save to localStorage
+      localStorage.setItem(`rethink_history_${contractId}`, JSON.stringify(history));
+      
+      // Update history pills
+      populateHistoryPills(history);
+      historyContainer.style.display = 'block';
+      
+    } catch (error) {
+      console.error('Error saving to history:', error);
+    }
+  }
+});
+</script>
+{% endblock %}

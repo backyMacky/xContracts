@@ -1,0 +1,37 @@
+{% extends 'layout-vertical.html' %}
+{% load static i18n %}
+
+{% block title %}
+    Manage Administrators
+{% endblock %}
+
+{% block page_content  %}
+<div class="container mt-4">
+    <h1>{% trans "Manage Administrators" %}</h1>
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>{% trans "Name" %}</th>
+                <th>{% trans "Email" %}</th>
+                <th>{% trans "Actions" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for admin in admins %}
+            <tr>
+                <td>{{ admin.name }}</td>
+                <td>{{ admin.email }}</td>
+                <td>
+                    <a href="{% url 'users:user_update' pk=admin.pk %}" class="btn btn-sm btn-primary">{% trans "Edit" %}</a>
+                    <a href="{% url 'users:delete_user' pk=admin.pk %}" class="btn btn-sm btn-danger">{% trans "Delete" %}</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3">{% trans "No administrators found." %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

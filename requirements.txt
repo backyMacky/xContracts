@@ -1,0 +1,98 @@
+wheel  # Ensures all dependencies can build properly
+docx2txt  # Keep this line as it is
+
+# -----------------------------------
+# Essential System Dependencies
+# -----------------------------------
+pathlib  # Filesystem utilities
+python-dotenv==1.0.0  # https://github.com/theskumar/python-dotenv (Environment management)
+requests==2.32.3  # https://github.com/psf/requests (HTTP requests handling)
+python-magic==0.4.27  # https://github.com/ahupp/python-magic (File type detection)
+whitenoise==6.7.0  # https://github.com/evansd/whitenoise (Static files management)
+redis  # https://github.com/redis/redis-py (Redis client)
+hiredis==2.3.2  # https://github.com/redis/hiredis-py (Fast Redis parsing)
+
+# -----------------------------------
+# Django & Web Server Dependencies
+# -----------------------------------
+django==4.2.13  # https://www.djangoproject.com/ (Web framework)
+gunicorn==21.2.0  # https://github.com/benoitc/gunicorn (WSGI server)
+psycopg2-binary==2.9.9  # https://github.com/psycopg/psycopg2 (PostgreSQL adapter)
+django-environ==0.11.2  # https://github.com/joke2k/django-environ (Environment variables)
+django-model-utils==4.5.1  # https://github.com/jazzband/django-model-utils (Model extensions)
+django-allauth[mfa]==0.63.3  # https://github.com/pennersr/django-allauth (Authentication)
+django-crispy-forms==2.2  # https://github.com/django-crispy-forms/django-crispy-forms (Form styling)
+crispy-bootstrap5==2024.2  # https://github.com/django-crispy-forms/crispy-bootstrap5 (Bootstrap 5 support)
+django-redis==5.4.0  # https://github.com/jazzband/django-redis (Django caching with Redis)
+
+# -----------------------------------
+# Static Files & Frontend Utilities
+# -----------------------------------
+django-bootstrap5==23.1  # https://github.com/zostera/django-bootstrap5 (Bootstrap 5 support)
+django-bootstrap-v5==1.0.11  # https://github.com/zostera/django-bootstrap5 (Bootstrap integration)
+Pillow==10.4.0  # https://github.com/python-pillow/Pillow (Image processing)
+python-slugify==8.0.4  # https://github.com/un33k/python-slugify (Slug generation)
+
+# -----------------------------------
+# Celery for Async Tasks
+# -----------------------------------
+celery>=5.3.6  # https://github.com/celery/celery (Task queue system)
+tenacity==8.2.3  # https://github.com/invl/tenacity (Retry logic)
+
+# -----------------------------------
+# AI & Machine Learning
+# -----------------------------------
+crewai  # https://github.com/crewai/crewai (AI workflow automation)
+crewai-tools # https://github.com/crewai/crewai-tools (AI utilities)
+llama-parse==0.5.0  # https://github.com/llama-parse/llama-parse (LLM text parsing)
+openai==1.56.1  # https://github.com/openai/openai-python (GPT API client)
+spacy  # https://github.com/explosion/spaCy (NLP Processing)
+transformers  # https://github.com/huggingface/transformers (Hugging Face LLMs)
+regex==2024.9.11  # https://github.com/python/cpython (Regex support)
+
+# -----------------------------------
+# PDF & Document Processing
+# -----------------------------------
+pymupdf==1.23.6  # https://github.com/pymupdf/PyMuPDF (PDF processing)
+PyPDF2==3.0.1  # https://github.com/py-pdf/PyPDF2 (PDF utilities)
+weasyprint==63.1  # https://github.com/Kozea/WeasyPrint (HTML to PDF rendering)
+reportlab==4.0.7  # https://github.com/reportlab/reportlab (PDF generation)
+python-docx  # https://github.com/python-openxml/python-docx (Word document processing)
+matplotlib
+
+# -----------------------------------
+# Excel & Data Processing
+# -----------------------------------
+openpyxl==3.1.5  # https://github.com/openpyxl/openpyxl (Excel file handling)
+xlsxwriter==3.1.9  # https://github.com/jmcnamara/XlsxWriter (Excel file writing)
+pandas==2.1.4  # https://github.com/pandas-dev/pandas (Data manipulation)
+numpy  # https://github.com/numpy/numpy (Numerical computing)
+scipy  # https://github.com/scipy/scipy (Scientific computing)
+
+# -----------------------------------
+# Essential Build Tools
+# -----------------------------------
+setuptools>=65.5.1  # https://github.com/pypa/setuptools (Package management)
+wheel  # https://github.com/pypa/wheel (Binary package format)
+cython  # https://github.com/cython/cython (C extensions for Python)
+
+# -----------------------------------
+# Additional Tools for Development & Debugging
+# -----------------------------------
+Werkzeug[watchdog]==3.0.3  # https://github.com/pallets/werkzeug (Development server)
+ipdb==0.13.13  # https://github.com/gotcha/ipdb (Python interactive debugger)
+django-debug-toolbar==4.4.2  # https://github.com/jazzband/django-debug-toolbar (Debugging tool)
+django-extensions==3.2.3  # https://github.com/django-extensions/django-extensions (Extra Django commands)
+django-coverage-plugin==3.1.0  # https://github.com/nedbat/django_coverage_plugin (Coverage reports)
+pytest==8.2.2  # https://github.com/pytest-dev/pytest (Testing framework)
+pytest-django==4.8.0  # https://github.com/pytest-dev/pytest-django (Django testing)
+pytest-sugar==1.0.0  # https://github.com/Frozenball/pytest-sugar (Better pytest UI)
+ruff==0.4.9  # https://github.com/astral-sh/ruff (Python linter)
+djlint==1.35.1  # https://github.com/Riverside-Healthcare/djLint (Django template linter)
+pre-commit==3.7.1  # https://github.com/pre-commit/pre-commit (Git hooks)
+coverage==7.5.3  # https://github.com/nedbat/coveragepy (Code coverage)
+argon2-cffi
+channels
+daphne
+channels-redis
+

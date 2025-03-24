@@ -1,0 +1,68 @@
+
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+
+{% block title %}About Us - AI-Powered Contract Analysis{% endblock %}
+
+{% block page_content  %}
+<section class="hero-section text-center text-white py-5" style="background: linear-gradient(135deg, #4F46E5, #10B981); min-height: 400px;">
+    <div class="container">
+        <h1 class="display-4 fw-bold animate__animated animate__fadeInDown">About Us</h1>
+        <p class="lead animate__animated animate__fadeInUp">
+            We are committed to revolutionizing contract management with cutting-edge AI solutions that bring efficiency, accuracy, and insight to businesses worldwide.
+        </p>
+    </div>
+</section>
+
+<section class="container py-5">
+    <h2 class="text-center text-3xl font-bold mb-5">Our Vision & Mission</h2>
+    <div class="row align-items-center">
+        <div class="col-md-6">
+            <img src="{% static 'assets/images/landing.png' %}" class="img-fluid rounded shadow-lg animate__animated animate__fadeInLeft" alt="Vision">
+        </div>
+        <div class="col-md-6 animate__animated animate__fadeInRight">
+            <p class="fs-5">
+                Our vision is to be the leading AI-driven contract analysis platform, helping businesses streamline legal workflows, detect risks, and ensure compliance effortlessly. 
+            </p>
+            <p class="fs-5">
+                Our mission is to empower professionals with smart automation, eliminating manual bottlenecks in contract review, allowing companies to focus on growth and strategy.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="bg-light py-5">
+    <div class="container text-center">
+        <h2 class="text-3xl font-bold mb-4">Why Choose Us?</h2>
+        <p class="text-muted mb-5">Discover the key reasons why businesses trust our platform for contract management.</p>
+        <div class="row row-cols-1 row-cols-md-3 g-5">
+            <div class="col d-flex flex-column align-items-center animate__animated animate__fadeInUp">
+                <i class="bi bi-lightbulb-fill text-primary fs-1 mb-2"></i>
+                <h4 class="fw-bold">AI-Powered Insights</h4>
+                <p>Extract, analyze, and summarize contract details instantly with high precision.</p>
+            </div>
+            <div class="col d-flex flex-column align-items-center animate__animated animate__fadeInUp" style="animation-delay: 0.3s;">
+                <i class="bi bi-shield-check text-success fs-1 mb-2"></i>
+                <h4 class="fw-bold">Risk & Compliance Detection</h4>
+                <p>Identify potential legal risks and regulatory concerns to stay compliant.</p>
+            </div>
+            <div class="col d-flex flex-column align-items-center animate__animated animate__fadeInUp" style="animation-delay: 0.6s;">
+                <i class="bi bi-speedometer2 text-warning fs-1 mb-2"></i>
+                <h4 class="fw-bold">Efficiency & Accuracy</h4>
+                <p>Reduce review time and human errors with AI-powered automation.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+<section class="bg-dark text-white py-5 mb-4 text-center">
+    <div class="container">
+        <h2 class="text-3xl font-bold mb-4">Join Us in Redefining Contract Analysis</h2>
+        <p class="mb-3">We are committed to making contract management seamless, intelligent, and secure.</p>
+        <a href="{% url 'users:contact_us' %}" class="btn btn-outline-light mt-3">Get in Touch</a>
+    </div>
+</section>
+
+{% endblock %}

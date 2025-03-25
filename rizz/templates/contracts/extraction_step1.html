@@ -429,6 +429,68 @@
     opacity: 1;
 }
 
+/* WebSocket Status Indicators */
+.ws-status-indicator {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+    transition: all 0.3s ease;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+/* Animation for typing indicator */
+.typing-message .typing-animation {
+    display: flex;
+    gap: 4px;
+    padding: 8px 0;
+}
+
+.typing-message .typing-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #4F46E5;
+    opacity: 0.6;
+    animation: typing-animation 1.4s infinite ease-in-out both;
+}
+
+.typing-message .typing-dot:nth-child(1) {
+    animation-delay: 0s;
+}
+
+.typing-message .typing-dot:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.typing-message .typing-dot:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+/* Error message styling */
+.chat-message.error-message .message-content {
+    background-color: #fee2e2;
+    border-left: 3px solid #ef4444;
+}
+
+.chat-message.error-message .message-text {
+    color: #b91c1c;
+}
+
 </style>
 {% endblock %}
 {% block page_content %}
@@ -461,7 +523,7 @@
             <button class="btn btn-sm btn-outline-primary" id="help-btn">
                 <i class="fas fa-question-circle me-1"></i>Help
             </button>
-            <button class="btn btn-sm btn-outline-success">
+            <button class="btn btn-sm btn-outline-success" id="export-btn">
                 <i class="fas fa-file-export me-1"></i>Export
             </button>
         </div>
@@ -3183,394 +3245,316 @@ function resetRethinkButton(button) {
   spinner.classList.add('d-none');
 }
 
-//Export button function
+// Enhanced Rethink Functionality
 document.addEventListener('DOMContentLoaded', function() {
-  // Find all export buttons on the page
-  const exportButtons = document.querySelectorAll('.btn-export, button[class*="export"], button:contains("Export")');
-  
-  exportButtons.forEach(btn => {
-      // Skip if already initialized
-      if (btn.getAttribute('data-export-initialized')) return;
-      
-      // Mark as initialized
-      btn.setAttribute('data-export-initialized', 'true');
-      
-      // Add click handler that creates and shows a modal like the help button
-      btn.addEventListener('click', function(e) {
-          e.preventDefault();
-          
-          // Create a export modal programmatically (similar to help modal)
-          const exportModal = document.createElement('div');
-          exportModal.className = 'modal fade';
-          exportModal.id = 'exportModal';
-          exportModal.tabIndex = '-1';
-          exportModal.setAttribute('aria-labelledby', 'exportModalLabel');
-          exportModal.setAttribute('aria-hidden', 'true');
-          
-          exportModal.innerHTML = `
-              <div class="modal-dialog modal-dialog-centered">
-                  <div class="modal-content">
-                      <div class="modal-header bg-success text-white">
-                          <h5 class="modal-title" id="exportModalLabel">
-                              <i class="fas fa-file-export me-2"></i>Export Contract Analysis
-                          </h5>
-                          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                      </div>
-                      <div class="modal-body">
-                          <p class="mb-3">Choose a format to export your contract analysis:</p>
-                          
-                          <div class="row g-3">
-                              <div class="col-md-6">
-                                  <div class="export-option card h-100" data-format="docx">
-                                      <div class="card-body text-center py-4">
-                                          <i class="fas fa-file-word text-primary fa-3x mb-3"></i>
-                                          <h5 class="card-title">Word Document</h5>
-                                          <p class="card-text small text-muted">Export as .docx file</p>
-                                      </div>
-                                  </div>
-                              </div>
-                              
-                              <div class="col-md-6">
-                                  <div class="export-option card h-100" data-format="pdf">
-                                      <div class="card-body text-center py-4">
-                                          <i class="fas fa-file-pdf text-danger fa-3x mb-3"></i>
-                                          <h5 class="card-title">PDF Document</h5>
-                                          <p class="card-text small text-muted">Export as .pdf file</p>
-                                      </div>
-                                  </div>
-                              </div>
-                              
-                              <div class="col-md-6">
-                                  <div class="export-option card h-100" data-format="csv">
-                                      <div class="card-body text-center py-4">
-                                          <i class="fas fa-file-csv text-success fa-3x mb-3"></i>
-                                          <h5 class="card-title">Spreadsheet</h5>
-                                          <p class="card-text small text-muted">Export as .csv file</p>
-                                      </div>
-                                  </div>
-                              </div>
-                              
-                              <div class="col-md-6">
-                                  <div class="export-option card h-100" data-format="json">
-                                      <div class="card-body text-center py-4">
-                                          <i class="fas fa-file-code text-warning fa-3x mb-3"></i>
-                                          <h5 class="card-title">JSON Data</h5>
-                                          <p class="card-text small text-muted">Export as .json file</p>
-                                      </div>
-                                  </div>
-                              </div>
-                          </div>
-                          
-                          <div class="alert alert-primary d-none mt-3" id="export-process-alert">
-                              <div class="d-flex align-items-center">
-                                  <div class="spinner-border spinner-border-sm me-2" role="status">
-                                      <span class="visually-hidden">Loading...</span>
-                                  </div>
-                                  <div>Preparing your export. Please wait...</div>
-                              </div>
-                          </div>
-                      </div>
-                      <div class="modal-footer">
-                          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                      </div>
-                  </div>
-              </div>
-          `;
-          
-          // Add custom styling for export options
-          const style = document.createElement('style');
-          style.textContent = `
-              .export-option {
-                  cursor: pointer;
-                  transition: all 0.2s ease;
-                  border: 2px solid #dee2e6;
-              }
-              
-              .export-option:hover {
-                  transform: translateY(-5px);
-                  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-                  border-color: #28a745;
-              }
-              
-              .export-option.selected {
-                  border-color: #28a745;
-                  background-color: rgba(40, 167, 69, 0.05);
-                  box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.25);
-              }
-          `;
-          document.head.appendChild(style);
-          
-          // Add to body
-          document.body.appendChild(exportModal);
-          
-          // Initialize bootstrap modal
-          const modal = new bootstrap.Modal(exportModal);
-          modal.show();
-          
-          // Setup export options click handlers
-          const exportOptions = exportModal.querySelectorAll('.export-option');
-          exportOptions.forEach(option => {
-              option.addEventListener('click', function() {
-                  // Get the format
-                  const format = this.getAttribute('data-format');
-                  
-                  // Handle export
-                  if (format) {
-                      // Get contract ID
-                      const contractId = getReliableContractId();
-                      
-                      if (!contractId) {
-                          showErrorInModal(exportModal, 'Contract ID not found. Cannot perform export.');
-                          return;
-                      }
-                      
-                      // Show processing
-                      const processAlert = exportModal.querySelector('#export-process-alert');
-                      if (processAlert) {
-                          processAlert.classList.remove('d-none');
-                      }
-                      
-                      // Disable all options during processing
-                      exportOptions.forEach(opt => {
-                          opt.style.pointerEvents = 'none';
-                          opt.style.opacity = '0.6';
-                      });
-                      
-                      // Perform export with delay to show processing
-                      setTimeout(() => {
-                          // Hide modal
-                          modal.hide();
-                          
-                          // Perform export
-                          performExport(contractId, format);
-                          
-                          // Clean up modal after hiding
-                          exportModal.addEventListener('hidden.bs.modal', function() {
-                              document.body.removeChild(exportModal);
-                          });
-                      }, 800);
-                  }
-              });
-          });
-          
-          // Clean up modal when hidden
-          exportModal.addEventListener('hidden.bs.modal', function() {
-              if (document.body.contains(exportModal)) {
-                  document.body.removeChild(exportModal);
-              }
-          });
-      });
-  });
-  
-  // Show error in modal
-  function showErrorInModal(modal, message) {
-      const processAlert = modal.querySelector('#export-process-alert');
-      if (processAlert) {
-          processAlert.className = 'alert alert-danger mt-3';
-          processAlert.innerHTML = `
-              <i class="fas fa-exclamation-triangle me-2"></i>
-              ${message}
-          `;
-          processAlert.classList.remove('d-none');
-      }
-  }
-  
-  // Get contract ID from multiple reliable sources
-  function getReliableContractId() {
-      // Try multiple sources in order of reliability
-      return (
-          document.getElementById('contract-id-field')?.value ||
-          window.CONTRACT_ID ||
-          document.querySelector('input[name="contract_id"]')?.value ||
-          localStorage.getItem('current_contract_id') ||
-          extractContractIdFromURL()
-      );
-  }
-  
-  // Extract contract ID from URL
-  function extractContractIdFromURL() {
-      // Try different URL patterns
-      const urlPath = window.location.pathname;
-      const matches = urlPath.match(/\/contracts\/(\d+)/) || 
-                     urlPath.match(/\/pages\/contracts\/(\d+)/);
-      
-      if (matches && matches[1]) {
-          return matches[1];
-      }
-      
-      // Try from query string
-      const urlParams = new URLSearchParams(window.location.search);
-      return urlParams.get('contract_id');
-  }
-  
-  // Perform actual export
-  function performExport(contractId, format) {
-      // Show loading toast
-      showToast('Preparing export...', 'info');
-      
-      // Create export URL
-      const exportUrl = `/pages/contracts/${contractId}/export/${format}/`;
-      
-      // For direct download formats (docx, pdf, csv, json)
-      if (['docx', 'pdf', 'csv', 'json'].includes(format)) {
-          // Create hidden download link
-          const downloadLink = document.createElement('a');
-          downloadLink.href = exportUrl;
-          downloadLink.download = `contract_analysis_${contractId}.${format}`;
-          downloadLink.style.display = 'none';
-          
-          // Add to body
-          document.body.appendChild(downloadLink);
-          
-          try {
-              // Trigger download
-              downloadLink.click();
-              
-              // Show success toast
-              showToast(`Export successful! Your ${format.toUpperCase()} file is being downloaded.`, 'success');
-          } catch (error) {
-              console.error('Download error:', error);
-              
-              // Show error toast
-              showToast('Error starting download. Please try again.', 'error');
-          }
-          
-          // Remove link after timeout
-          setTimeout(() => {
-              document.body.removeChild(downloadLink);
-          }, 1000);
-      } else {
-          // For other formats that might need server processing
-          fetch(exportUrl)
-              .then(response => {
-                  if (!response.ok) {
-                      throw new Error(`HTTP error! Status: ${response.status}`);
-                  }
-                  
-                  // Determine what to do with the response
-                  const contentType = response.headers.get('Content-Type');
-                  
-                  if (contentType && contentType.includes('application/json')) {
-                      // Handle JSON response
-                      return response.json().then(data => {
-                          if (data.status === 'success') {
-                              showToast(data.message || 'Export successful!', 'success');
-                          } else {
-                              showToast(data.message || 'Export failed', 'error');
-                          }
-                      });
-                  } else {
-                      // Handle file download response
-                      return response.blob().then(blob => {
-                          const url = window.URL.createObjectURL(blob);
-                          const a = document.createElement('a');
-                          a.href = url;
-                          a.download = `contract_analysis_${contractId}.${format}`;
-                          document.body.appendChild(a);
-                          a.click();
-                          
-                          // Clean up
-                          setTimeout(() => {
-                              window.URL.revokeObjectURL(url);
-                              document.body.removeChild(a);
-                          }, 1000);
-                          
-                          showToast(`Export successful! Your ${format.toUpperCase()} file is being downloaded.`, 'success');
-                      });
-                  }
-              })
-              .catch(error => {
-                  console.error('Export fetch error:', error);
-                  showToast(`Export failed: ${error.message}`, 'error');
-              });
-      }
-  }
-  
-  // Show toast message
-  function showToast(message, type = 'info') {
-      // Create container if not exists
-      let toastContainer = document.getElementById('toast-container');
-      if (!toastContainer) {
-          toastContainer = document.createElement('div');
-          toastContainer.id = 'toast-container';
-          toastContainer.className = 'toast-container position-fixed bottom-0 end-0 p-3';
-          toastContainer.style.zIndex = '1070';
-          document.body.appendChild(toastContainer);
-      }
-  
-      // Create toast
-      const toast = document.createElement('div');
-      toast.className = `toast align-items-center text-white bg-${getToastColor(type)} border-0`;
-      toast.setAttribute('role', 'alert');
-      toast.setAttribute('aria-live', 'assertive');
-      toast.setAttribute('aria-atomic', 'true');
-      toast.style.transition = 'opacity 0.3s ease';
-      
-      const icon = getToastIcon(type);
-      
-      toast.innerHTML = `
-          <div class="d-flex">
-              <div class="toast-body">
-                  <i class="${icon} me-2"></i>${message}
-              </div>
-              <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-          </div>
-      `;
-      
-      toastContainer.appendChild(toast);
-      
-      // Initialize and show the toast
-      if (typeof bootstrap !== 'undefined' && bootstrap.Toast) {
-          const bsToast = new bootstrap.Toast(toast, { delay: 5000 });
-          bsToast.show();
-      } else {
-          // Fallback if Bootstrap is not available
-          toast.style.opacity = '0';
-          setTimeout(() => {
-              toast.style.opacity = '1';
-          }, 100);
-          
-          setTimeout(() => {
-              toast.style.opacity = '0';
-              setTimeout(() => {
-                  if (toast.parentNode) {
-                      toast.parentNode.removeChild(toast);
-                  }
-              }, 300);
-          }, 5000);
-      }
-      
-      // Clean up after hiding
-      toast.addEventListener('hidden.bs.toast', function() {
-          if (toast.parentNode) {
-              toast.parentNode.removeChild(toast);
-          }
-      });
-  }
-  
-  // Helper to get toast color based on type
-  function getToastColor(type) {
-      switch (type) {
-          case 'success': return 'success';
-          case 'error': return 'danger';
-          case 'warning': return 'warning';
-          case 'info':
-          default: return 'primary';
-      }
-  }
-  
-  // Helper to get toast icon based on type
-  function getToastIcon(type) {
-      switch (type) {
-          case 'success': return 'fas fa-check-circle';
-          case 'error': return 'fas fa-exclamation-triangle';
-          case 'warning': return 'fas fa-exclamation-circle';
-          case 'info':
-          default: return 'fas fa-info-circle';
-      }
-  }
+    // Initialize rethink button functionality
+    const rethinkBtn = document.getElementById('rethink-btn');
+    const rethinkNavBtn = document.querySelector('button[onclick*="scrollToSection(\'rethink-section\')"]');
+    const rethinkContent = document.getElementById('rethink-content');
+    
+    if (rethinkBtn) {
+        rethinkBtn.addEventListener('click', function() {
+            performRethinkAnalysis();
+        });
+    }
+    
+    if (rethinkNavBtn) {
+        // Update click handler to both scroll and trigger rethink
+        rethinkNavBtn.onclick = function() {
+            scrollToSection('rethink-section');
+            // Add delay to ensure section is visible before starting animation
+            setTimeout(() => {
+                performRethinkAnalysis();
+            }, 500);
+        };
+    }
+    
+    function performRethinkAnalysis() {
+        // Get the contract ID from the hidden field or global variable
+        const contractId = document.getElementById('contract-id-field')?.value || 
+                          window.CONTRACT_ID || 
+                          localStorage.getItem('current_contract_id');
+        
+        if (!contractId) {
+            showToast('Contract ID not found. Cannot perform analysis.', 'error');
+            return;
+        }
+        
+        // Show loading state
+        if (rethinkBtn) {
+            rethinkBtn.disabled = true;
+            rethinkBtn.querySelector('.button-text').textContent = 'Thinking...';
+            rethinkBtn.querySelector('.spinner-border').classList.remove('d-none');
+        }
+        
+        // Make API call for rethink analysis
+        fetch(`/pages/contracts/${contractId}/rethink/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            },
+            body: JSON.stringify({ contract_id: contractId })
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`Error: ${response.status} ${response.statusText}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            // Reset button state
+            if (rethinkBtn) {
+                rethinkBtn.disabled = false;
+                rethinkBtn.querySelector('.button-text').textContent = 'Rethink Analysis';
+                rethinkBtn.querySelector('.spinner-border').classList.add('d-none');
+            }
+            
+            // Update content
+            if (data.status === 'success' && data.analysis && rethinkContent) {
+                rethinkContent.innerHTML = data.analysis;
+                
+                // Add to history if needed
+                updateRethinkHistory(data.analysis);
+                
+                // Show success toast
+                showToast('Alternative analysis generated successfully!', 'success');
+            } else {
+                throw new Error(data.message || 'Failed to generate alternative analysis');
+            }
+        })
+        .catch(error => {
+            console.error('Rethink error:', error);
+            
+            // Reset button state
+            if (rethinkBtn) {
+                rethinkBtn.disabled = false;
+                rethinkBtn.querySelector('.button-text').textContent = 'Rethink Analysis';
+                rethinkBtn.querySelector('.spinner-border').classList.add('d-none');
+            }
+            
+            // Show error message
+            showToast(`Error: ${error.message}`, 'error');
+        });
+    }
+    
+    function updateRethinkHistory(analysisContent) {
+        const historyContainer = document.getElementById('rethink-history');
+        const historyItems = document.querySelector('#rethink-history .d-flex');
+        
+        if (historyContainer && historyItems) {
+            // Show history section
+            historyContainer.classList.remove('d-none');
+            
+            // Create a history pill
+            const timestamp = new Date().toLocaleTimeString();
+            const pill = document.createElement('span');
+            pill.className = 'badge bg-light text-dark';
+            pill.innerHTML = `<i class="fas fa-history me-1"></i>${timestamp}`;
+            pill.style.cursor = 'pointer';
+            
+            // Store analysis content for this history item
+            pill.dataset.analysis = analysisContent;
+            
+            // Add click handler to restore this analysis
+            pill.addEventListener('click', function() {
+                if (rethinkContent && this.dataset.analysis) {
+                    rethinkContent.innerHTML = this.dataset.analysis;
+                }
+            });
+            
+            // Add to history
+            historyItems.appendChild(pill);
+        }
+    }
+    
+    // Helper function to get CSRF token
+    function getCsrfToken() {
+        return document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
+               document.cookie.split('; ')
+                .find(row => row.startsWith('csrftoken='))
+                ?.split('=')[1];
+    }
 });
 
+// Export button functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const exportBtn = document.getElementById('export-btn');
+    if (exportBtn) {
+        exportBtn.addEventListener('click', function() {
+            // Get contract ID
+            const contractId = document.getElementById('contract-id-field')?.value || 
+                              window.CONTRACT_ID || 
+                              localStorage.getItem('current_contract_id');
+            
+            if (!contractId) {
+                showToast('Contract ID not found. Cannot export.', 'error');
+                return;
+            }
+            
+            // Create export modal programmatically
+            const exportModal = document.createElement('div');
+            exportModal.className = 'modal fade';
+            exportModal.id = 'exportModal';
+            exportModal.tabIndex = '-1';
+            exportModal.setAttribute('aria-labelledby', 'exportModalLabel');
+            exportModal.setAttribute('aria-hidden', 'true');
+            
+            exportModal.innerHTML = `
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header bg-success text-white">
+                            <h5 class="modal-title" id="exportModalLabel">
+                                <i class="fas fa-file-export me-2"></i>Export Contract Analysis
+                            </h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="mb-3">Choose a format to export your contract analysis:</p>
+                            
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="export-option card h-100" data-format="docx">
+                                        <div class="card-body text-center py-4">
+                                            <i class="fas fa-file-word text-primary fa-3x mb-3"></i>
+                                            <h5 class="card-title">Word Document</h5>
+                                            <p class="card-text small text-muted">Export as .docx file</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <div class="export-option card h-100" data-format="json">
+                                        <div class="card-body text-center py-4">
+                                            <i class="fas fa-file-code text-warning fa-3x mb-3"></i>
+                                            <h5 class="card-title">JSON Data</h5>
+                                            <p class="card-text small text-muted">Export as .json file</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="alert alert-primary d-none mt-3" id="export-process-alert">
+                                <div class="d-flex align-items-center">
+                                    <div class="spinner-border spinner-border-sm me-2" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                    <div>Preparing your export. Please wait...</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Add custom styling for export options
+            const style = document.createElement('style');
+            style.textContent = `
+                .export-option {
+                    cursor: pointer;
+                    transition: all 0.2s ease;
+                    border: 2px solid #dee2e6;
+                }
+                
+                .export-option:hover {
+                    transform: translateY(-5px);
+                    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+                    border-color: #28a745;
+                }
+                
+                .export-option.selected {
+                    border-color: #28a745;
+                    background-color: rgba(40, 167, 69, 0.05);
+                    box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.25);
+                }
+            `;
+            document.head.appendChild(style);
+            
+            // Add to body
+            document.body.appendChild(exportModal);
+            
+            // Initialize bootstrap modal
+            const modal = new bootstrap.Modal(exportModal);
+            modal.show();
+            
+            // Setup export options click handlers
+            const exportOptions = exportModal.querySelectorAll('.export-option');
+            exportOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    // Get the format
+                    const format = this.getAttribute('data-format');
+                    
+                    // Handle export
+                    if (format) {
+                        // Show processing
+                        const processAlert = exportModal.querySelector('#export-process-alert');
+                        if (processAlert) {
+                            processAlert.classList.remove('d-none');
+                        }
+                        
+                        // Disable all options during processing
+                        exportOptions.forEach(opt => {
+                            opt.style.pointerEvents = 'none';
+                            opt.style.opacity = '0.6';
+                        });
+                        
+                        // Perform export with delay to show processing
+                        setTimeout(() => {
+                            // Hide modal
+                            modal.hide();
+                            
+                            // Perform export
+                            performExport(contractId, format);
+                            
+                            // Clean up modal after hiding
+                            exportModal.addEventListener('hidden.bs.modal', function() {
+                                document.body.removeChild(exportModal);
+                            });
+                        }, 800);
+                    }
+                });
+            });
+            
+            // Clean up modal when hidden
+            exportModal.addEventListener('hidden.bs.modal', function() {
+                if (document.body.contains(exportModal)) {
+                    document.body.removeChild(exportModal);
+                }
+            });
+        });
+    }
+    
+    function performExport(contractId, format) {
+        // Create the export URL based on your URL configuration
+        const exportUrl = `/pages/contracts/${contractId}/export/${format}/`;
+        
+        // Create a hidden link and trigger download
+        const downloadLink = document.createElement('a');
+        downloadLink.href = exportUrl;
+        downloadLink.target = '_blank'; // Open in new tab as fallback
+        downloadLink.style.display = 'none';
+        
+        // Add to body
+        document.body.appendChild(downloadLink);
+        
+        // Trigger download
+        try {
+            downloadLink.click();
+            showToast(`Export as ${format.toUpperCase()} started successfully`, 'success');
+        } catch (error) {
+            console.error('Download error:', error);
+            showToast('Error starting download. Please try again.', 'error');
+        }
+        
+        // Remove link after timeout
+        setTimeout(() => {
+            document.body.removeChild(downloadLink);
+        }, 1000);
+    }
+});
 
 </script>
 {% endblock %}

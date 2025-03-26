@@ -152,9 +152,11 @@ MIGRATION_MODULES = {"sites": "rizz.contrib.sites.migrations"}
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#authentication-backends
 AUTHENTICATION_BACKENDS = [
-    "django.contrib.auth.backends.ModelBackend",
-    "allauth.account.auth_backends.AuthenticationBackend",
+    "rizz.users.backends.EmailOrUsernameModelBackend",  # Our custom backend
+    "django.contrib.auth.backends.ModelBackend",        # Default backend
+    "allauth.account.auth_backends.AuthenticationBackend",  # Keep this if using allauth
 ]
+
 # https://docs.djangoproject.com/en/dev/ref/settings/#auth-user-model
 AUTH_USER_MODEL = "users.User"
 # https://docs.djangoproject.com/en/dev/ref/settings/#login-redirect-url

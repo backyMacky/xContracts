@@ -2,64 +2,125 @@
 
 {% load static i18n crispy_forms_tags %}
 
-{% block title %}Rizz Metadata Extraction{% endblock %}
-
-{% block page_content  %}
+{% block title %}Sign In - Rizz Platform{% endblock %}
+ 
+{% block page_content %}
 <div class="container-xxl py-3">
-    <div class="row vh-50 d-flex justify-content-center align-items-center">
-        <div class="col-12 text-center mb-3">
-            <h1 class="display-4 fw-bold text-primary">Welcome to Rizz</h1>
-            <p class="lead ">Empowering you with data insights through advanced metadata extraction technology.</p>
+    <div class="row min-vh-80 d-flex justify-content-center align-items-center py-5" style="background: linear-gradient(135deg, #e0eafc, #cfdef3);">
+        <div class="col-12 text-center mb-4">
+            <h1 class="display-4 fw-bold text-primary">Welcome Back</h1>
+            <p class="lead">Sign in to continue your journey with advanced metadata extraction technology.</p>
         </div>
-        <div class="col-lg-4 mx-auto">
-            <div class="card shadow-lg">
-                <div class="card-header bg-secondary rounded-top">
-                    <div class="text-center p-3">
-                        <a href="/" class="logo logo-admin">
+        <div class="col-lg-5 col-md-8 mx-auto">
+            <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+                <div class="card-header bg-primary text-white p-4 border-0">
+                    <div class="text-center">
+                        <a href="/" class="d-inline-block mb-3">
                             <img src="{% static 'assets/images/logo-sm.png' %}" height="50" alt="logo" class="auth-logo">
                         </a>
-                        <h4 class="mt-3 mb-1 fw-semibold text-white fs-18">Let's Get Started Rizz</h4>
-                        <p class="text-muted fw-medium mb-0">Sign in to continue to Rizz.</p>
+                        <h4 class="mb-1 fw-semibold">Sign In to Rizz</h4>
+                        <p class="fs-6 mb-0 text-white-50">Enter your credentials to access your account</p>
                     </div>
                 </div>
-                <div class="card-body pt-0">
-                    <form class="my-4" method="POST" action="{% url 'users:login' %}">
+                
+                <div class="card-body p-4">
+                    {% if messages %}
+                    <div class="messages mb-4">
+                        {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <form method="POST" action="{% url 'users:login' %}" class="auth-form needs-validation">
                         {% csrf_token %}
-                        {{ form|crispy }}
-                        {% if redirect_field_value %}
-                            <input type="hidden" name="{{ redirect_field_name }}"
-                                   value="{{ redirect_field_value }}"/>
+                        
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}
+                            <p class="mb-0">{{ error }}</p>
+                            {% endfor %}
+                        </div>
                         {% endif %}
-
-                        <div class="form-group mb-0 row">
-                            <div class="col-12">
-                                <div class="d-grid">
-                                    <button class="btn btn-primary" type="submit">Log In <i class="fas fa-sign-in-alt ms-1"></i></button>
-                                </div>
-                            </div><!--end col-->
-                        </div> <!--end form-group-->
-                    </form><!--end form-->
-                    <div class="text-center mb-2">
-                        <p class="text-muted">Don't have an account? <a href="#" class="text-primary ms-2">Free Register</a></p>
-                        <h6 class="px-3 d-inline-block">Or Login With</h6>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.login.id_for_label }}" class="form-label">Email or Username</label>
+                            {{ form.login }}
+                            {% if form.login.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.login.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <label for="{{ form.password.id_for_label }}" class="form-label">Password</label>
+                                <a href="{% url 'users:password_reset' %}" class="text-primary small">Forgot password?</a>
+                            </div>
+                            {{ form.password }}
+                            {% if form.password.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.password.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-4 form-check">
+                            <input type="checkbox" class="form-check-input" id="rememberMe" name="remember_me">
+                            <label class="form-check-label" for="rememberMe">Remember me</label>
+                        </div>
+                        
+                        {% if redirect_field_value %}
+                            <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}"/>
+                        {% endif %}
+                        
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-sign-in-alt me-2"></i>Sign In
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <div class="text-center mt-4">
+                        <p class="mb-0">Don't have an account? <a href="{% url 'users:signup' %}" class="text-primary fw-semibold">Sign Up</a></p>
+                        <a href="{% url 'users:password_reset' %}" class="text-primary small">Forgot password?</a>
                     </div>
-                    <div class="d-flex justify-content-center">
-                        <a href="#"
-                           class="d-flex justify-content-center align-items-center thumb-md bg-facebook text-white rounded-circle me-2">
-                            <i class="fab fa-facebook align-self-center"></i>
+                    <!--------------------
+                    <div class="divider my-4">
+                        <span class="divider-text">or continue with</span>
+                    </div>
+                    
+                    <div class="social-auth d-flex justify-content-center gap-3">
+                        <a href="#" class="btn btn-outline-primary btn-lg rounded-circle social-btn">
+                            <i class="fab fa-google"></i>
                         </a>
-                        <a href="#"
-                           class="d-flex justify-content-center align-items-center thumb-md bg-twitter text-white rounded-circle me-2">
-                            <i class="fab fa-twitter align-self-center"></i>
+                        <a href="#" class="btn btn-outline-primary btn-lg rounded-circle social-btn">
+                            <i class="fab fa-facebook-f"></i>
                         </a>
-                        <a href="#"
-                           class="d-flex justify-content-center align-items-center thumb-md bg-google text-white rounded-circle">
-                            <i class="fab fa-google align-self-center"></i>
+                        <a href="#" class="btn btn-outline-primary btn-lg rounded-circle social-btn">
+                            <i class="fab fa-linkedin-in"></i>
                         </a>
                     </div>
-                </div><!--end card-body-->
-            </div><!--end card-->
-        </div><!--end col-->
-    </div><!--end row-->
+                    ---------------->
+                </div> 
+            </div>
+            
+            <div class="text-center mt-4">
+                <p class="text-muted small">
+                    By signing in, you agree to our 
+                    <a href="{% url 'users:terms_conditions' %}" class="text-primary">Terms of Service</a> and 
+                    <a href="{% url 'users:privacy_policy' %}" class="text-primary">Privacy Policy</a>
+                </p>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}

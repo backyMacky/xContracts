@@ -403,8 +403,11 @@ function handleChatSubmit(e) {
     // Show typing indicator
     addTypingIndicator();
     
-    // Get contract ID
+    // Get contract ID with more robust checks
     const contractId = window.CONTRACT_ID || resolveContractId();
+    
+    debug.log('CHAT', 'Resolved contract ID', { contractId });
+    
     if (!contractId) {
         debug.error('CHAT', 'No valid contract ID found');
         removeTypingIndicator();
@@ -421,11 +424,13 @@ function handleChatSubmit(e) {
         debug.log('CHAT', 'Sending message via WebSocket', {contractId: contractId, messageLength: message.length});
         
         try {
-            window.wsManager.sendMessage({
+            const success = window.wsManager.sendMessage({
                 type: 'chat_message',
                 message: message,
                 contract_id: contractId
             });
+            
+            debug.log('CHAT', 'WebSocket message sent status', { success });
             
             // Play sound if available
             if (chatSounds && chatSounds.messageSent) {
@@ -437,55 +442,67 @@ function handleChatSubmit(e) {
             // Message is sent but no immediate response - wait for WebSocket response
             // We'll handle response in the WebSocket event handler
             
+            // Important: If WebSocket is connected but message sending failed, 
+            // we should still re-enable the form or try fallback
+            if (!success) {
+                debug.log('CHAT', 'WebSocket message send failed, falling back to HTTP');
+                useFallbackHttp(contractId, message, submitButton, userInput);
+            }
+            
         } catch (error) {
             debug.error('CHAT', 'Error sending WebSocket message', error);
             removeTypingIndicator();
-            addMessageToChat('Error sending message. Please try again.', 'ai', true);
+            addMessageToChat('Error sending message. Trying alternative method...', 'ai', true);
             
-            // Re-enable form
-            if (submitButton) submitButton.disabled = false;
-            userInput.disabled = false;
+            // Try HTTP fallback
+            useFallbackHttp(contractId, message, submitButton, userInput);
         }
     } else {
         // WebSocket not available, use fetch API as fallback
         debug.log('CHAT', 'WebSocket not available, using fetch fallback');
-        
-        fetch(`/pages/contracts/${contractId}/context/`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': getCsrfToken()
-            },
-            body: JSON.stringify({ message: message })
-        })
-        .then(response => {
-            if (!response.ok) {
-                throw new Error(`Server responded with ${response.status}`);
-            }
-            return response.json();
-        })
-        .then(data => {
-            // Remove typing indicator
-            removeTypingIndicator();
-            
-            // Add AI response
-            if (data.response || data.message) {
-                addMessageToChat(data.response || data.message, 'ai');
-            } else {
-                addMessageToChat('Received empty response from server', 'ai', true);
-            }
-        })
-        .catch(error => {
-            debug.error('CHAT', 'Error in fetch fallback', error);
-            removeTypingIndicator();
-            addMessageToChat(`Error: ${error.message}`, 'ai', true);
-        })
-        .finally(() => {
-            // Re-enable form
-            if (submitButton) submitButton.disabled = false;
-            userInput.disabled = false;
-        });
+        useFallbackHttp(contractId, message, submitButton, userInput);
     }
+}
+
+// Separate function for HTTP fallback to avoid code duplication
+function useFallbackHttp(contractId, message, submitButton, userInput) {
+    debug.log('CHAT', 'Using HTTP fallback for message', { contractId, messageLength: message.length });
+    
+    fetch(`/pages/contracts/${contractId}/context/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify({ message: message })
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error(`Server responded with ${response.status}`);
+        }
+        return response.json();
+    })
+    .then(data => {
+        // Remove typing indicator
+        removeTypingIndicator();
+        
+        // Add AI response
+        if (data.response || data.message) {
+            addMessageToChat(data.response || data.message, 'ai');
+        } else {
+            addMessageToChat('Received empty response from server', 'ai', true);
+        }
+    })
+    .catch(error => {
+        debug.error('CHAT', 'Error in fetch fallback', error);
+        removeTypingIndicator();
+        addMessageToChat(`Error: ${error.message}`, 'ai', true);
+    })
+    .finally(() => {
+        // Re-enable form
+        if (submitButton) submitButton.disabled = false;
+        if (userInput) userInput.disabled = false;
+    });
 }
 
 // Get CSRF token from cookies

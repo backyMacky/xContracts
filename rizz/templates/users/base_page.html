@@ -13,11 +13,11 @@
     
     <!-- Stylesheets -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <!-- Bootstrap Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'assets/css/users.css' %}">
+    
     <!-- Web socket -->
     <script type="module" src="{% static 'assets/js/chat.js' %}"></script>
     {% if 'contract_extraction' in request.path %}
@@ -25,9 +25,6 @@
     {% endif %}
 
     <link rel="stylesheet" href="{% static 'assets/libs/jsvectormap/css/jsvectormap.min.css' %}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'assets/css/users.css' %}">
     
     <!-- Custom CSS for nav bar improvements -->
     <style>
@@ -115,6 +112,58 @@
             background: white;
         }
         
+        /* Enhanced Dropdown Styling */
+        .dropdown-menu {
+            background: rgba(31, 41, 55, 0.98);
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0.5rem 0;
+            margin-top: 0.5rem;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+        
+        .dropdown-item {
+            color: rgba(255, 255, 255, 0.9) !important;
+            padding: 0.5rem 1.5rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        
+        .dropdown-item:hover, .dropdown-item:focus {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white !important;
+            transform: translateX(5px);
+        }
+        
+        .dropdown-divider {
+            border-color: rgba(255, 255, 255, 0.1);
+            margin: 0.3rem 0;
+        }
+        
+        /* Dropdown arrow */
+        .dropdown-toggle::after {
+            margin-left: 0.5rem;
+            vertical-align: 0.15em;
+            transition: transform 0.2s ease;
+        }
+        
+        .dropdown-toggle.show::after {
+            transform: rotate(180deg);
+        }
+        
+        /* Stretch dropdown */
+        .dropdown-menu-stretch {
+            width: 220px;
+        }
+        
+        /* For stretch variant on medium screens and up */
+        @media (min-width: 768px) {
+            .dropdown-md-stretch .dropdown-menu {
+                width: 220px;
+            }
+        }
+        
         /* Sign In Button */
         .sign-in-btn {
             background-color: white;
@@ -149,20 +198,33 @@
             left: 100%;
         }
         
-        /* Mobile Menu */
-        .mobile-menu {
-            background: rgba(26, 35, 126, 0.98);
-            padding: 1rem;
-            border-radius: 0 0 10px 10px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            backdrop-filter: blur(10px);
+        /* Register Button */
+        .btn-register {
+            background-color: transparent;
+            color: white !important;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            border-radius: 50px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            padding: 0.5rem 1.25rem;
         }
         
-        .mobile-menu .nav-link {
-            padding: 0.75rem 1rem;
-            margin-bottom: 0.5rem;
-            display: block;
-            border-radius: 8px;
+        .btn-register:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: white;
+            transform: translateY(-2px);
+        }
+        
+        /* Auth Buttons Container */
+        .auth-buttons {
+            margin-left: 1rem;
+        }
+        
+        @media (max-width: 991.98px) {
+            .auth-buttons {
+                margin-top: 0.5rem;
+                margin-left: 0;
+            }
         }
         
         /* Footer Enhancements */
@@ -250,35 +312,6 @@
             box-shadow: 0 5px 15px rgba(79, 70, 229, 0.4);
         }
         
-        .newsletter-form .form-control {
-            background-color: rgba(30, 41, 59, 0.4);
-            border: 1px solid rgba(75, 85, 99, 0.5);
-            color: white;
-            padding: 0.6rem 1rem;
-            border-radius: 6px 0 0 6px;
-            transition: all 0.3s ease;
-        }
-        
-        .newsletter-form .form-control:focus {
-            background-color: rgba(30, 41, 59, 0.6);
-            border-color: #4F46E5;
-            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25);
-        }
-        
-        .newsletter-form .btn-primary {
-            background: linear-gradient(135deg, #4F46E5, #06B6D4);
-            border: none;
-            border-radius: 0 6px 6px 0;
-            padding: 0 1.5rem;
-            font-weight: 500;
-            transition: all 0.3s ease;
-        }
-        
-        .newsletter-form .btn-primary:hover {
-            box-shadow: 0 5px 15px rgba(79, 70, 229, 0.4);
-            transform: translateY(-1px);
-        }
-        
         .btn-back-to-top {
             position: fixed;
             bottom: 20px;
@@ -308,117 +341,191 @@
 </head>
 <body>
     <header class="fixed-top w-full z-50">
-        <nav class="navbar-custom">
-            <div class="container d-flex justify-content-between align-items-center">
+        <!-- Unified Responsive Navigation Bar -->
+        <nav class="navbar navbar-expand-lg navbar-custom">
+            <div class="container">
                 <!-- Logo and Brand -->
                 <a href="/" class="navbar-brand">
                     <i class="bi bi-rocket-takeoff-fill fs-2"></i>
                     <span>Prompt</span>
                 </a>
                 
-                <!-- Desktop Navigation -->
-                <div class="d-none d-md-flex align-items-center">
-                    <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">
-                        <i class="bi bi-house-door me-1"></i>
-                        <span>Home</span>
-                    </a>
-                    <a href="{% url 'pages:contract_upload' %}" class="nav-link {% if 'contract_upload' in request.path %}active{% endif %}">
-                        <i class="bi bi-file-earmark-text me-1"></i>
-                        <span>Extract</span>
-                    </a>
-                    <a href="{% url 'users:about' %}" class="nav-link {% if 'about' in request.path %}active{% endif %}">
-                        <i class="bi bi-info-circle me-1"></i>
-                        <span>About</span>
-                    </a>
-                    <a href="{% url 'users:documentation' %}" class="nav-link {% if 'documentation' in request.path %}active{% endif %}">
-                        <i class="bi bi-book me-1"></i>
-                        <span>Docs</span>
-                    </a>
-                   
-                    {% if user.is_authenticated %}
-                    {% if user.is_superuser %}
-                        <!-- These links are only visible to superusers -->
-                        <a href="{% url 'users:subscribers_list' %}" class="nav-link">
-                            <i class="bi bi-speedometer2 me-1"></i>
-                            <span>Admin</span>
-                        </a>
-                        <a href="{% url 'users:admin_contact_requests' %}" class="nav-link">
-                            <i class="bi bi-chat-dots me-1"></i>
-                            <span>SMS</span>
-                        </a>
-                        <a href="{% url 'users:manage_emails' %}" class="nav-link">
-                            <i class="bi bi-envelope me-1"></i>
-                            <span>Trial</span>
-                        </a>
-                    {% endif %}
-                    <a href="{% url 'users:logout' %}" class="nav-link">
-                        <i class="bi bi-box-arrow-right me-1"></i>
-                        <span>Logout</span>
-                    </a>
-                {% else %}
-                   <a href="{% url 'users:login' %}" class="nav-link sign-in-btn ms-3">
-                       <i class="bi bi-box-arrow-in-right me-1"></i>
-                       <span>Sign In</span>
-                   </a>
-                {% endif %}
-                </div>
-                
-                <!-- Mobile Menu Toggle (Add this) -->
-                <button id="mobile-menu-toggle" class="d-md-none btn btn-link text-white border-0 p-0">
-                    <i class="fas fa-bars fs-4"></i>
+                <!-- Mobile Toggle Button -->
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                    <i class="fas fa-bars text-white"></i>
                 </button>
-            </div>
-            
-            <!-- Mobile Navigation (Add this) -->
-            <div id="mobile-menu" class="mobile-menu d-md-none d-none">
-                <div class="container py-3">
-                    <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">
-                        <i class="bi bi-house-door me-2"></i>Home
-                    </a>
-                    <a href="{% url 'pages:contract_upload' %}" class="nav-link {% if 'contract_upload' in request.path %}active{% endif %}">
-                        <i class="bi bi-file-earmark-text me-2"></i>Extract
-                    </a>
-                    <a href="{% url 'users:about' %}" class="nav-link {% if 'about' in request.path %}active{% endif %}">
-                        <i class="bi bi-info-circle me-2"></i>About
-                    </a>
-                    <a href="{% url 'users:documentation' %}" class="nav-link {% if 'documentation' in request.path %}active{% endif %}">
-                        <i class="bi bi-book me-2"></i>Docs
-                    </a>
+                
+                <!-- Navigation Links with Dropdowns -->
+                <div class="collapse navbar-collapse" id="mainNavbar">
+                    <ul class="navbar-nav ms-auto">
+                        <!-- Home -->
+                        <li class="nav-item">
+                            <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">
+                                <i class="bi bi-house-door me-1"></i>
+                                <span>Home</span>
+                            </a>
+                        </li>
+                        
+                        <!-- Solutions Dropdown -->
+                        <li class="nav-item dropdown dropdown-md-stretch">
+                            <a class="nav-link dropdown-toggle {% if 'solutions' in request.path %}active{% endif %}" href="#" id="solutionsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-puzzle me-1"></i>
+                                <span>Solutions</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="solutionsDropdown">
+                                <li><a class="dropdown-item" href="{% url 'pages:contract_upload' %}">
+                                    <i class="bi bi-file-earmark-text me-2"></i>Contract Analysis
+                                </a></li>
+                                <li><a class="dropdown-item" href="#">
+                                    <i class="bi bi-shield-check me-2"></i>Compliance Check
+                                </a></li>
+                                <li><a class="dropdown-item" href="#">
+                                    <i class="bi bi-graph-up me-2"></i>Risk Assessment
+                                </a></li>
+                                <li><div class="dropdown-divider"></div></li>
+                                <li><a class="dropdown-item" href="#">
+                                    <i class="bi bi-download me-2"></i>Mobile App
+                                </a></li>
+                                <li><a class="dropdown-item" href="#">
+                                    <i class="bi bi-grid me-2"></i>View All Products
+                                </a></li>
+                            </ul>
+                        </li>
+                        
+                        <!-- Resources Dropdown -->
+                        <li class="nav-item dropdown dropdown-md-stretch">
+                            <a class="nav-link dropdown-toggle {% if 'resources' in request.path %}active{% endif %}" href="#" id="resourcesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-journal-text me-1"></i>
+                                <span>Resources</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="resourcesDropdown">
+                                <li><a class="dropdown-item" href="{% url 'users:documentation' %}">
+                                    <i class="bi bi-book me-2"></i>Documentation
+                                </a></li>
+                                <li><a class="dropdown-item" href="#">
+                                    <i class="bi bi-mortarboard me-2"></i>Learning Center
+                                </a></li>
+                                <li><a class="dropdown-item" href="#">
+                                    <i class="bi bi-newspaper me-2"></i>Blog
+                                </a></li>
+                                <li><a class="dropdown-item" href="#">
+                                    <i class="bi bi-play-circle me-2"></i>Video Tutorials
+                                </a></li>
+                                <li><div class="dropdown-divider"></div></li>
+                                <li><a class="dropdown-item" href="#">
+                                    <i class="bi bi-question-circle me-2"></i>Help Center
+                                </a></li>
+                            </ul>
+                        </li>
+                        
+                        <!-- Company Dropdown -->
+                        <li class="nav-item dropdown dropdown-md-stretch">
+                            <a class="nav-link dropdown-toggle {% if 'about' in request.path %}active{% endif %}" href="#" id="companyDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-building me-1"></i>
+                                <span>Company</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="companyDropdown">
+                                <li><a class="dropdown-item" href="{% url 'users:about' %}">
+                                    <i class="bi bi-info-circle me-2"></i>About Us
+                                </a></li>
+                                <li><a class="dropdown-item" href="#">
+                                    <i class="bi bi-people me-2"></i>Our Team
+                                </a></li>
+                                <li><a class="dropdown-item" href="#">
+                                    <i class="bi bi-briefcase me-2"></i>Careers
+                                </a></li>
+                                <li><a class="dropdown-item" href="#">
+                                    <i class="bi bi-newspaper me-2"></i>Press & Media
+                                </a></li>
+                                <li><div class="dropdown-divider"></div></li>
+                                <li><a class="dropdown-item" href="{% url 'users:contact_us' %}">
+                                    <i class="bi bi-envelope me-2"></i>Contact Us
+                                </a></li>
+                            </ul>
+                        </li>
+                        
+                        <!-- Extract Direct Link -->
+                        <li class="nav-item">
+                            <a href="{% url 'pages:contract_upload' %}" class="nav-link {% if 'contract_upload' in request.path %}active{% endif %}">
+                                <i class="bi bi-file-earmark-text me-1"></i>
+                                <span>Extract</span>
+                            </a>
+                        </li>
+                        
+                    </ul>
                     
-                    {% if user.is_authenticated %}
-                        {% if user.is_superuser %}
-                            <a href="{% url 'users:subscribers_list' %}" class="nav-link">
-                                <i class="bi bi-speedometer2 me-2"></i>Admin Dashboard
-                            </a>
-                            <a href="{% url 'users:admin_contact_requests' %}" class="nav-link">
-                                <i class="bi bi-chat-dots me-2"></i>SMS
-                            </a>
-                            <a href="{% url 'users:manage_emails' %}" class="nav-link">
-                                <i class="bi bi-envelope me-2"></i>Trial
-                            </a>
+                    <!-- Authentication Links - Moved to separate navbar item for better spacing -->
+                    <ul class="navbar-nav ms-lg-3">
+                        {% if user.is_authenticated %}
+                            <!-- User Dropdown for logged-in users -->
+                            <li class="nav-item dropdown dropdown-md-stretch">
+                                <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-person-circle me-1"></i>
+                                    <span>Account</span>
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                                    <li>
+                                        <span class="dropdown-item-text text-white-50">
+                                            <small>Signed in as</small><br>
+                                            <strong>{{ user.email }}</strong>
+                                        </span>
+                                    </li>
+                                    <li><div class="dropdown-divider"></div></li>
+                                    <li><a class="dropdown-item" href="#">
+                                        <i class="bi bi-person me-2"></i>Your Profile
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="#">
+                                        <i class="bi bi-gear me-2"></i>Settings
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="#">
+                                        <i class="bi bi-clock-history me-2"></i>Activity History
+                                    </a></li>
+                                    
+                                    {% if user.is_superuser %}
+                                        <li><div class="dropdown-divider"></div></li>
+                                        <li><a class="dropdown-item" href="{% url 'users:subscribers_list' %}">
+                                            <i class="bi bi-speedometer2 me-2"></i>Admin Dashboard
+                                        </a></li>
+                                        <li><a class="dropdown-item" href="{% url 'users:admin_contact_requests' %}">
+                                            <i class="bi bi-chat-dots me-2"></i>SMS Portal
+                                        </a></li>
+                                        <li><a class="dropdown-item" href="{% url 'users:manage_emails' %}">
+                                            <i class="bi bi-envelope me-2"></i>Trial Management
+                                        </a></li>
+                                    {% endif %}
+                                    
+                                    <li><div class="dropdown-divider"></div></li>
+                                    <li><a class="dropdown-item" href="{% url 'users:logout' %}">
+                                        <i class="bi bi-box-arrow-right me-2"></i>Logout
+                                    </a></li>
+                                </ul>
+                            </li>
+                        {% else %}
+                            <!-- Auth buttons for guests with improved styling -->
+                            <li class="nav-item d-flex align-items-center auth-buttons">
+                                <a href="{% url 'users:signup' %}" class="btn btn-register me-2">
+                                    <i class="bi bi-person-plus me-1"></i>Register
+                                </a>
+                                <a href="{% url 'users:login' %}" class="sign-in-btn">
+                                    <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+                                </a>
+                            </li>
                         {% endif %}
-                        <a href="{% url 'users:logout' %}" class="nav-link">
-                            <i class="bi bi-box-arrow-right me-2"></i>Logout
-                        </a>
-                    {% else %}
-                        <a href="{% url 'users:login' %}" class="nav-link">
-                            <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
-                        </a>
-                    {% endif %}
+                    </ul>
                 </div>
             </div>
         </nav>
     </header>
 
     <!-- Main Content Block -->
-    <main class="container mt-5 pt-5">
+    <main class="container-fluid mt-5 pt-2">
         {% block page_content %}{% endblock %}
     </main>
 
     <!-- Footer Start -->
     <footer class="footer py-5 bg-dark text-white border-top border-secondary">
         <div class="container">
-            <!-- Top Footer Section -->
+            <!-- Enhanced Footer Section with More Links -->
             <div class="row g-4 mb-4">
                 <!-- Brand Column -->
                 <div class="col-lg-3 col-md-6">
@@ -428,48 +535,74 @@
                     </a>
                     <p class="text-white-50 mb-4">AI-powered contract analysis that transforms how businesses manage documents.</p>
                     <div class="d-flex gap-3 mb-3">
-                        <a href="#" class="social-icon"><i class="fab fa-twitter"></i></a>
-                        <a href="#" class="social-icon"><i class="fab fa-linkedin-in"></i></a>
-                        <a href="#" class="social-icon"><i class="fab fa-github"></i></a>
+                        <a href="#" class="social-icon" title="Twitter"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="social-icon" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="#" class="social-icon" title="GitHub"><i class="fab fa-github"></i></a>
+                        <a href="#" class="social-icon" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="social-icon" title="Instagram"><i class="fab fa-instagram"></i></a>
                     </div>
                 </div>
                 
+                <!-- Products Links -->
+                <div class="col-lg-2 col-md-6">
+                    <h5 class="footer-heading mb-4">Products</h5>
+                    <ul class="list-unstyled footer-links">
+                        <li><a href="#" class="footer-link"><i class="bi bi-cpu me-1 small"></i>AI Contract Assistant</a></li>
+                        <li><a href="#" class="footer-link"><i class="bi bi-folder-check me-1 small"></i>Document Management</a></li>
+                        <li><a href="#" class="footer-link"><i class="bi bi-graph-up-arrow me-1 small"></i>Analytics Dashboard</a></li>
+                        <li><a href="#" class="footer-link"><i class="bi bi-shield-check me-1 small"></i>Compliance Check</a></li>
+                        <li><a href="#" class="footer-link"><i class="bi bi-phone me-1 small"></i>Mobile App</a></li>
+                    </ul>
+                </div>
+                
                 <!-- Company Links -->
-                <div class="col-lg-2 offset-lg-1 col-md-6">
+                <div class="col-lg-2 col-md-6">
                     <h5 class="footer-heading mb-4">Company</h5>
                     <ul class="list-unstyled footer-links">
-                        <li><a href="{% url 'users:about' %}" class="footer-link"><i class="bi bi-chevron-right me-1 small"></i>About Us</a></li>
-                        <li><a href="{% url 'users:terms_conditions' %}" class="footer-link"><i class="bi bi-chevron-right me-1 small"></i>Terms & Conditions</a></li>
-                        <li><a href="{% url 'users:privacy_policy' %}" class="footer-link"><i class="bi bi-chevron-right me-1 small"></i>Privacy Policy</a></li>
-                        <li><a href="#" class="footer-link"><i class="bi bi-chevron-right me-1 small"></i>Careers</a></li>
+                        <li><a href="{% url 'users:about' %}" class="footer-link"><i class="bi bi-info-circle me-1 small"></i>About Us</a></li>
+                        <li><a href="#" class="footer-link"><i class="bi bi-people me-1 small"></i>Our Team</a></li>
+                        <li><a href="#" class="footer-link"><i class="bi bi-briefcase me-1 small"></i>Careers</a></li>
+                        <li><a href="#" class="footer-link"><i class="bi bi-newspaper me-1 small"></i>Press & Media</a></li>
+                        <li><a href="{% url 'users:contact_us' %}" class="footer-link"><i class="bi bi-envelope me-1 small"></i>Contact Us</a></li>
                     </ul>
                 </div>
                 
-                <!-- Support Links -->
+                <!-- Resources Links -->
                 <div class="col-lg-2 col-md-6">
-                    <h5 class="footer-heading mb-4">Support</h5>
+                    <h5 class="footer-heading mb-4">Resources</h5>
                     <ul class="list-unstyled footer-links">
-                        <li><a href="{% url 'users:documentation' %}" class="footer-link"><i class="bi bi-file-earmark-text me-1"></i>Documentation</a></li>
-                        <li><a href="{% url 'users:help_center' %}" class="footer-link"><i class="bi bi-question-circle me-1"></i>Help Center</a></li>
-                        <li><a href="{% url 'users:contact_us' %}" class="footer-link"><i class="bi bi-envelope me-1"></i>Contact Us</a></li>
-                        <li><a href="#" class="footer-link"><i class="bi bi-chat-dots me-1"></i>Live Chat</a></li>
+                        <li><a href="{% url 'users:documentation' %}" class="footer-link"><i class="bi bi-book me-1 small"></i>Documentation</a></li>
+                        <li><a href="#" class="footer-link"><i class="bi bi-mortarboard me-1 small"></i>Learning Center</a></li>
+                        <li><a href="#" class="footer-link"><i class="bi bi-journal-text me-1 small"></i>Blog</a></li>
+                        <li><a href="#" class="footer-link"><i class="bi bi-play-circle me-1 small"></i>Video Tutorials</a></li>
+                        <li><a href="{% url 'users:help_center' %}" class="footer-link"><i class="bi bi-question-circle me-1 small"></i>Help Center</a></li>
                     </ul>
                 </div>
                 
-                <!-- Newsletter -->
-                <div class="col-lg-3 offset-lg-1 col-md-6">
-                    <h5 class="footer-heading mb-4">Stay Updated</h5>
-                    <p class="text-white-50 mb-3">Subscribe to our newsletter for product updates, industry insights, and expert tips.</p>
+                <!-- Legal & Support -->
+                <div class="col-lg-3 col-md-6">
+                    <h5 class="footer-heading mb-4">Legal & Support</h5>
+                    <ul class="list-unstyled footer-links mb-4">
+                        <li><a href="{% url 'users:terms_conditions' %}" class="footer-link"><i class="bi bi-file-text me-1 small"></i>Terms & Conditions</a></li>
+                        <li><a href="{% url 'users:privacy_policy' %}" class="footer-link"><i class="bi bi-shield-lock me-1 small"></i>Privacy Policy</a></li>
+                        <li><a href="#" class="footer-link"><i class="bi bi-file-earmark-lock me-1 small"></i>Data Policy</a></li>
+                        <li><a href="#" class="footer-link"><i class="bi bi-cookie me-1 small"></i>Cookie Policy</a></li>
+                    </ul>
+                    
+                    <!-- Newsletter Subscription -->
+                    <h5 class="footer-heading mb-3">Stay Updated</h5>
+                    <p class="text-white-50 mb-3 small">Subscribe for product updates and expert tips.</p>
                     <div class="newsletter-form">
-                        <form>
+                        <form id="subscribe-form">
+                            {% csrf_token %}
                             <div class="input-group mb-2">
-                                <input type="email" id="subscribe-email" class="form-control bg-dark border-secondary text-white" placeholder="Your email address" aria-label="Email address">
-                                <button id="subscribe-btn" class="btn btn-primary px-3 fw-medium" type="button">
-                                    Subscribe <i class="bi bi-arrow-right ms-1"></i>
+                                <input type="email" id="subscribe-email" name="email" class="form-control bg-dark border-secondary text-white" placeholder="Your email address" aria-label="Email address" required>
+                                <button id="subscribe-btn" class="btn btn-primary px-3 fw-medium" type="submit">
+                                    <i class="bi bi-arrow-right"></i>
                                 </button>
                             </div>
+                            <div id="subscribe-feedback" class="mt-2 small"></div>
                         </form>
-                        <p id="subscribe-message" class="mt-2 small text-white-50"></p>
                     </div>
                 </div>
             </div>
@@ -477,24 +610,31 @@
             <!-- Divider -->
             <hr class="border-secondary my-4">
             
-            <!-- Bottom Footer -->
+            <!-- Bottom Footer with expanded content -->
             <div class="row align-items-center">
-                <div class="col-md-6 mb-3 mb-md-0">
+                <div class="col-md-4 mb-3 mb-md-0">
                     <p class="text-white-50 mb-0">
                         © <span id="year"></span> Prompt. All rights reserved.
                     </p>
                 </div>
-                <div class="col-md-6 text-md-end">
-                    <div class="d-flex justify-content-md-end justify-content-center gap-3">
+                <div class="col-md-8 text-md-end">
+                    <div class="d-flex flex-wrap justify-content-md-end justify-content-center gap-3">
                         <a href="#" class="footer-link small">Sitemap</a>
                         <span class="text-secondary">|</span>
                         <a href="#" class="footer-link small">Cookies</a>
                         <span class="text-secondary">|</span>
                         <a href="#" class="footer-link small">Accessibility</a>
+                        <span class="text-secondary">|</span>
+                        <a href="#" class="footer-link small">Security</a>
+                        <span class="text-secondary">|</span>
+                        <a href="#" class="footer-link small">Partners</a>
+                        <span class="text-secondary">|</span>
+                        <a href="#" class="footer-link small">Status</a>
                     </div>
                 </div>
             </div>
-        </div>
+            
+             
     </footer>
 
     <!-- Back to top -->
@@ -517,12 +657,13 @@
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             setFooterYear();
-            handleMobileMenuToggle();
+            handleDropdownHover();
             handleEmailValidation();
             animateMetricsOnScroll();
             handleStepAnimations();
-            handleSubscription();
+            handleSubscription();  
             showBackToTopButton();
+            initializeMobileMenuEnhancements();
         });
     
         // Set dynamic year in footer
@@ -532,36 +673,85 @@
                 yearElement.textContent = new Date().getFullYear();
             }
         }
-    
-        // Mobile menu toggle
-        function handleMobileMenuToggle() {
-            const menuButton = document.getElementById('mobile-menu-toggle');
-            const mobileMenu = document.getElementById('mobile-menu');
-    
-            if (menuButton && mobileMenu) {
-                menuButton.addEventListener('click', () => {
-                    mobileMenu.classList.toggle('d-none');
+        
+        // Handle dropdown hover effect on desktop
+        function handleDropdownHover() {
+            // Only apply hover effect on desktop (screen width >= 992px)
+            if (window.innerWidth >= 992) {
+                const dropdownItems = document.querySelectorAll('.navbar-nav .dropdown');
+                
+                dropdownItems.forEach(item => {
+                    const dropdownToggle = item.querySelector('.dropdown-toggle');
+                    const dropdownMenu = item.querySelector('.dropdown-menu');
                     
-                    // Toggle icon between bars and times
-                    const icon = menuButton.querySelector('i');
-                    if (icon.classList.contains('fa-bars')) {
-                        icon.classList.remove('fa-bars');
-                        icon.classList.add('fa-times');
-                    } else {
-                        icon.classList.remove('fa-times');
-                        icon.classList.add('fa-bars');
-                    }
+                    // Show dropdown on mouseenter
+                    item.addEventListener('mouseenter', () => {
+                        // Use Bootstrap's Dropdown API to show the dropdown
+                        const dropdownInstance = new bootstrap.Dropdown(dropdownToggle);
+                        dropdownInstance.show();
+                    });
+                    
+                    // Hide dropdown on mouseleave with small delay for better UX
+                    item.addEventListener('mouseleave', () => {
+                        // Add a small delay before hiding
+                        setTimeout(() => {
+                            // Check if the mouse is still outside the item
+                            if (!item.matches(':hover')) {
+                                // Use Bootstrap's Dropdown API to hide the dropdown
+                                const dropdownInstance = bootstrap.Dropdown.getInstance(dropdownToggle);
+                                if (dropdownInstance) {
+                                    dropdownInstance.hide();
+                                }
+                            }
+                        }, 200);
+                    });
                 });
             }
+        }
+        
+        // Add animation to dropdown items when opened
+        function initializeMobileMenuEnhancements() {
+            // Add animation to dropdown items
+            const dropdownMenus = document.querySelectorAll('.dropdown-menu');
+            
+            dropdownMenus.forEach(menu => {
+                menu.addEventListener('show.bs.dropdown', function () {
+                    const items = this.querySelectorAll('.dropdown-item');
+                    items.forEach((item, index) => {
+                        item.style.opacity = '0';
+                        item.style.transform = 'translateX(-10px)';
+                        setTimeout(() => {
+                            item.style.transition = 'all 0.3s ease';
+                            item.style.opacity = '1';
+                            item.style.transform = 'translateX(0)';
+                        }, index * 50);
+                    });
+                });
+            });
+            
+            // Add active class to dropdown toggle when dropdown is shown
+            const dropdowns = document.querySelectorAll('.dropdown');
+            
+            dropdowns.forEach(dropdown => {
+                const toggle = dropdown.querySelector('.dropdown-toggle');
+                
+                dropdown.addEventListener('shown.bs.dropdown', () => {
+                    toggle.classList.add('show');
+                });
+                
+                dropdown.addEventListener('hidden.bs.dropdown', () => {
+                    toggle.classList.remove('show');
+                });
+            });
         }
     
         // Email validation and form submission
         function handleEmailValidation() {
-            const emailInput = document.querySelector('.email-input');
-            const ctaButton = document.querySelector('.cta-button');
+            const emailInput = document.querySelector('#subscribe-email');
+            const subscribeButton = document.querySelector('#subscribe-btn');
     
-            if (emailInput && ctaButton) {
-                ctaButton.addEventListener('click', () => {
+            if (emailInput && subscribeButton) {
+                subscribeButton.addEventListener('click', () => {
                     const email = emailInput.value.trim();
                     if (validateEmail(email)) {
                         Swal.fire({
@@ -665,80 +855,139 @@
             }
         }
     
-        // Handle subscription form submission with SweetAlert
-        function handleSubscription() {
-            const subscribeButton = document.getElementById("subscribe-btn");
-            const emailInput = document.getElementById("subscribe-email");
-            const messageEl = document.getElementById("subscribe-message");
-        
-            if (subscribeButton && emailInput) {
-                subscribeButton.addEventListener("click", async function () {
-                    const email = emailInput.value.trim();
-                    if (!validateEmail(email)) {
-                        Swal.fire({
-                            title: 'Invalid Email',
-                            text: 'Please enter a valid email address.',
-                            icon: 'error',
-                            confirmButtonColor: '#3b82f6'
-                        });
-                        return;
-                    }
-        
-                    // Show loading state
-                    subscribeButton.disabled = true;
-                    subscribeButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-        
-                    try {
-                        // You may need to adjust this URL to point to your subscription endpoint
-                        const response = await fetch("/api/subscribe/", {
-                            method: "POST",
-                            headers: {
-                                "Content-Type": "application/x-www-form-urlencoded",
-                                "X-CSRFToken": document.querySelector('[name=csrfmiddlewaretoken]').value
-                            },
-                            body: "email=" + encodeURIComponent(email)
-                        });
-        
-                        // Reset button state
-                        subscribeButton.disabled = false;
-                        subscribeButton.innerHTML = 'Subscribe <i class="bi bi-arrow-right ms-1"></i>';
-        
-                        if (response.ok) {
-                            // Show success message with SweetAlert2
-                            Swal.fire({
-                                title: 'Successfully Subscribed!',
-                                text: 'Thank you for subscribing to our newsletter.',
-                                icon: 'success',
-                                confirmButtonText: 'Great!',
-                                confirmButtonColor: '#3b82f6',
-                                timer: 5000,
-                                timerProgressBar: true
-                            });
-        
-                            // Clear the email input
-                            emailInput.value = '';
-                        } else {
-                            throw new Error('Subscription failed');
-                        }
-                    } catch (error) {
-                        // Reset button state
-                        subscribeButton.disabled = false;
-                        subscribeButton.innerHTML = 'Subscribe <i class="bi bi-arrow-right ms-1"></i>';
-                        
-                        // Show error message
-                        Swal.fire({
-                            title: 'Oops!',
-                            text: 'An error occurred. Please try again.',
-                            icon: 'error',
-                            confirmButtonText: 'Try Again',
-                            confirmButtonColor: '#3b82f6'
-                        });
-                    }
-                });
+       
+        // Helper function to get CSRF token
+function getCsrfToken() {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, 'csrftoken'.length + 1) === ('csrftoken=')) {
+                cookieValue = decodeURIComponent(cookie.substring('csrftoken'.length + 1));
+                break;
             }
         }
+    }
+    return cookieValue;
+}
+
+// Validate email format
+function validateEmail(email) {
+    const re = /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
+    return re.test(String(email).toLowerCase());
+}
+
+// Handle newsletter subscription
+function handleSubscription() {
+    const subscribeForm = document.getElementById("subscribe-form");
+    const subscribeButton = document.getElementById("subscribe-btn");
+    const emailInput = document.getElementById("subscribe-email");
+    const feedbackDiv = document.getElementById("subscribe-feedback");
+    
+    if (subscribeForm && subscribeButton && emailInput) {
+        subscribeForm.addEventListener("submit", async function(event) {
+            event.preventDefault();
+            
+            // Get email value
+            const email = emailInput.value.trim();
+            
+            // Validate email format
+            if (!validateEmail(email)) {
+                // Show error with SweetAlert
+                Swal.fire({
+                    title: 'Invalid Email',
+                    text: 'Please enter a valid email address.',
+                    icon: 'error',
+                    confirmButtonColor: '#3b82f6'
+                });
+                return;
+            }
+            
+            // Show loading state
+            subscribeButton.disabled = true;
+            subscribeButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            
+            try {
+                // Get CSRF token
+                const csrftoken = getCsrfToken();
+                
+                // Create form data
+                const formData = new FormData();
+                formData.append('email', email);
+                
+                // Send AJAX request
+                const response = await fetch('/users/subscribe/', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrftoken
+                    },
+                    body: formData
+                });
+                
+                // Parse response
+                const data = await response.json();
+                
+                // Reset button
+                subscribeButton.disabled = false;
+                subscribeButton.innerHTML = '<i class="bi bi-arrow-right"></i>';
+                
+                if (response.ok) {
+                    // Show success message with SweetAlert
+                    Swal.fire({
+                        title: 'Success!',
+                        text: data.message || 'Thank you for subscribing to our newsletter!',
+                        icon: 'success',
+                        confirmButtonColor: '#3b82f6',
+                        timer: 3000,
+                        timerProgressBar: true
+                    });
+                    
+                    // Clear input
+                    emailInput.value = '';
+                    
+                    // Show success message in feedback div
+                    if (feedbackDiv) {
+                        feedbackDiv.innerHTML = `<span class="text-success">${data.message}</span>`;
+                        setTimeout(() => {
+                            feedbackDiv.innerHTML = '';
+                        }, 5000);
+                    }
+                } else {
+                    throw new Error(data.message || 'Subscription failed');
+                }
+            } catch (error) {
+                // Reset button
+                subscribeButton.disabled = false;
+                subscribeButton.innerHTML = '<i class="bi bi-arrow-right"></i>';
+                
+                // Show error with SweetAlert
+                Swal.fire({
+                    title: 'Subscription Failed',
+                    text: error.message || 'An error occurred while subscribing. Please try again.',
+                    icon: 'error',
+                    confirmButtonColor: '#3b82f6'
+                });
+                
+                // Show error in feedback div
+                if (feedbackDiv) {
+                    feedbackDiv.innerHTML = `<span class="text-danger">${error.message}</span>`;
+                    setTimeout(() => {
+                        feedbackDiv.innerHTML = '';
+                    }, 5000);
+                }
+            }
+        });
+    }
+}
+        // Handle window resize for responsive adjustments
+        window.addEventListener('resize', function() {
+            // Re-initialize features that are dependent on screen size
+            handleDropdownHover();
+        });
     </script>
     {% endblock %}
     
 </body>
 </html>
+                                

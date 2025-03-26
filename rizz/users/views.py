@@ -8,15 +8,17 @@ from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.urls import reverse
 from django.contrib import messages
+from django.contrib.auth import login
 from django.conf import settings
 from django.views import View
 from django.views.generic import FormView, TemplateView
 from django.views.generic import CreateView, ListView, UpdateView, DeleteView, DetailView, RedirectView
 from django.utils.translation import gettext_lazy as _
 from rizz.users.models import ContactRequest, ContractRating, FreeTrialUser, Subscription, User, Profile,  AdminProfile, Subscription
-from rizz.users.forms import ContactRequestForm, FreeTrialForm, CustomSignupForm, ProfileForm, AdminProfileForm
+from rizz.users.forms import ContactRequestForm, CustomAuthenticationForm, CustomUserCreationForm, FreeTrialForm, ProfileForm, AdminProfileForm, SubscriptionForm
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.admin.views.decorators import staff_member_required
+from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
  
  
@@ -51,37 +53,56 @@ class BasePageView(View):
 
 
 # Subscribers
-@method_decorator(staff_member_required, name='dispatch')
-class SubscribersListView(ListView):
-    model = Subscription
-    template_name = 'users/subscribers_list.html'
-    context_object_name = 'subscribers'
-    paginate_by = 50
-    
-    def get_queryset(self):
-        queryset = super().get_queryset()
+class SubscribeNewsletterView(View):
+    def post(self, request, *args, **kwargs):
+        email = request.POST.get('email', '').strip().lower()
         
-        # Filter by active status if specified in URL
-        status = self.request.GET.get('status', None)
-        if status == 'active':
-            queryset = queryset.filter(is_active=True)
-        elif status == 'inactive':
-            queryset = queryset.filter(is_active=False)
+        # Basic validation
+        if not email:
+            return JsonResponse({
+                'status': 'error',
+                'message': 'Email address is required.'
+            }, status=400)
             
-        # Filter by search term if provided
-        search = self.request.GET.get('search', None)
-        if search:
-            queryset = queryset.filter(email__icontains=search)
+        if '@' not in email:
+            return JsonResponse({
+                'status': 'error',
+                'message': 'Please enter a valid email address.'
+            }, status=400)
             
-        return queryset
-    
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['active_count'] = Subscription.objects.filter(is_active=True).count()
-        context['inactive_count'] = Subscription.objects.filter(is_active=False).count()
-        context['total_count'] = Subscription.objects.count()
-        return context
-
+        try:
+            # Check if already subscribed
+            existing = Subscription.objects.filter(email=email).first()
+            
+            if existing:
+                if existing.is_active:
+                    return JsonResponse({
+                        'status': 'info',
+                        'message': 'You are already subscribed to our newsletter!'
+                    })
+                else:
+                    # Reactivate the subscription
+                    existing.is_active = True
+                    existing.save()
+                    return JsonResponse({
+                        'status': 'success',
+                        'message': 'Your subscription has been reactivated!'
+                    })
+            else:
+                # Create new subscription
+                Subscription.objects.create(email=email, is_active=True)
+                return JsonResponse({
+                    'status': 'success',
+                    'message': 'Thank you for subscribing to our newsletter!'
+                })
+                
+        except Exception as e:
+            # Log the error here if you have logging set up
+            return JsonResponse({
+                'status': 'error',
+                'message': 'An error occurred. Please try again later.'
+            }, status=500)
+        
 
 # Landing page
 class LandingPageView(AccessMixin, TemplateView):
@@ -93,33 +114,40 @@ class LandingPageView(AccessMixin, TemplateView):
 
 
 
-class SignUpView(CreateView):
+class CustomSignUpView(View):
     template_name = 'users/signup.html'
-    form_class = CustomSignupForm
+    form_class = CustomUserCreationForm
     success_url = reverse_lazy('users:login')
-
-    def get_form_kwargs(self):
-        kwargs = super(SignUpView, self).get_form_kwargs()
-        # Ensure 'instance' is not included
-        kwargs.pop('instance', None)
-        return kwargs
+    
+    def get(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            return redirect('pages:contract_upload')
+            
+        form = self.form_class()
+        return render(request, self.template_name, {'form': form})
+    
+    def post(self, request, *args, **kwargs):
+        form = self.form_class(request.POST)
+        
+        if form.is_valid():
+            user = form.save()
+            messages.success(request, "Account created successfully! You can now login.")
+            
+            # Option 1: Redirect to login page
+            return redirect(self.success_url)
+            
+            # Option 2: Automatically log in the user after signup
+            # login(request, user)
+            # return redirect('pages:contract_upload')
+        
+        return render(request, self.template_name, {'form': form})
+    
     
 class UserDetailView(LoginRequiredMixin, DetailView):
     model = User
     context_object_name = 'user'
     template_name = 'users/user_detail.html'  # Template for user details
 
-class UserUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
-    model = User
-    form_class = CustomSignupForm
-    template_name = 'users/user_update.html'
-    success_message = _("Information successfully updated")
-
-    def get_success_url(self):
-        return reverse_lazy('users:detail', kwargs={'pk': self.request.user.pk})
-
-    def get_object(self):
-        return self.request.user
 
 class UserRedirectView(LoginRequiredMixin, RedirectView):
     permanent = False
@@ -140,12 +168,33 @@ class ProfileUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
         return super().form_valid(form)
 
 # Login and Logout views using Django's built-in views
-class LoginView(auth_views.LoginView):
+class CustomLoginView(View):
     template_name = 'users/login.html'
-
-    def get_success_url(self):
-        return reverse_lazy('pages:contract_upload')
-
+    form_class = CustomAuthenticationForm
+    
+    def get(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            return redirect('pages:contract_upload')
+        
+        form = self.form_class(request=request)
+        return render(request, self.template_name, {'form': form})
+    
+    def post(self, request, *args, **kwargs):
+        form = self.form_class(request=request, data=request.POST)
+        
+        if form.is_valid():
+            user = form.get_user()
+            login(request, user)
+            
+            # Show success message
+            messages.success(request, f"Welcome back, {user.username}!")
+            
+            # Redirect to next page or default
+            next_url = request.GET.get('next', reverse_lazy('pages:contract_upload'))
+            return redirect(next_url)
+        
+        return render(request, self.template_name, {'form': form})
+    
 class LogoutView(auth_views.LogoutView):
     next_page = reverse_lazy('home') 
 

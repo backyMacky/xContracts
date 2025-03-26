@@ -498,7 +498,7 @@
 <input type="hidden" id="contract-id-field" value="{{ contract.id }}">
 
 <!-- Compact Header -->
-<div class="container-fluid p-4">
+<div class="container pt-5">
     <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
         <div>
             <h4 class="mb-0 fw-bold text-primary">Contract Extraction</h4>
@@ -2196,125 +2196,99 @@ function getToastIcon(type) {
     });
 
     // Add message to chat with typing effect
-    function addMessageToChat(message, type, isError = false) {
-        const messagesContainer = document.getElementById('chat-messages');
-        if (!messagesContainer) {
-            console.error('Chat messages container not found');
-            return;
-        }
-        
-        // Create message element
-        const messageElement = document.createElement('div');
-        messageElement.className = `chat-message ${type}-message`;
-        messageElement.style.opacity = '0';
-        messageElement.style.transform = 'translateY(20px)';
-        messageElement.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
-        
-        // Create message content
-        const contentElement = document.createElement('div');
-        contentElement.className = 'message-content';
-        
-        // Add sender name with avatar for AI messages
-        if (type === 'ai') {
-            const senderContainer = document.createElement('div');
-            senderContainer.className = 'd-flex align-items-center mb-2';
-            
-            const avatarElement = document.createElement('div');
-            avatarElement.className = 'ai-avatar me-2';
-            avatarElement.innerHTML = '<i class="fas fa-robot text-primary"></i>';
-            
-            const nameElement = document.createElement('div');
-            nameElement.className = 'text-primary fw-bold';
-            nameElement.textContent = 'AI Assistant';
-            
-            senderContainer.appendChild(avatarElement);
-            senderContainer.appendChild(nameElement);
-            contentElement.appendChild(senderContainer);
-        } else {
-            const nameElement = document.createElement('div');
-            nameElement.className = 'fw-bold mb-1';
-            nameElement.textContent = 'You';
-            contentElement.appendChild(nameElement);
-        }
-        
-        // Add message text
-        const textElement = document.createElement('div');
-        textElement.className = 'message-text';
-        
-        // Add message text with typing effect for AI messages
-        if (type === 'ai') {
-            let currentIndex = 0;
-            const typingSpeed = 30; // milliseconds per character
-            const formattedMessage = markdownToHtml(message); // Convert markdown to HTML
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = formattedMessage;
-            const textContent = tempDiv.textContent; // Get plain text for typing effect
-            
-            function typeNextCharacter() {
-                if (currentIndex < textContent.length) {
-                    // For typing effect, we'll show the raw text first
-                    textElement.textContent = textContent.substring(0, currentIndex + 1);
-                    currentIndex++;
-                    
-                    // When typing is complete, apply the formatted HTML
-                    if (currentIndex === textContent.length) {
-                        textElement.innerHTML = formattedMessage;
-                    }
-                    
-                    // Smooth scroll during typing
-                    const shouldScroll = messagesContainer.scrollTop + messagesContainer.clientHeight >= messagesContainer.scrollHeight - 100;
-                    if (shouldScroll) {
-                        messagesContainer.scrollTo({
-                            top: messagesContainer.scrollHeight,
-                            behavior: 'smooth'
-                        });
-                    }
-                    
-                    setTimeout(typeNextCharacter, typingSpeed);
-                }
-            }
-            
-            typeNextCharacter();
-        } else {
-            // For user messages, display immediately without markdown formatting
-            textElement.textContent = message;
-        }
-        
-        contentElement.appendChild(textElement);
-        
-        // Add timestamp
-        const timeElement = document.createElement('small');
-        timeElement.className = 'text-muted d-block mt-2';
-        timeElement.textContent = new Date().toLocaleTimeString();
-        contentElement.appendChild(timeElement);
-        
-        messageElement.appendChild(contentElement);
-        messagesContainer.appendChild(messageElement);
-        
-        // Trigger reflow for animation
-        messageElement.offsetHeight;
-        
-        // Fade in and slide up the message
-        messageElement.style.opacity = '1';
-        messageElement.style.transform = 'translateY(0)';
-        
-        // Smooth scroll to bottom with animation
-        const scrollToBottom = () => {
-            const targetScroll = messagesContainer.scrollHeight - messagesContainer.clientHeight;
-            const currentScroll = messagesContainer.scrollTop;
-            const distance = targetScroll - currentScroll;
-            
-            if (Math.abs(distance) < 1) return;
-            
-            const scrollStep = distance * 0.1;
-            messagesContainer.scrollTop += scrollStep;
-            requestAnimationFrame(scrollToBottom);
-        };
-        
-        // Start smooth scrolling
-        requestAnimationFrame(scrollToBottom);
+function addMessageToChat(message, type, isError = false) {
+    const messagesContainer = document.getElementById('chat-messages');
+    if (!messagesContainer) {
+        console.error('Chat messages container not found');
+        return;
     }
     
+    // Create message element
+    const messageElement = document.createElement('div');
+    messageElement.className = `chat-message ${type}-message`;
+    messageElement.style.opacity = '0';
+    messageElement.style.transform = 'translateY(20px)';
+    messageElement.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+    
+    // Create message content
+    const contentElement = document.createElement('div');
+    contentElement.className = 'message-content';
+    
+    // Add sender name with avatar for AI messages
+    if (type === 'ai') {
+        const senderContainer = document.createElement('div');
+        senderContainer.className = 'd-flex align-items-center mb-2';
+        
+        const avatarElement = document.createElement('div');
+        avatarElement.className = 'ai-avatar me-2';
+        avatarElement.innerHTML = '<i class="fas fa-robot text-primary"></i>';
+        
+        const nameElement = document.createElement('div');
+        nameElement.className = 'text-primary fw-bold';
+        nameElement.textContent = 'AI Assistant';
+        
+        senderContainer.appendChild(avatarElement);
+        senderContainer.appendChild(nameElement);
+        contentElement.appendChild(senderContainer);
+    } else {
+        const nameElement = document.createElement('div');
+        nameElement.className = 'fw-bold mb-1';
+        nameElement.textContent = 'You';
+        contentElement.appendChild(nameElement);
+    }
+    
+    // Add message text
+    const textElement = document.createElement('div');
+    textElement.className = 'message-text';
+    
+    if (isError) {
+        textElement.classList.add('text-danger');
+    }
+    
+    // Add message text with typing effect for AI messages
+    if (type === 'ai') {
+        let currentIndex = 0;
+        const typingSpeed = 30; // milliseconds per character
+        
+        function typeNextCharacter() {
+            if (currentIndex < message.length) {
+                textElement.textContent = message.substring(0, currentIndex + 1);
+                currentIndex++;
+                setTimeout(typeNextCharacter, typingSpeed);
+                
+                // Smooth scroll during typing
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }
+        }
+        
+        typeNextCharacter();
+    } else {
+        // For user messages, display immediately
+        textElement.textContent = message;
+    }
+    
+    contentElement.appendChild(textElement);
+    
+    // Add timestamp
+    const timeElement = document.createElement('small');
+    timeElement.className = 'text-muted d-block mt-2';
+    timeElement.textContent = new Date().toLocaleTimeString();
+    contentElement.appendChild(timeElement);
+    
+    messageElement.appendChild(contentElement);
+    messagesContainer.appendChild(messageElement);
+    
+    // Trigger reflow for animation
+    messageElement.offsetHeight;
+    
+    // Fade in and slide up the message
+    messageElement.style.opacity = '1';
+    messageElement.style.transform = 'translateY(0)';
+    
+    // Scroll to bottom
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
     // Add typing indicator
     function addTypingIndicator() {
         const messagesContainer = document.getElementById('chat-messages');

@@ -93,94 +93,120 @@ class WebSocketManager {
         return true;
     }
 
-    connect() {
-        // Don't connect if contract ID is default
-        if (this.contractId === "default") {
-            this.debug.log('WS-BASIC', 'Cannot connect WebSocket with "default" contract ID.');
-            return;
-        }
-        
-        // Don't try to connect if already connecting
-        if (this.isConnecting) {
-            this.debug.log('WS-BASIC', 'Already attempting to connect - skipping duplicate connect call');
-            return;
-        }
-        
-        this.isConnecting = true;
-        this.debug.log('WS-BASIC', 'Connecting to WebSocket', this.url);
-        
-        try {
-            this.socket = new WebSocket(this.url);
-
-            this.socket.onopen = () => {
-                this.isConnecting = false;
-                this.reconnectAttempts = 0;
-                this.debug.log('WS-BASIC', 'WebSocket Connected ✅', this.url);
-                this.triggerEvent("open");
-            };
-
-            this.socket.onmessage = (event) => {
-                try {
-                    const parsedData = JSON.parse(event.data);
-                    this.debug.log('WS-BASIC', 'WebSocket message received', parsedData);
-                    this.triggerEvent("message", parsedData);
-                } catch (e) {
-                    this.debug.error('WS-BASIC', 'Error parsing WebSocket message', e);
-                    // Still trigger the event with the raw data
-                    this.triggerEvent("message", { raw: event.data, error: e.message });
-                }
-            };
-
-            this.socket.onclose = (event) => {
-                this.isConnecting = false;
-                this.debug.log('WS-BASIC', 'WebSocket Disconnected', { 
-                    code: event.code,
-                    reason: event.reason,
-                    wasClean: event.wasClean
-                });
-                
-                this.triggerEvent("close", event);
-                
-                if (this.options.reconnectOnFailure) {
-                    // Check max reconnect attempts
-                    if (this.reconnectAttempts >= this.options.maxReconnectAttempts) {
-                        this.debug.error('WS-BASIC', 'Maximum reconnection attempts reached', {
-                            attempts: this.reconnectAttempts,
-                            max: this.options.maxReconnectAttempts
-                        });
-                        return;
-                    }
-                    
-                    this.reconnectAttempts++;
-                    const reconnectDelay = this.options.reconnectInterval * Math.min(this.reconnectAttempts, 3);
-                    
-                    this.debug.log('WS-BASIC', 'Reconnecting', { 
-                        attempt: this.reconnectAttempts,
-                        maxAttempts: this.options.maxReconnectAttempts,
-                        delay: reconnectDelay
-                    });
-                    
-                    setTimeout(() => this.connect(), reconnectDelay);
-                }
-            };
-
-            this.socket.onerror = (error) => {
-                this.debug.error('WS-BASIC', 'WebSocket Error', error);
-                this.triggerEvent("error", error);
-            };
-        } catch (e) {
-            this.isConnecting = false;
-            this.debug.error('WS-BASIC', 'Error creating WebSocket', e);
-            
-            // Try to reconnect on error
-            if (this.options.reconnectOnFailure) {
-                this.reconnectAttempts++;
-                if (this.reconnectAttempts <= this.options.maxReconnectAttempts) {
-                    setTimeout(() => this.connect(), this.options.reconnectInterval);
-                }
+    // Update the WebSocket connect method in EnhancedWebSocketManager
+connect() {
+    if (this.contractId === "default") {
+        console.warn(`[WebSocket] Cannot connect - no valid contract ID available`);
+        this.triggerEvent("error", {message: "No valid contract ID available for WebSocket connection"});
+        return;
+    }
+    
+    if (!this.url) {
+        this.buildSocketUrl();
+    }
+    
+    if (this.isConnecting) {
+        console.log(`[WebSocket] Already attempting to connect - skipping duplicate connect call`);
+        return;
+    }
+    
+    this.isConnecting = true;
+    console.log(`[WebSocket] Connecting to ${this.url}`);
+    
+    try {
+        // Clear any existing socket
+        if (this.socket) {
+            try {
+                this.socket.close();
+            } catch (e) {
+                console.warn(`[WebSocket] Error closing existing socket: ${e.message}`);
             }
         }
+        
+        this.socket = new WebSocket(this.url);
+        
+        this.socket.onopen = () => {
+            clearTimeout(this.connectionTimer);
+            this.isConnecting = false;
+            this.reconnectAttempts = 0;
+            console.log(`[WebSocket] Connected successfully`);
+            this.startHeartbeat();
+            this.triggerEvent("connected");
+            
+            // Send an initial handshake message
+            this.sendMessage({
+                type: 'handshake',
+                contract_id: this.contractId,
+                client_info: {
+                    timestamp: new Date().toISOString(),
+                    url: window.location.href
+                }
+            });
+        };
+        
+        this.socket.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                console.log(`[WebSocket] Message received`, data);
+                this.triggerEvent("message", data);
+            } catch (e) {
+                console.error(`[WebSocket] Error parsing message:`, e);
+                this.triggerEvent("error", {
+                    message: "Error parsing WebSocket message",
+                    details: e.message,
+                    raw: event.data
+                });
+            }
+        };
+        
+        this.socket.onclose = (event) => {
+            this.isConnecting = false;
+            this.stopHeartbeat();
+            console.log(`[WebSocket] Connection closed`, {
+                code: event.code,
+                reason: event.reason,
+                wasClean: event.wasClean
+            });
+            
+            this.triggerEvent("disconnected", event);
+            
+            if (this.options.reconnectOnFailure && !this.isNavigating) {
+                this.reconnect();
+            }
+        };
+        
+        this.socket.onerror = (error) => {
+            console.error(`[WebSocket] Error:`, error);
+            this.triggerEvent("error", error);
+        };
+        
+        // Set connection timeout
+        if (this.connectionTimer) clearTimeout(this.connectionTimer);
+        this.connectionTimer = setTimeout(() => {
+            if (this.isConnecting) {
+                console.warn(`[WebSocket] Connection timeout after ${this.options.connectionTimeout}ms`);
+                if (this.socket) {
+                    try {
+                        this.socket.close();
+                    } catch (e) {
+                        console.warn(`[WebSocket] Error closing timed out socket: ${e.message}`);
+                    }
+                }
+                this.isConnecting = false;
+                this.triggerEvent("timeout", {url: this.url, contractId: this.contractId});
+                
+                // Try to reconnect after timeout
+                this.reconnect(1000);
+            }
+        }, this.options.connectionTimeout);
+        
+    } catch (e) {
+        console.error(`[WebSocket] Error creating WebSocket connection: ${e.message}`);
+        this.isConnecting = false;
+        this.triggerEvent("error", {message: e.message, url: this.url});
+        this.reconnect();
     }
+}
 
     sendMessage(message) {
         if (!this.socket) {

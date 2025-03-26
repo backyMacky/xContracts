@@ -243,6 +243,36 @@ function isWebSocketReady() {
            window.wsManager.socket.readyState === WebSocket.OPEN;
 }
 
+// Function to handle messages from WebSocket
+function handleWebSocketMessage(data) {
+    debug.log('CHAT', 'Received WebSocket message', data);
+    
+    // Remove typing indicator
+    removeTypingIndicator();
+    
+    // Process different message types
+    if (data.type === 'chat_reply' || data.type === 'message') {
+        const message = data.message || data.reply || 'No response received';
+        addMessageToChat(message, 'ai');
+        
+        // Play sound if available
+        if (chatSounds && chatSounds.messageReceived) {
+            chatSounds.messageReceived.play().catch(e => {
+                debug.log('CHAT', 'Could not play message sound', e);
+            });
+        }
+    } else if (data.type === 'error') {
+        addMessageToChat(`Error: ${data.message || 'Unknown error'}`, 'ai', true);
+    }
+    
+    // Re-enable form
+    const submitButton = document.querySelector('#context-form button[type="submit"]');
+    const userInput = document.getElementById('user-message');
+    if (submitButton) submitButton.disabled = false;
+    if (userInput) userInput.disabled = false;
+}
+
+// Update initializeChat to properly set up WebSocket listeners
 function initializeChat() {
     debug.log('CHAT', 'Initializing chat functionality');
     
@@ -298,12 +328,29 @@ function initializeChat() {
     // Periodically check WebSocket status
     setInterval(updateWebSocketStatus, 5000);
     
+    // Set up WebSocket message listener
+    if (window.wsManager) {
+        debug.log('CHAT', 'Setting up WebSocket message listener');
+        window.wsManager.on('message', handleWebSocketMessage);
+        
+        // Set up connection event listeners
+        window.wsManager.on('connected', function() {
+            updateWebSocketStatus();
+            debug.log('CHAT', 'WebSocket connected successfully');
+        });
+        
+        window.wsManager.on('disconnected', function() {
+            updateWebSocketStatus();
+            debug.log('CHAT', 'WebSocket disconnected');
+        });
+    } else {
+        debug.error('CHAT', 'WebSocket manager not available');
+    }
+    
     // Mark chat as initialized
     window.chatInitialized = true;
     debug.log('CHAT', 'Chat initialized successfully');
 }
-
-// Add these new functions after initializeChat
 
 // Add visual indicator for WebSocket status
 function addWebSocketStatusIndicator(container) {
@@ -373,7 +420,7 @@ function updateWebSocketStatus() {
     }
 }
 
-// Handle chat form submission with improved error handling
+// Update the chat form submission handler
 function handleChatSubmit(e) {
     e.preventDefault();
     e.stopPropagation();
@@ -397,6 +444,14 @@ function handleChatSubmit(e) {
     // Add user message to chat immediately
     addMessageToChat(message, 'user');
     
+    // Play sound effect
+    if (chatSounds && chatSounds.messageSent) {
+        chatSounds.messageSent.play().catch(e => {});
+    }
+    
+    // Add haptic feedback for mobile
+    vibrate(50);
+    
     // Clear input
     userInput.value = '';
     
@@ -406,7 +461,7 @@ function handleChatSubmit(e) {
     // Get contract ID with more robust checks
     const contractId = window.CONTRACT_ID || resolveContractId();
     
-    debug.log('CHAT', 'Resolved contract ID', { contractId });
+    debug.log('CHAT', 'Sending message', { contractId, messageLength: message.length });
     
     if (!contractId) {
         debug.error('CHAT', 'No valid contract ID found');
@@ -427,28 +482,17 @@ function handleChatSubmit(e) {
             const success = window.wsManager.sendMessage({
                 type: 'chat_message',
                 message: message,
-                contract_id: contractId
+                contract_id: contractId,
+                timestamp: new Date().toISOString()
             });
             
             debug.log('CHAT', 'WebSocket message sent status', { success });
             
-            // Play sound if available
-            if (chatSounds && chatSounds.messageSent) {
-                chatSounds.messageSent.play().catch(e => {
-                    debug.log('CHAT', 'Could not play message sent sound', e);
-                });
-            }
-            
-            // Message is sent but no immediate response - wait for WebSocket response
-            // We'll handle response in the WebSocket event handler
-            
-            // Important: If WebSocket is connected but message sending failed, 
-            // we should still re-enable the form or try fallback
+            // If WebSocket message sending failed, fall back to HTTP
             if (!success) {
                 debug.log('CHAT', 'WebSocket message send failed, falling back to HTTP');
                 useFallbackHttp(contractId, message, submitButton, userInput);
             }
-            
         } catch (error) {
             debug.error('CHAT', 'Error sending WebSocket message', error);
             removeTypingIndicator();

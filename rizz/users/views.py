@@ -8,7 +8,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.urls import reverse
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import login, authenticate
 from django.conf import settings
 from django.views import View
 from django.views.generic import FormView, TemplateView
@@ -55,53 +55,48 @@ class BasePageView(View):
 # Subscribers
 class SubscribeNewsletterView(View):
     def post(self, request, *args, **kwargs):
+        # Get the email from the form
         email = request.POST.get('email', '').strip().lower()
         
         # Basic validation
-        if not email:
+        if not email or '@' not in email:
             return JsonResponse({
-                'status': 'error',
-                'message': 'Email address is required.'
-            }, status=400)
-            
-        if '@' not in email:
-            return JsonResponse({
-                'status': 'error',
+                'success': False,
                 'message': 'Please enter a valid email address.'
-            }, status=400)
-            
+            })
+        
         try:
-            # Check if already subscribed
+            # Check if this email is already subscribed
             existing = Subscription.objects.filter(email=email).first()
             
             if existing:
                 if existing.is_active:
+                    # Already subscribed
                     return JsonResponse({
-                        'status': 'info',
+                        'success': True,
                         'message': 'You are already subscribed to our newsletter!'
                     })
                 else:
-                    # Reactivate the subscription
+                    # Reactivate subscription
                     existing.is_active = True
                     existing.save()
                     return JsonResponse({
-                        'status': 'success',
+                        'success': True,
                         'message': 'Your subscription has been reactivated!'
                     })
             else:
                 # Create new subscription
                 Subscription.objects.create(email=email, is_active=True)
                 return JsonResponse({
-                    'status': 'success',
+                    'success': True,
                     'message': 'Thank you for subscribing to our newsletter!'
                 })
-                
         except Exception as e:
-            # Log the error here if you have logging set up
+            # Handle any errors
             return JsonResponse({
-                'status': 'error',
+                'success': False,
                 'message': 'An error occurred. Please try again later.'
-            }, status=500)
+            })
         
 
 # Landing page
@@ -170,31 +165,44 @@ class ProfileUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
 # Login and Logout views using Django's built-in views
 class CustomLoginView(View):
     template_name = 'users/login.html'
-    form_class = CustomAuthenticationForm
     
     def get(self, request, *args, **kwargs):
         if request.user.is_authenticated:
             return redirect('pages:contract_upload')
         
-        form = self.form_class(request=request)
-        return render(request, self.template_name, {'form': form})
+        # Create empty form context
+        context = {}
+        return render(request, self.template_name, context)
     
     def post(self, request, *args, **kwargs):
-        form = self.form_class(request=request, data=request.POST)
+        username = request.POST.get('login')
+        password = request.POST.get('password')
         
-        if form.is_valid():
-            user = form.get_user()
-            login(request, user)
-            
-            # Show success message
-            messages.success(request, f"Welcome back, {user.username}!")
-            
-            # Redirect to next page or default
-            next_url = request.GET.get('next', reverse_lazy('pages:contract_upload'))
-            return redirect(next_url)
+        # For debugging
+        print(f"Login attempt with username/email: {username}")
         
-        return render(request, self.template_name, {'form': form})
-    
+        if not username or not password:
+            messages.error(request, "Please provide both username/email and password.")
+            return render(request, self.template_name, {'error': 'Please provide both username/email and password.'})
+        
+        # Authenticate user with custom backend
+        user = authenticate(request, username=username, password=password)
+        
+        if user is not None:
+            if user.is_active:
+                login(request, user)
+                messages.success(request, f"Welcome back, {user.name or user.username}!")
+                
+                # Redirect to next page or default
+                next_url = request.GET.get('next', reverse_lazy('pages:contract_upload'))
+                return redirect(next_url)
+            else:
+                messages.error(request, "Your account is inactive. Please contact support.")
+                return render(request, self.template_name, {'error': 'Your account is inactive.'})
+        else:
+            messages.error(request, "Invalid username/email or password.")
+            return render(request, self.template_name, {'error': 'Invalid username/email or password.'})
+        
 class LogoutView(auth_views.LogoutView):
     next_page = reverse_lazy('home') 
 

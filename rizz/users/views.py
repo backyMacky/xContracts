@@ -49,7 +49,7 @@ class BasePageView(View):
             except Subscription.DoesNotExist:
                 messages.error(request, "Subscriber not found.")
 
-        return redirect('subscribers_list')
+        return redirect('users:subscribers_list')
 
 
 # Subscribers
@@ -98,6 +98,27 @@ class SubscribeNewsletterView(View):
                 'message': 'An error occurred. Please try again later.'
             })
         
+
+class SubscribersListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
+    """
+    View for listing and managing newsletter subscribers.
+    Only accessible to superusers.
+    """
+    model = Subscription
+    template_name = 'users/subscribers_list.html'
+    context_object_name = 'subscribers'
+    ordering = ['-subscribed_at']  
+    
+    def test_func(self):
+        return self.request.user.is_superuser
+        
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['active_subscribers'] = Subscription.objects.filter(is_active=True).count()
+        context['inactive_subscribers'] = Subscription.objects.filter(is_active=False).count()
+        context['total_subscribers'] = Subscription.objects.count()
+        return context
+
 
 # Landing page
 class LandingPageView(AccessMixin, TemplateView):
@@ -466,8 +487,102 @@ class Documentation(TemplateView):
     
 class HelpCenter(TemplateView):
     template_name = 'users/help_center.html'    
+ 
+# Contract Solutions Views
+class ComplianceCheckView(TemplateView):
+    """
+    View for contract compliance checking functionality.
+    """
+    template_name = 'users/compliance_check.html'
 
+class RiskAssessmentView(TemplateView):
+    """
+    View for contract risk assessment functionality.
+    """
+    template_name = 'users/risk_assessment.html'
 
+class AllContractServicesView(TemplateView):
+    """
+    View showing all available contract services.
+    """
+    template_name = 'users/all_contract_services.html'
+
+# Resources Views
+class KnowledgeBaseView(TemplateView):
+    """
+    View for the knowledge base section.
+    Oh! This already exists in your code.
+    """
+    template_name = 'users/knowledge_base.html'
+
+class SampleContractsView(TemplateView):
+    """
+    View for sample contract templates that users can download.
+    """
+    template_name = 'users/sample_contracts.html'
+
+# Account Management Views
+class UserProfileView(LoginRequiredMixin, TemplateView):
+    """
+    View for user profile page.
+    """
+    template_name = 'users/user_profile.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['user'] = self.request.user
+        return context
+
+class UserSettingsView(LoginRequiredMixin, TemplateView):
+    """
+    View for user settings page.
+    """
+    template_name = 'users/user_settings.html'
+
+class ContractHistoryView(LoginRequiredMixin, ListView):
+    """
+    View for showing user's contract history.
+    """
+    template_name = 'users/contract_history.html'
+    context_object_name = 'contracts'
+    
+    def get_queryset(self):
+        # Assuming you have a Contract model with a user field
+        from rizz.pages.models import Contract
+        return Contract.objects.filter(user=self.request.user).order_by('-uploaded_at')
+
+# Analytics View
+class ContractAnalyticsView(LoginRequiredMixin, TemplateView):
+    """
+    View for contract analytics dashboard.
+    """
+    template_name = 'users/contract_analytics.html'
+
+# Legal & Support Views
+class DataSecurityView(TemplateView):
+    """
+    View for explaining data security measures.
+    """
+    template_name = 'users/data_security.html'
+
+class CompliancePolicyView(TemplateView):
+    """
+    View for compliance policies.
+    """
+    template_name = 'users/compliance_policy.html'
+
+class SecurityView(TemplateView):
+    """
+    View for security information.
+    """
+    template_name = 'users/security.html'
+
+class SystemStatusView(TemplateView):
+    """
+    View for system status information.
+    """
+    template_name = 'users/system_status.html'
+   
 class TrialSessionView(View):
     """
     View that creates a trial session for users who want to try the system without login.

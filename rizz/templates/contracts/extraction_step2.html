@@ -405,6 +405,84 @@
     opacity: 1;
 }
 
+/* Override Bootstrap's default dropdown styling */
+.dropdown-menu {
+  background-color: #f8f9fa;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+.dropdown-item {
+  color: #1F2937;
+}
+
+.dropdown-item:hover, .dropdown-item:focus {
+  background-color: rgba(79, 70, 229, 0.1);
+  color: #4F46E5;
+}
+
+/* Fix export button styling */
+.btn-success {
+  background-color: #10B981;
+  border-color: #10B981;
+}
+
+.btn-success:hover {
+  background-color: #059669;
+  border-color: #059669;
+}
+
+/* Ensure navigation consistency */
+.navbar {
+  background-color: #fff;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.navbar-light .navbar-nav .nav-link {
+  color: #1F2937;
+}
+
+.navbar-light .navbar-nav .nav-link:hover, 
+.navbar-light .navbar-nav .nav-link:focus {
+  color: #4F46E5;
+}
+
+.navbar-light .navbar-nav .active > .nav-link, 
+.navbar-light .navbar-nav .nav-link.active {
+  color: #4F46E5;
+  font-weight: 600;
+}
+
+/* Reset conflicts with text-light class */
+.text-light {
+  color: #F3F4F6 !important;
+}
+
+/* Fix any header/footer consistency issues */
+.footer, footer {
+  background-color: #1F2937;
+  color: #F3F4F6;
+}
+
+/* Override any conflicting badge styles */
+.badge {
+  font-size: 0.85rem;
+  padding: 0.5em 0.8em;
+  border-radius: 4px;
+}
+
+/* Make sure buttons have consistent styling */
+.btn {
+  border-radius: 0.375rem;
+  padding: 0.5rem 1rem;
+  transition: all 0.3s ease;
+}
+
+/* Fix dropdown background and link colors */
+.dropdown-menu .dropdown-item small {
+  color: #4F46E5 !important;
+}
+
 </style>
 {% endblock %}
     {% block page_content %}
@@ -1220,7 +1298,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 body: new URLSearchParams({
                     'action': 'regenerate',
                     'feedback': feedback,
-                    'update_database': 'true' // Explicit flag for server to update DB
+                    'update_database': 'true'
                 })
             });
     
@@ -1340,6 +1418,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    // Redo all terms button handler
     async function handleTermRedo(button) {
         const row = button.closest('.term-row');
         const termId = row.dataset.termId;
@@ -1361,7 +1440,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 body: new URLSearchParams({
                     'action': 'redo_term',
                     'term_id': termId,
-                    'update_database': 'true' // Explicit flag for server to update DB
+                    'update_database': 'true'
                 })
             });
     
@@ -1468,6 +1547,7 @@ function updateTermRow(row, termData) {
     }
 }
 
+    // Redo category button
     async function handleCategoryRedo(button) {
         const category = button.dataset.category;
         const section = button.closest('.category-section');
@@ -1478,7 +1558,7 @@ function updateTermRow(row, termData) {
         
         try {
             Logger.info('Contract', `Redoing category: ${category}`);
-            
+
             const response = await fetch(`/pages/contracts/${CONTRACT_ID}/categories/${category}/redo/`, {
                 method: 'POST',
                 headers: {
@@ -1487,12 +1567,12 @@ function updateTermRow(row, termData) {
                 },
                 body: new URLSearchParams({
                     'category': category,
-                    'update_database': 'true' // Explicit flag for server to update DB
+                    'update_database': 'true'
                 })
             });
 
             const data = await response.json();
-            
+
             if (data.status === 'success') {
                 Logger.info('Contract', `Category terms updated in database: ${category}`);
                 showNotification('Category regenerated and saved to database. Reloading...', 'success');
@@ -1508,6 +1588,7 @@ function updateTermRow(row, termData) {
         }
     }
 
+    // Redo all terms button
     function handleRedoAllTerms() {
         const button = document.getElementById('redoAllTermsBtn');
         if (!button) return;
@@ -1535,14 +1616,14 @@ function updateTermRow(row, termData) {
                     },
                     body: new URLSearchParams({
                         'action': 'redo_all_terms',
-                        'update_database': 'true' // Explicit flag for server to update DB
+                        'update_database': 'true'
                     })
                 });
-
+    
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
-
+    
                 const data = await response.json();
                 
                 if (data.status === 'success') {

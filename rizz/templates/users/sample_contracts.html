@@ -1,0 +1,606 @@
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+{% block title %}Sample Contracts | xContract{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Custom styles for this page */
+    .hover-lift {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .hover-lift:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1) !important;
+    }
+    
+    /* Nav pills custom styling */
+    .nav-pills .nav-link {
+        color: #6c757d;
+        background-color: transparent;
+        border: 1px solid #e9ecef;
+        margin-bottom: 10px;
+    }
+    
+    .nav-pills .nav-link.active {
+        color: white;
+        background-color: #4F46E5;
+        border-color: #4F46E5;
+    }
+    
+    @media (min-width: 768px) {
+        .nav-pills .nav-link {
+            margin-bottom: 0;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block page_content %}
+<!-- Hero Section -->
+<section class="py-5 bg-primary text-white">
+    <div class="container py-4">
+        <div class="row align-items-center">
+            <div class="col-lg-6 mb-4 mb-lg-0">
+                <h1 class="display-4 fw-bold mb-3">Sample Contract <span class="text-light">Templates</span></h1>
+                <p class="lead mb-4">Download professionally drafted contract templates and see how our AI analyzes different document types.</p>
+                <a href="#contract-templates" class="btn btn-light btn-lg px-4 me-sm-3">
+                    <i class="bi bi-download me-2"></i>Browse Templates
+                </a>
+            </div>
+            <div class="col-lg-6 text-center text-lg-end">
+                <img src="{% static 'assets/images/contract.jpg' %}" class="img-fluid rounded-4 shadow-lg" alt="Sample Contracts" style="max-height: 350px;">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Contract Templates -->
+<section class="py-5" id="contract-templates">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Contract Templates Library</h2>
+            <p class="lead text-muted">Download these templates and try our AI analysis on different contract types</p>
+        </div>
+        
+        <div class="row g-4">
+            <!-- Template Categories Tabs -->
+            <div class="col-12 mb-4">
+                <ul class="nav nav-pills nav-justified flex-column flex-md-row mb-4" id="contractTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="business-tab" data-bs-toggle="pill" data-bs-target="#business-contracts" type="button" role="tab" aria-controls="business-contracts" aria-selected="true">
+                            <i class="bi bi-building me-2"></i>Business
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="employment-tab" data-bs-toggle="pill" data-bs-target="#employment-contracts" type="button" role="tab" aria-controls="employment-contracts" aria-selected="false">
+                            <i class="bi bi-person-badge me-2"></i>Employment
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="legal-tab" data-bs-toggle="pill" data-bs-target="#legal-contracts" type="button" role="tab" aria-controls="legal-contracts" aria-selected="false">
+                            <i class="bi bi-briefcase me-2"></i>Legal
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="real-estate-tab" data-bs-toggle="pill" data-bs-target="#real-estate-contracts" type="button" role="tab" aria-controls="real-estate-contracts" aria-selected="false">
+                            <i class="bi bi-house-door me-2"></i>Real Estate
+                        </button>
+                    </li>
+                </ul>
+                
+                <div class="tab-content" id="contractTabContent">
+                    <!-- Business Contracts -->
+                    <div class="tab-pane fade show active" id="business-contracts" role="tabpanel" aria-labelledby="business-tab">
+                        <div class="row g-4">
+                            <!-- NDA Template -->
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 border-0 shadow-sm hover-lift">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <h5 class="fw-bold mb-0">Non-Disclosure Agreement</h5>
+                                        </div>
+                                        <p class="text-muted">A standard NDA template for protecting confidential business information shared between parties.</p>
+                                        <div class="d-flex align-items-center mt-3 small text-muted">
+                                            <div class="me-3"><i class="bi bi-download me-1"></i> 2.5K</div>
+                                            <div><i class="bi bi-star-fill me-1 text-warning"></i> 4.8/5</div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                        <a href="#" class="btn btn-outline-primary">
+                                            <i class="bi bi-download me-2"></i>Download
+                                        </a>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="bi bi-search me-2"></i>Analyze
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Service Agreement -->
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 border-0 shadow-sm hover-lift">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <h5 class="fw-bold mb-0">Service Agreement</h5>
+                                        </div>
+                                        <p class="text-muted">A comprehensive service agreement template for businesses providing professional services to clients.</p>
+                                        <div class="d-flex align-items-center mt-3 small text-muted">
+                                            <div class="me-3"><i class="bi bi-download me-1"></i> 1.8K</div>
+                                            <div><i class="bi bi-star-fill me-1 text-warning"></i> 4.6/5</div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                        <a href="#" class="btn btn-outline-primary">
+                                            <i class="bi bi-download me-2"></i>Download
+                                        </a>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="bi bi-search me-2"></i>Analyze
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Sales Contract -->
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 border-0 shadow-sm hover-lift">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <h5 class="fw-bold mb-0">Sales Contract</h5>
+                                        </div>
+                                        <p class="text-muted">A standardized sales contract template for businesses selling products or services to customers.</p>
+                                        <div class="d-flex align-items-center mt-3 small text-muted">
+                                            <div class="me-3"><i class="bi bi-download me-1"></i> 2.1K</div>
+                                            <div><i class="bi bi-star-fill me-1 text-warning"></i> 4.7/5</div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                        <a href="#" class="btn btn-outline-primary">
+                                            <i class="bi bi-download me-2"></i>Download
+                                        </a>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="bi bi-search me-2"></i>Analyze
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Partnership Agreement -->
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 border-0 shadow-sm hover-lift">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <h5 class="fw-bold mb-0">Partnership Agreement</h5>
+                                        </div>
+                                        <p class="text-muted">A detailed partnership agreement template outlining rights, responsibilities, and profit-sharing arrangements.</p>
+                                        <div class="d-flex align-items-center mt-3 small text-muted">
+                                            <div class="me-3"><i class="bi bi-download me-1"></i> 1.5K</div>
+                                            <div><i class="bi bi-star-fill me-1 text-warning"></i> 4.5/5</div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                        <a href="#" class="btn btn-outline-primary">
+                                            <i class="bi bi-download me-2"></i>Download
+                                        </a>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="bi bi-search me-2"></i>Analyze
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Consulting Agreement -->
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 border-0 shadow-sm hover-lift">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <h5 class="fw-bold mb-0">Consulting Agreement</h5>
+                                        </div>
+                                        <p class="text-muted">A professional consulting agreement template for independent consultants and consulting firms.</p>
+                                        <div class="d-flex align-items-center mt-3 small text-muted">
+                                            <div class="me-3"><i class="bi bi-download me-1"></i> 1.9K</div>
+                                            <div><i class="bi bi-star-fill me-1 text-warning"></i> 4.7/5</div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                        <a href="#" class="btn btn-outline-primary">
+                                            <i class="bi bi-download me-2"></i>Download
+                                        </a>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="bi bi-search me-2"></i>Analyze
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Vendor Agreement -->
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 border-0 shadow-sm hover-lift">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <h5 class="fw-bold mb-0">Vendor Agreement</h5>
+                                        </div>
+                                        <p class="text-muted">A comprehensive vendor agreement template for businesses working with suppliers and service providers.</p>
+                                        <div class="d-flex align-items-center mt-3 small text-muted">
+                                            <div class="me-3"><i class="bi bi-download me-1"></i> 1.7K</div>
+                                            <div><i class="bi bi-star-fill me-1 text-warning"></i> 4.6/5</div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                        <a href="#" class="btn btn-outline-primary">
+                                            <i class="bi bi-download me-2"></i>Download
+                                        </a>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="bi bi-search me-2"></i>Analyze
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Employment Contracts -->
+                    <div class="tab-pane fade" id="employment-contracts" role="tabpanel" aria-labelledby="employment-tab">
+                        <div class="row g-4">
+                            <!-- Employment Agreement -->
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 border-0 shadow-sm hover-lift">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <h5 class="fw-bold mb-0">Employment Agreement</h5>
+                                        </div>
+                                        <p class="text-muted">A standard employment agreement template outlining terms, conditions, and expectations between employer and employee.</p>
+                                        <div class="d-flex align-items-center mt-3 small text-muted">
+                                            <div class="me-3"><i class="bi bi-download me-1"></i> 3.2K</div>
+                                            <div><i class="bi bi-star-fill me-1 text-warning"></i> 4.8/5</div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                        <a href="#" class="btn btn-outline-primary">
+                                            <i class="bi bi-download me-2"></i>Download
+                                        </a>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="bi bi-search me-2"></i>Analyze
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Independent Contractor Agreement -->
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 border-0 shadow-sm hover-lift">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <h5 class="fw-bold mb-0">Independent Contractor</h5>
+                                        </div>
+                                        <p class="text-muted">A professional independent contractor agreement template defining the relationship for freelance or contract work.</p>
+                                        <div class="d-flex align-items-center mt-3 small text-muted">
+                                            <div class="me-3"><i class="bi bi-download me-1"></i> 2.8K</div>
+                                            <div><i class="bi bi-star-fill me-1 text-warning"></i> 4.7/5</div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                        <a href="#" class="btn btn-outline-primary">
+                                            <i class="bi bi-download me-2"></i>Download
+                                        </a>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="bi bi-search me-2"></i>Analyze
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Confidentiality Agreement -->
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 border-0 shadow-sm hover-lift">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <h5 class="fw-bold mb-0">Employee Confidentiality</h5>
+                                        </div>
+                                        <p class="text-muted">A confidentiality agreement template specifically designed for employees handling sensitive information.</p>
+                                        <div class="d-flex align-items-center mt-3 small text-muted">
+                                            <div class="me-3"><i class="bi bi-download me-1"></i> 2.4K</div>
+                                            <div><i class="bi bi-star-fill me-1 text-warning"></i> 4.6/5</div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                        <a href="#" class="btn btn-outline-primary">
+                                            <i class="bi bi-download me-2"></i>Download
+                                        </a>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="bi bi-search me-2"></i>Analyze
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Executive Employment Agreement -->
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 border-0 shadow-sm hover-lift">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <h5 class="fw-bold mb-0">Executive Employment</h5>
+                                        </div>
+                                        <p class="text-muted">A specialized employment agreement template for executive-level positions with additional provisions.</p>
+                                        <div class="d-flex align-items-center mt-3 small text-muted">
+                                            <div class="me-3"><i class="bi bi-download me-1"></i> 1.5K</div>
+                                            <div><i class="bi bi-star-fill me-1 text-warning"></i> 4.9/5</div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                        <a href="#" class="btn btn-outline-primary">
+                                            <i class="bi bi-download me-2"></i>Download
+                                        </a>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="bi bi-search me-2"></i>Analyze
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Legal Contracts -->
+                    <div class="tab-pane fade" id="legal-contracts" role="tabpanel" aria-labelledby="legal-tab">
+                        <div class="row g-4">
+                            <!-- Settlement Agreement -->
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 border-0 shadow-sm hover-lift">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <h5 class="fw-bold mb-0">Settlement Agreement</h5>
+                                        </div>
+                                        <p class="text-muted">A comprehensive settlement agreement template for resolving disputes between parties without litigation.</p>
+                                        <div class="d-flex align-items-center mt-3 small text-muted">
+                                            <div class="me-3"><i class="bi bi-download me-1"></i> 1.9K</div>
+                                            <div><i class="bi bi-star-fill me-1 text-warning"></i> 4.8/5</div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                        <a href="#" class="btn btn-outline-primary">
+                                            <i class="bi bi-download me-2"></i>Download
+                                        </a>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="bi bi-search me-2"></i>Analyze
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Licensing Agreement -->
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 border-0 shadow-sm hover-lift">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <h5 class="fw-bold mb-0">Licensing Agreement</h5>
+                                        </div>
+                                        <p class="text-muted">A detailed licensing agreement template for intellectual property rights and usage permissions.</p>
+                                        <div class="d-flex align-items-center mt-3 small text-muted">
+                                            <div class="me-3"><i class="bi bi-download me-1"></i> 2.2K</div>
+                                            <div><i class="bi bi-star-fill me-1 text-warning"></i> 4.7/5</div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                        <a href="#" class="btn btn-outline-primary">
+                                            <i class="bi bi-download me-2"></i>Download
+                                        </a>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="bi bi-search me-2"></i>Analyze
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Privacy Policy -->
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 border-0 shadow-sm hover-lift">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <h5 class="fw-bold mb-0">Privacy Policy</h5>
+                                        </div>
+                                        <p class="text-muted">A comprehensive privacy policy template compliant with GDPR, CCPA, and other data protection regulations.</p>
+                                        <div class="d-flex align-items-center mt-3 small text-muted">
+                                            <div class="me-3"><i class="bi bi-download me-1"></i> 3.1K</div>
+                                            <div><i class="bi bi-star-fill me-1 text-warning"></i> 4.5/5</div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                        <a href="#" class="btn btn-outline-primary">
+                                            <i class="bi bi-download me-2"></i>Download
+                                        </a>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="bi bi-search me-2"></i>Analyze
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Real Estate Contracts -->
+                    <div class="tab-pane fade" id="real-estate-contracts" role="tabpanel" aria-labelledby="real-estate-tab">
+                        <div class="row g-4">
+                            <!-- Commercial Lease -->
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 border-0 shadow-sm hover-lift">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <h5 class="fw-bold mb-0">Commercial Lease</h5>
+                                        </div>
+                                        <p class="text-muted">A comprehensive commercial lease template for office, retail, or industrial property rentals.</p>
+                                        <div class="d-flex align-items-center mt-3 small text-muted">
+                                            <div class="me-3"><i class="bi bi-download me-1"></i> 2.3K</div>
+                                            <div><i class="bi bi-star-fill me-1 text-warning"></i> 4.8/5</div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                        <a href="#" class="btn btn-outline-primary">
+                                            <i class="bi bi-download me-2"></i>Download
+                                        </a>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="bi bi-search me-2"></i>Analyze
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Residential Lease -->
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 border-0 shadow-sm hover-lift">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <h5 class="fw-bold mb-0">Residential Lease</h5>
+                                        </div>
+                                        <p class="text-muted">A standard residential lease agreement template for renting apartments, houses, or other living spaces.</p>
+                                        <div class="d-flex align-items-center mt-3 small text-muted">
+                                            <div class="me-3"><i class="bi bi-download me-1"></i> 3.5K</div>
+                                            <div><i class="bi bi-star-fill me-1 text-warning"></i> 4.6/5</div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                        <a href="#" class="btn btn-outline-primary">
+                                            <i class="bi bi-download me-2"></i>Download
+                                        </a>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="bi bi-search me-2"></i>Analyze
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Purchase Agreement -->
+                            <div class="col-md-6 col-lg-4">
+                                <div class="card h-100 border-0 shadow-sm hover-lift">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center mb-3">
+                                            <i class="bi bi-file-earmark-text text-primary fs-3 me-3"></i>
+                                            <h5 class="fw-bold mb-0">Purchase Agreement</h5>
+                                        </div>
+                                        <p class="text-muted">A detailed real estate purchase agreement template for buying and selling residential or commercial property.</p>
+                                        <div class="d-flex align-items-center mt-3 small text-muted">
+                                            <div class="me-3"><i class="bi bi-download me-1"></i> 2.7K</div>
+                                            <div><i class="bi bi-star-fill me-1 text-warning"></i> 4.8/5</div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                        <a href="#" class="btn btn-outline-primary">
+                                            <i class="bi bi-download me-2"></i>Download
+                                        </a>
+                                        <a href="#" class="btn btn-primary">
+                                            <i class="bi bi-search me-2"></i>Analyze
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- AI Analysis Demo -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">See How Our AI Analysis Works</h2>
+            <p class="lead text-muted">Watch these sample contracts being analyzed in real-time</p>
+        </div>
+        
+        <div class="row g-4 justify-content-center">
+            <div class="col-lg-10">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="ratio ratio-16x9 rounded overflow-hidden">
+                            <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" title="AI Contract Analysis Demo" allowfullscreen></iframe>
+                        </div>
+                        <div class="mt-4">
+                            <h4 class="fw-bold">AI Contract Analysis Demo</h4>
+                            <p class="text-muted">This video demonstrates how xContract's AI analyzes a standard NDA, identifies key terms, assesses risks, and generates a comprehensive report in seconds.</p>
+                            <a href="{% url 'pages:contract_upload' %}" class="btn btn-primary">
+                                <i class="bi bi-upload me-2"></i>Try It With Your Contract
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Customer Success -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">How Customers Use Our Templates</h2>
+            <p class="lead text-muted">Real success stories from businesses using our contract templates</p>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <img src="{% static 'assets/images/users/finance.png' %}" alt="Client" class="rounded-circle me-3" width="60" height="60">
+                            <div>
+                                <h5 class="fw-bold mb-1">Sarah Johnson</h5>
+                                <p class="text-muted mb-0">Legal Director, TechCorp</p>
+                            </div>
+                        </div>
+                        <p class="mb-0">"We've been using xContract's NDA and service agreement templates for over a year now. The templates are professionally drafted, easy to customize, and the AI analysis helps us identify potential issues we might have missed. This has saved us countless hours of legal review time."</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <img src="{% static 'assets/images/users/director.png' %}" alt="Client" class="rounded-circle me-3" width="60" height="60">
+                            <div>
+                                <h5 class="fw-bold mb-1">Michael Chen</h5>
+                                <p class="text-muted mb-0">HR Manager, Global Finance</p>
+                            </div>
+                        </div>
+                        <p class="mb-0">"The employment agreement templates have been invaluable for our growing team. They cover all the essential legal aspects while being flexible enough to adapt to our specific needs. The AI analysis also helps ensure we're compliant with regulations across different jurisdictions."</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-5 bg-primary text-white">
+    <div class="container py-4">
+        <div class="row align-items-center">
+            <div class="col-lg-8 mb-4 mb-lg-0">
+                <h2 class="fw-bold mb-3">Need a custom contract template?</h2>
+                <p class="lead mb-0">Contact our legal experts to create a customized contract template for your specific business needs.</p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a href="{% url 'users:contact_us' %}" class="btn btn-light btn-lg px-4">
+                    <i class="bi bi-chat-dots me-2"></i>Contact Us
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

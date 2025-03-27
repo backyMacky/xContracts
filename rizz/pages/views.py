@@ -703,15 +703,35 @@ class ContractExtractionView(View):
             logger.error(f"DOCX extraction error: {str(e)}")
             raise Exception(f"Error extracting DOCX content: {str(e)}")
 
-    
-
-
 
     def post(self, request, contract_id):
-        contract = get_object_or_404(Contract, id=contract_id)
-        action = request.POST.get('action', '')
-
         try:
+            contract = get_object_or_404(Contract, id=contract_id)
+
+            # Determine if this is a JSON request or form data request
+            if request.content_type and 'application/json' in request.content_type:
+                try:
+                    data = json.loads(request.body)
+                    action = data.get('action', '')
+                    term_id = data.get('term_id')
+                    feedback = data.get('feedback', '')
+                    section_key = data.get('section_key')
+                    content = data.get('content')
+                    category = data.get('category')
+                except json.JSONDecodeError:
+                    logger.error("Failed to parse JSON data")
+                    return JsonResponse({'status': 'error', 'message': "Invalid JSON data"}, status=400)
+            else:
+                # Get from POST form data
+                action = request.POST.get('action', '')
+                term_id = request.POST.get('term_id')
+                feedback = request.POST.get('feedback', '')
+                section_key = request.POST.get('section_key')
+                content = request.POST.get('content')
+                category = request.POST.get('category')
+
+            logger.info(f"Processing action: {action} for contract: {contract_id}")
+
             with transaction.atomic():
                 # Handle regenerate and extract actions
                 if action in ['extract', 'regenerate']:
@@ -793,6 +813,7 @@ class ContractExtractionView(View):
 
                 # Handle redo all terms action with improved error handling
                 elif action == 'redo_all_terms':
+                    logger.info(f"Processing redo_all_terms for contract: {contract_id}")
                     terms = ExtractedData.objects.filter(contract=contract)
                     combined_text = self.combine_inputs(contract)
 
@@ -828,8 +849,8 @@ class ContractExtractionView(View):
 
                 # Redo term with improved validation
                 elif action == 'redo_term':
+                    logger.info(f"Processing redo_term for contract: {contract_id}, term: {term_id}")
                     try:
-                        term_id = request.POST.get('term_id')
                         if not term_id:
                             return JsonResponse({'status': 'error', 'message': 'Term ID is required'}, status=400)
 
@@ -890,11 +911,45 @@ class ContractExtractionView(View):
                         logger.error(f"Error in redo term: {str(e)}")
                         return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
 
+                # Handle redo category action
+                elif action == 'redo_category' and category:
+                    logger.info(f"Processing redo_category for contract: {contract_id}, category: {category}")
+                    terms = ExtractedData.objects.filter(contract=contract, category=category)
+                    combined_text = self.combine_inputs(contract)
+
+                    if not terms.exists():
+                        return JsonResponse({'status': 'error', 'message': f'No terms found for category: {category}'}, status=404)
+
+                    if not combined_text:
+                        return JsonResponse({'status': 'error', 'message': 'Failed to extract contract text'}, status=400)
+
+                    updated_terms = []
+                    for term in terms:
+                        try:
+                            processed_term = self.process_term_response(
+                                combined_text, 
+                                term.term, 
+                                term.category
+                            )
+                            if processed_term:
+                                term.description = processed_term.get('description', term.description)
+                                term.risk = processed_term.get('risk', term.risk)
+                                term.compliance = processed_term.get('compliance', term.compliance)
+                                term.save()
+                                updated_terms.append(model_to_dict(term))
+                        except Exception as e:
+                            logger.error(f"Error processing category term {term.id}: {str(e)}")
+                            continue
+
+                    return JsonResponse({
+                        'status': 'success',
+                        'message': f'Category {category} regenerated successfully',
+                        'terms': updated_terms
+                    })
+
                 # Handle section edit action with improved validation
                 elif action == 'section_edit':
-                    section_key = request.POST.get('section_key')
-                    content = request.POST.get('content')
-
+                    logger.info(f"Processing section_edit for contract: {contract_id}, section: {section_key}")
                     if not section_key or not content:
                         return JsonResponse({'status': 'error', 'message': 'Missing required fields'}, status=400)
 
@@ -913,12 +968,15 @@ class ContractExtractionView(View):
                     request.session[f'summary_{contract_id}'] = summary
                     return JsonResponse({'status': 'success', 'message': 'Section updated successfully'})
 
-                return JsonResponse({'status': 'error', 'message': f'Unknown action: {action}'})
+                # Unknown action
+                else:
+                    logger.warning(f"Unknown action: {action}")
+                    return JsonResponse({'status': 'error', 'message': f'Unknown action: {action}'}, status=400)
 
         except Exception as e:
-            logger.error(f"Error in post action {action}: {str(e)}")
+            logger.error(f"Error in post action {action if 'action' in locals() else 'unknown'}: {str(e)}", exc_info=True)
             return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
-
+    
 
     def extract_contract_details(self, text):
         try:
@@ -3512,75 +3570,59 @@ class ContractExtractionView(View):
             return summary_sections
         
         
-    def handle_term_redo(self, request, contract):
-        """Handle regeneration of individual terms with database persistence."""
+    def handle_term_redo(self, request, contract_id):
+        """Handle regeneration of individual terms."""
         try:
             term_id = request.POST.get('term_id')
             if not term_id:
-                raise ValueError("Term ID is required")
+                return JsonResponse({'status': 'error', 'message': 'Term ID is required'}, status=400)
 
-            # Get term from database
-            term = ExtractedData.objects.get(id=term_id, contract=contract)
+            contract = get_object_or_404(Contract, id=contract_id)
+            term = get_object_or_404(ExtractedData, id=term_id, contract=contract)
             combined_text = self.combine_inputs(contract)
 
             prompt = f"""
-            Regenerate a brief, focused description for this term:
+            Regenerate analysis for this term:
             Term: {term.term}
-            Category: {term.category if hasattr(term, 'category') else 'Unknown'}
+            Category: {term.category}
 
             Provide:
-            1. Brief description (2-3 sentences maximum)
-            2. Essential details only
-            3. Risk assessment
-            4. Compliance status
+            1. Brief description (2-3 sentences)
+            2. Risk assessment (HIGH/MEDIUM/LOW)
+            3. Compliance status (COMPLIANT/NON-COMPLIANT)
 
             Contract Text:
-            <contract_text>{combined_text[:1000]}</contract_text>
+            <contract_text>{combined_text[:2000]}</contract_text>
             """
 
             response = client.chat.completions.create(
                 model="gpt-4o-mini",
                 messages=[
-                    {"role": "system", "content": "You are a contract analysis expert. Provide concise, focused descriptions.IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, \\ in your responses. Use clean, plain text only."},
+                    {"role": "system", "content": "You are a contract analysis expert."},
                     {"role": "user", "content": prompt}
                 ],
-                max_tokens=200,
-                temperature=0.5
+                max_tokens=800,
+                temperature=0.2
             )
 
-            new_term_data = self.process_term_response(response.choices[0].message.content)
+            new_content = response.choices[0].message.content
 
-            # Update database record
-            term.description = ' '.join(new_term_data.get('description', '').split()[:50])
-            term.risk = new_term_data.get('risk', term.risk)
-            term.compliance = new_term_data.get('compliance', term.compliance)
+            # Update term with new data
+            term.description = self.extract_description(new_content) or term.description
+            term.risk = self.extract_risk_level(new_content) or term.risk
+            term.compliance = self.extract_compliance_status(new_content) or term.compliance
             term.save()
-
-            # Update session data to match database
-            extracted_items = request.session.get(f'extracted_items_{contract.id}', [])
-            for item in extracted_items:
-                if str(item.get('id')) == str(term_id):
-                    item.update({
-                        'description': term.description,
-                        'risk': term.risk,
-                        'compliance': term.compliance
-                    })
-            request.session[f'extracted_items_{contract.id}'] = extracted_items
 
             return JsonResponse({
                 'status': 'success',
                 'term': {
                     'id': term.id,
                     'term': term.term,
-                    'contract_id': contract.id,  # This is the key part
                     'description': term.description,
                     'risk': term.risk,
                     'compliance': term.compliance
                 }
             })
-
-        except ExtractedData.DoesNotExist:
-            return JsonResponse({'status': 'error', 'message': 'Term not found'}, status=404)
         except Exception as e:
             logger.error(f"Error in term redo: {str(e)}")
             return JsonResponse({'status': 'error', 'message': str(e)})
@@ -4285,7 +4327,7 @@ class ExportDataView(View):
             'content': 'No content available'
         }
 
-    
+    # Export docx format
     def export_docx(self, data, filename):
         doc = Document()
         try:
@@ -4293,18 +4335,20 @@ class ExportDataView(View):
             title = doc.add_heading('Contract Analysis Report', 0)
             title.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
-            # Add metadata section with consistent formatting
+            # Add metadata
             doc.add_paragraph(f"Generated on: {data['metadata']['generated_date']}")
             doc.add_paragraph(f"Contract: {data['metadata']['contract_title']}")
             doc.add_paragraph(f"Status: {data['metadata']['status'].title()}")
             doc.add_paragraph()
 
-            # Add Partner Information with better validation
-            doc.add_heading('Partner Information', 1)
+            # STEP 1: Partner Information and Deliverables
+            doc.add_heading('Step 1: Contract Overview', 1)
+
+            # Partner Information
+            doc.add_heading('Partner Information', 2)
             partner_table = doc.add_table(rows=4, cols=2)
             partner_table.style = 'Table Grid'
 
-            # Fill partner information table with validated data
             partner_info = data.get('partner_info', {})
             partner_rows = [
                 ('Company Name', partner_info.get('company_name', 'Not specified')),
@@ -4318,33 +4362,19 @@ class ExportDataView(View):
                 row.cells[0].text = label
                 row.cells[1].text = self.clean_text(str(value))
 
-            # Set consistent column widths
-            for row in partner_table.rows:
-                row.cells[0].width = Pt(150)
-                row.cells[1].width = Pt(350)
-
             doc.add_paragraph()
 
-            # Add Executive Summary and Key Sections with better structure
-            for section_key, section in data['summary_sections'].items():
-                if section and isinstance(section, dict) and section.get('content'):
-                    title_text = section.get('title', section_key.replace('_', ' ').title())
-                    doc.add_heading(title_text, 1)
-                    doc.add_paragraph(self.clean_text(section['content']))
-                    doc.add_paragraph()
-
-            # Add Key Deliverables Section with proper validation
-            doc.add_heading('Key Deliverables', 1)
+            # Key Deliverables
+            doc.add_heading('Key Deliverables', 2)
             if data.get('deliverables') and len(data['deliverables']) > 0:
-                deliverables_table = doc.add_table(rows=1, cols=4)
+                deliverables_table = doc.add_table(rows=1, cols=3)
                 deliverables_table.style = 'Table Grid'
 
-                # Add header row with proper formatting
+                # Add header row
                 header_cells = deliverables_table.rows[0].cells
                 header_cells[0].text = 'Title'
                 header_cells[1].text = 'Description'
                 header_cells[2].text = 'Timeline'
-                header_cells[3].text = 'Status'
 
                 # Make headers bold
                 for cell in header_cells:
@@ -4352,7 +4382,7 @@ class ExportDataView(View):
                         for run in paragraph.runs:
                             run.bold = True
 
-                # Add deliverable rows with proper data cleaning
+                # Add deliverable rows
                 for deliverable in data['deliverables']:
                     if not isinstance(deliverable, dict):
                         continue
@@ -4361,71 +4391,43 @@ class ExportDataView(View):
                     row_cells[0].text = self.clean_text(deliverable.get('title', 'Untitled'))
                     row_cells[1].text = self.clean_text(deliverable.get('description', ''))
                     row_cells[2].text = self.clean_text(deliverable.get('timeline', 'Not specified'))
-                    row_cells[3].text = self.clean_text(deliverable.get('status', 'Pending'))
-
-                # Apply consistent column widths
-                for row in deliverables_table.rows:
-                    row.cells[0].width = Pt(120)
-                    row.cells[1].width = Pt(250)
-                    row.cells[2].width = Pt(80)
-                    row.cells[3].width = Pt(80)
             else:
                 doc.add_paragraph("No deliverables found")
 
             doc.add_paragraph()
 
-            # Contract Clauses Section with better structure
-            doc.add_heading('Contract Clauses', 1)
+            # Contract Clauses
+            doc.add_heading('Contract Clauses', 2)
 
-            # Standard Clauses with proper validation
-            doc.add_heading('Standard Clauses', 2)
+            # Standard Clauses
+            doc.add_heading('Standard Clauses', 3)
             if data['clauses'].get('standard') and len(data['clauses']['standard']) > 0:
                 for clause in data['clauses']['standard']:
                     if not isinstance(clause, dict):
                         continue
 
-                    # Add clause title with validation
-                    title = self.clean_text(clause.get('title', 'Untitled Clause'))
-                    doc.add_heading(title, 3)
+                    doc.add_heading(self.clean_text(clause.get('title', 'Untitled Clause')), 4)
+                    doc.add_paragraph(self.clean_text(clause.get('content', '')))
 
-                    # Add clause content with validation
-                    content = self.clean_text(clause.get('content', ''))
-                    if content:
-                        doc.add_paragraph(content)
-
-                    # Create terms table with consistent structure
-                    terms_table = doc.add_table(rows=1, cols=2)
-                    terms_table.style = 'Table Grid'
-                    header_cells = terms_table.rows[0].cells
-                    header_cells[0].text = 'Term'
-                    header_cells[1].text = 'Value'
-
-                    # Format headers
-                    for cell in header_cells:
-                        for paragraph in cell.paragraphs:
-                            for run in paragraph.runs:
-                                run.bold = True
-
-                    # Set consistent column widths
-                    for row in terms_table.rows:
-                        row.cells[0].width = Pt(150)
-                        row.cells[1].width = Pt(350)
-
-                    # Add relevant terms with validation
-                    term_data = []
+                    # Add relevant terms if available
+                    terms = []
                     if clause.get('payment_term'):
-                        term_data.append(('Payment Terms', clause['payment_term']))
+                        terms.append(('Payment Terms', clause['payment_term']))
                     if clause.get('start_date'):
-                        term_data.append(('Start Date', str(clause['start_date'])))
+                        terms.append(('Start Date', str(clause['start_date'])))
                     if clause.get('end_date'):
-                        term_data.append(('End Date', str(clause['end_date'])))
+                        terms.append(('End Date', str(clause['end_date'])))
                     if clause.get('contractual_parties'):
-                        term_data.append(('Contractual Parties', clause['contractual_parties']))
+                        terms.append(('Contractual Parties', clause['contractual_parties']))
 
-                    for term, value in term_data:
-                        row = terms_table.add_row().cells
-                        row[0].text = term
-                        row[1].text = self.clean_text(value)
+                    if terms:
+                        terms_table = doc.add_table(rows=len(terms), cols=2)
+                        terms_table.style = 'Table Grid'
+
+                        for i, (label, value) in enumerate(terms):
+                            row = terms_table.rows[i]
+                            row.cells[0].text = label
+                            row.cells[1].text = self.clean_text(str(value))
 
                     doc.add_paragraph()
             else:
@@ -4433,53 +4435,33 @@ class ExportDataView(View):
 
             doc.add_paragraph()
 
-            # Advanced Clauses with validation
-            doc.add_heading('Advanced Clauses', 2)
+            # Advanced Clauses
+            doc.add_heading('Advanced Clauses', 3)
             if data['clauses'].get('advanced') and len(data['clauses']['advanced']) > 0:
                 for clause in data['clauses']['advanced']:
                     if not isinstance(clause, dict):
                         continue
 
-                    # Add clause title
-                    title = self.clean_text(clause.get('title', 'Untitled Clause'))
-                    doc.add_heading(title, 3)
+                    doc.add_heading(self.clean_text(clause.get('title', 'Untitled Clause')), 4)
+                    doc.add_paragraph(self.clean_text(clause.get('content', '')))
 
-                    # Add clause content
-                    content = self.clean_text(clause.get('content', ''))
-                    if content:
-                        doc.add_paragraph(content)
-
-                    # Create terms table with consistent structure
-                    terms_table = doc.add_table(rows=1, cols=2)
-                    terms_table.style = 'Table Grid'
-                    header_cells = terms_table.rows[0].cells
-                    header_cells[0].text = 'Term'
-                    header_cells[1].text = 'Value'
-
-                    # Format headers
-                    for cell in header_cells:
-                        for paragraph in cell.paragraphs:
-                            for run in paragraph.runs:
-                                run.bold = True
-
-                    # Set consistent column widths
-                    for row in terms_table.rows:
-                        row.cells[0].width = Pt(150)
-                        row.cells[1].width = Pt(350)
-
-                    # Add relevant terms with validation
-                    term_data = []
+                    # Add relevant terms if available
+                    terms = []
                     if clause.get('minimum_commitment'):
-                        term_data.append(('Minimum Commitment', clause['minimum_commitment']))
+                        terms.append(('Minimum Commitment', clause['minimum_commitment']))
                     if clause.get('volume_discounts'):
-                        term_data.append(('Volume Discounts', clause['volume_discounts']))
+                        terms.append(('Volume Discounts', clause['volume_discounts']))
                     if clause.get('governing_law'):
-                        term_data.append(('Governing Law', clause['governing_law']))
+                        terms.append(('Governing Law', clause['governing_law']))
 
-                    for term, value in term_data:
-                        row = terms_table.add_row().cells
-                        row[0].text = term
-                        row[1].text = self.clean_text(value)
+                    if terms:
+                        terms_table = doc.add_table(rows=len(terms), cols=2)
+                        terms_table.style = 'Table Grid'
+
+                        for i, (label, value) in enumerate(terms):
+                            row = terms_table.rows[i]
+                            row.cells[0].text = label
+                            row.cells[1].text = self.clean_text(str(value))
 
                     doc.add_paragraph()
             else:
@@ -4487,13 +4469,24 @@ class ExportDataView(View):
 
             doc.add_paragraph()
 
-            # Add Extracted Terms by Category with better organization
-            doc.add_heading('Extracted Terms Analysis', 1)
+            # STEP 2: Analysis Summary and Extracted Terms
+            doc.add_heading('Step 2: Detailed Analysis', 1)
 
-            # Process each category with validation
+            # Add Summary Sections
+            for section_key, section in data['summary_sections'].items():
+                if section and isinstance(section, dict) and section.get('content'):
+                    title_text = section.get('title', section_key.replace('_', ' ').title())
+                    doc.add_heading(title_text, 2)
+                    doc.add_paragraph(self.clean_text(section['content']))
+                    doc.add_paragraph()
+
+            # Extracted Terms Analysis
+            doc.add_heading('Extracted Terms Analysis', 2)
+
+            # Process each category
             for category, terms in data.get('categorized_terms', {}).items():
                 if terms and len(terms) > 0:
-                    doc.add_heading(category, 2)
+                    doc.add_heading(category, 3)
                     terms_table = doc.add_table(rows=1, cols=4)
                     terms_table.style = 'Table Grid'
 
@@ -4510,14 +4503,7 @@ class ExportDataView(View):
                             for run in paragraph.runs:
                                 run.bold = True
 
-                    # Set column widths
-                    for row in terms_table.rows:
-                        row.cells[0].width = Pt(100)
-                        row.cells[1].width = Pt(300)
-                        row.cells[2].width = Pt(50)
-                        row.cells[3].width = Pt(80)
-
-                    # Add term rows with validation
+                    # Add term rows
                     for term in terms:
                         if not isinstance(term, dict):
                             continue
@@ -4543,12 +4529,12 @@ class ExportDataView(View):
                                     run.font.color.rgb = RGBColor(0, 128, 0)  # Green
 
                     doc.add_paragraph()
-                else:
-                    doc.add_paragraph(f"No terms found for {category}")
-                    doc.add_paragraph()
 
-            # Add Risk Analysis section with validation
-            doc.add_heading('Risk Analysis', 1)
+            # Summary Statistics
+            doc.add_heading('Analysis Statistics', 2)
+
+            # Risk Analysis
+            doc.add_heading('Risk Analysis', 3)
             risk_data = data.get('statistics', {}).get('risk_distribution', {})
             risk_table = doc.add_table(rows=4, cols=2)
             risk_table.style = 'Table Grid'
@@ -4574,8 +4560,8 @@ class ExportDataView(View):
 
             doc.add_paragraph()
 
-            # Add Compliance Analysis section with validation
-            doc.add_heading('Compliance Analysis', 1)
+            # Compliance Analysis
+            doc.add_heading('Compliance Analysis', 3)
             compliance_data = data.get('statistics', {}).get('compliance_distribution', {})
             compliance_table = doc.add_table(rows=3, cols=2)
             compliance_table.style = 'Table Grid'
@@ -4600,8 +4586,8 @@ class ExportDataView(View):
 
             doc.add_paragraph()
 
-            # Add Processing Metadata with validation
-            doc.add_heading('Processing Information', 1)
+            # Processing Information
+            doc.add_heading('Processing Information', 2)
             meta_table = doc.add_table(rows=6, cols=2)
             meta_table.style = 'Table Grid'
 
@@ -4619,10 +4605,6 @@ class ExportDataView(View):
                 row.cells[0].text = label
                 row.cells[1].text = str(value)
 
-                # Set consistent column widths
-                row.cells[0].width = Pt(150)
-                row.cells[1].width = Pt(350)
-
             # Create response
             response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
             response['Content-Disposition'] = f'attachment; filename="{filename}_analysis.docx"'
@@ -4632,7 +4614,6 @@ class ExportDataView(View):
         except Exception as e:
             logger.error(f"Error creating DOCX export: {str(e)}", exc_info=True)
             raise Exception(f"Failed to create DOCX export: {str(e)}")
-
 
 
     def clean_text(self, text):
@@ -4674,11 +4655,11 @@ class ExportDataView(View):
 
         return text.strip()
 
-
+    # Export in json format
     def export_json(self, data, filename):
         """Export data as JSON with proper structure and reliable serialization"""
         try:
-            # Prepare comprehensive export data structure with proper validation
+            # Prepare comprehensive export data structure with step-by-step approach
             export_data = {
                 "metadata": {
                     "report_type": "Contract Analysis Report",
@@ -4689,30 +4670,34 @@ class ExportDataView(View):
                     "status": data.get('metadata', {}).get('status', 'Unknown'),
                     "completion_percentage": data.get('metadata', {}).get('completion_percentage', 0)
                 },
-                "partner_info": {
-                    "company_name": data.get('partner_info', {}).get('company_name', 'Not specified'),
-                    "address": data.get('partner_info', {}).get('address', 'Not specified'),
-                    "phone": data.get('partner_info', {}).get('phone', 'Not specified'),
-                    "email": data.get('partner_info', {}).get('email', 'Not specified')
-                },
-                "summary_sections": {},
-                "deliverables": [],
-                "clauses": {
-                    "standard": [],
-                    "advanced": []
-                },
-                "extracted_terms": {},
-                "statistics": {
-                    "risk_distribution": {
-                        "HIGH": 0,
-                        "MEDIUM": 0, 
-                        "LOW": 0
+                "step1": {
+                    "partner_info": {
+                        "company_name": data.get('partner_info', {}).get('company_name', 'Not specified'),
+                        "address": data.get('partner_info', {}).get('address', 'Not specified'),
+                        "phone": data.get('partner_info', {}).get('phone', 'Not specified'),
+                        "email": data.get('partner_info', {}).get('email', 'Not specified')
                     },
-                    "compliance_distribution": {
-                        "COMPLIANT": 0,
-                        "NON_COMPLIANT": 0
-                    },
-                    "total_terms": 0
+                    "deliverables": [],
+                    "clauses": {
+                        "standard": [],
+                        "advanced": []
+                    }
+                },
+                "step2": {
+                    "summary_sections": {},
+                    "extracted_terms": {},
+                    "statistics": {
+                        "risk_distribution": {
+                            "HIGH": 0,
+                            "MEDIUM": 0, 
+                            "LOW": 0
+                        },
+                        "compliance_distribution": {
+                            "COMPLIANT": 0,
+                            "NON_COMPLIANT": 0
+                        },
+                        "total_terms": 0
+                    }
                 },
                 "processing_metadata": {
                     "last_analyzed": data.get('processing_metadata', {}).get('last_analyzed', 'N/A'),
@@ -4722,17 +4707,7 @@ class ExportDataView(View):
                 }
             }
 
-            # Process summary sections with validation
-            summary_sections = data.get('summary_sections', {})
-            if isinstance(summary_sections, dict):
-                for section_key, section in summary_sections.items():
-                    if isinstance(section, dict):
-                        export_data["summary_sections"][section_key] = {
-                            "title": section.get('title', section_key.replace('_', ' ').title()),
-                            "content": section.get('content', '')
-                        }
-
-            # Process deliverables with validation
+            # Process deliverables with validation - Step 1
             deliverables = data.get('deliverables', [])
             if isinstance(deliverables, list):
                 for deliverable in deliverables:
@@ -4743,9 +4718,9 @@ class ExportDataView(View):
                             "timeline": deliverable.get('timeline', 'Not specified'),
                             "status": deliverable.get('status', 'Pending')
                         }
-                        export_data["deliverables"].append(clean_deliverable)
+                        export_data["step1"]["deliverables"].append(clean_deliverable)
 
-            # Process standard clauses with validation
+            # Process standard clauses - Step 1
             standard_clauses = data.get('clauses', {}).get('standard', [])
             if isinstance(standard_clauses, list):
                 for clause in standard_clauses:
@@ -4758,9 +4733,9 @@ class ExportDataView(View):
                             "end_date": self.serialize_date(clause.get('end_date')),
                             "contractual_parties": self.serialize_value(clause.get('contractual_parties'))
                         }
-                        export_data["clauses"]["standard"].append(clean_clause)
+                        export_data["step1"]["clauses"]["standard"].append(clean_clause)
 
-            # Process advanced clauses with validation
+            # Process advanced clauses - Step 1
             advanced_clauses = data.get('clauses', {}).get('advanced', [])
             if isinstance(advanced_clauses, list):
                 for clause in advanced_clauses:
@@ -4772,14 +4747,24 @@ class ExportDataView(View):
                             "volume_discounts": self.serialize_value(clause.get('volume_discounts')),
                             "governing_law": self.serialize_value(clause.get('governing_law'))
                         }
-                        export_data["clauses"]["advanced"].append(clean_clause)
+                        export_data["step1"]["clauses"]["advanced"].append(clean_clause)
 
-            # Process extracted terms categories with validation
+            # Process summary sections - Step 2
+            summary_sections = data.get('summary_sections', {})
+            if isinstance(summary_sections, dict):
+                for section_key, section in summary_sections.items():
+                    if isinstance(section, dict):
+                        export_data["step2"]["summary_sections"][section_key] = {
+                            "title": section.get('title', section_key.replace('_', ' ').title()),
+                            "content": section.get('content', '')
+                        }
+
+            # Process extracted terms - Step 2
             categorized_terms = data.get('categorized_terms', {})
             if isinstance(categorized_terms, dict):
                 for category, terms in categorized_terms.items():
                     if isinstance(terms, list):
-                        export_data["extracted_terms"][category] = []
+                        export_data["step2"]["extracted_terms"][category] = []
                         for term in terms:
                             if isinstance(term, dict):
                                 clean_term = {
@@ -4788,27 +4773,27 @@ class ExportDataView(View):
                                     "risk": term.get('risk', 'UNKNOWN'),
                                     "compliance": term.get('compliance', 'UNKNOWN')
                                 }
-                                export_data["extracted_terms"][category].append(clean_term)
+                                export_data["step2"]["extracted_terms"][category].append(clean_term)
 
-            # Process statistics with validation
+            # Process statistics - Step 2
             stats = data.get('statistics', {})
             if isinstance(stats, dict):
                 if 'risk_distribution' in stats and isinstance(stats['risk_distribution'], dict):
-                    export_data["statistics"]["risk_distribution"] = {
+                    export_data["step2"]["statistics"]["risk_distribution"] = {
                         "HIGH": stats['risk_distribution'].get('HIGH', 0),
                         "MEDIUM": stats['risk_distribution'].get('MEDIUM', 0),
                         "LOW": stats['risk_distribution'].get('LOW', 0)
                     }
 
                 if 'compliance_distribution' in stats and isinstance(stats['compliance_distribution'], dict):
-                    export_data["statistics"]["compliance_distribution"] = {
+                    export_data["step2"]["statistics"]["compliance_distribution"] = {
                         "COMPLIANT": stats['compliance_distribution'].get('COMPLIANT', 0),
                         "NON_COMPLIANT": stats['compliance_distribution'].get('NON_COMPLIANT', 0)
                     }
 
-                export_data["statistics"]["total_terms"] = stats.get('total_terms', 0)
+                export_data["step2"]["statistics"]["total_terms"] = stats.get('total_terms', 0)
 
-            # Create improved custom JSON encoder for reliable serialization
+            # Create improved custom JSON encoder for reliable serialization    
             class CustomJSONEncoder(json.JSONEncoder):
                 def default(self, obj):
                     if isinstance(obj, (datetime, date)):

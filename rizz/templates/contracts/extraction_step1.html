@@ -1,6 +1,6 @@
 {% extends 'users/base_page.html' %}
 {% load static %}
-{% block title %}xContract Analysis - Step 1{% endblock %}
+{% block title %}Contract Analysis - Step 1{% endblock %}
 {% block extra_css %}
 <style>
     /* Floating Navigation Menu */
@@ -20,20 +20,76 @@
         width: auto;
         max-width: 80px;
     }
-    .nav-item {
-        width: 60px;
-        height: 60px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: white;
-        color: #4F46E5;
-        border: 2px solid #4F46E5;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        position: relative;
-    }
+    /* More specific selector for floating nav items */
+.floating-nav .nav-item {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    color: #4F46E5;
+    border: 2px solid #4F46E5;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+/* More specific selector for badges within the floating navigation */
+.floating-nav .badge {
+    font-size: 0.85rem;
+    padding: 0.5em 0.8em;
+    border-radius: 4px;
+}
+
+/* Add these consistent navigation styles */
+.navbar {
+    background: white;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+}
+
+.navbar-brand {
+    color: var(--primary, #4F46E5);
+    font-weight: 600;
+}
+
+.nav-link {
+    color: var(--dark, #1F2937);
+    font-weight: 500;
+    transition: color 0.2s ease;
+}
+
+.nav-link:hover, .nav-link.active {
+    color: var(--primary, #4F46E5);
+}
+
+/* Override button styles consistently */
+.btn-primary {
+    background-color: var(--primary, #4F46E5);
+    border-color: var(--primary, #4F46E5);
+}
+
+.btn-primary:hover {
+    background-color: var(--primary-dark, #3730A3);
+    border-color: var(--primary-dark, #3730A3);
+}
+
+.btn-secondary {
+    background-color: var(--gray, #6B7280);
+    border-color: var(--gray, #6B7280);
+}
+
+/* Ensure dropdowns match the theme */
+.dropdown-menu {
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    border: 1px solid var(--gray-light, #E5E7EB);
+}
+
+.dropdown-item:hover {
+    background-color: rgba(79, 70, 229, 0.05);
+}
     .nav-item i {
         font-size: 22px;
     }
@@ -1369,7 +1425,7 @@ function checkContractReady(contractId, targetUrl) {
           // If not ready yet, give it a timeout before forcing navigation
           setTimeout(() => {
               navigateToStep2(targetUrl);
-          }, 5000); // After 5 seconds, navigate anyway
+          }, 15000); // After 15 seconds, navigate anyway
       }
   }).catch(error => {
       console.error('Final status check error:', error);

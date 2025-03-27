@@ -1,17 +1,18 @@
 
 from django.urls import path
 from django.contrib.auth import views as auth_views
+from rizz.pages.views import ContractAnalyticsView
 from rizz.users.views import (
-    AboutPageView, AdminContactRequestsView, BasePageView, 
-    ContactSuccessView, ContactUsView, Documentation,
+    AboutPageView, AdminContactRequestsView, AllContractServicesView, BasePageView, ComplianceCheckView, CompliancePolicyView, 
+    ContactSuccessView, ContactUsView, ContractHistoryView, DataSecurityView, Documentation,
     HelpCenter, KnowledgeBaseView, LandingPageView, 
     PrivacyPolicyView, CustomSignUpView, CustomLoginView,
-    LogoutView, SubmitRatingView, SubscribeNewsletterView,
+    LogoutView, RiskAssessmentView, SampleContractsView, SecurityView, SubmitRatingView, SubscribeNewsletterView, SubscribersListView, SystemStatusView,
     TermsConditionsView, UserDetailView, 
     ProfileUpdateView, ManageAdminsView, StartFreeTrialView, 
     ManageEmailsView, UpdateEmailView, DeleteEmailView, 
     HowItWorksView, FeaturesView, AdminProfileView, 
-    AdminProfileUpdateView, TrialSessionView
+    AdminProfileUpdateView, TrialSessionView, UserProfileView, UserSettingsView
 )
 
 #Name of the installed app
@@ -37,7 +38,20 @@ urlpatterns = [
     path('documentation/', Documentation.as_view(), name='documentation'),
     path('help_center/', HelpCenter.as_view(), name='help_center'),
     
+    # Legal & Support URLs
+    path('data-security/', DataSecurityView.as_view(), name='data_security'),
+    path('compliance-policy/', CompliancePolicyView.as_view(), name='compliance_policy'),
+    path('security/', SecurityView.as_view(), name='security'),
+    path('system-status/', SystemStatusView.as_view(), name='system_status'),
+    
+    # Contract Solutions URLs
+    path('compliance-check/', ComplianceCheckView.as_view(), name='compliance_check'),
+    path('risk-assessment/', RiskAssessmentView.as_view(), name='risk_assessment'),
+    path('contract-services/', AllContractServicesView.as_view(), name='all_contract_services'),
+
+
     # User profile related paths
+    path('profile/', UserProfileView.as_view(), name='user_profile'),
     path('profile/<int:pk>/', UserDetailView.as_view(), name='user_detail'),
     path('profile/update/', ProfileUpdateView.as_view(), name='profile_update'),
      
@@ -53,7 +67,7 @@ urlpatterns = [
     path('reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(template_name='users/password_reset_confirm.html'), name='password_reset_confirm'),
     path('reset/done/', auth_views.PasswordResetCompleteView.as_view(template_name='users/password_reset_complete.html'), name='password_reset_complete'),
 
-    # 
+    
     path('start-free-trial/', StartFreeTrialView.as_view(), name='start_free_trial'),
     path('emails/manage/', ManageEmailsView.as_view(), name='manage_emails'),
     path('emails/update/<int:pk>/', UpdateEmailView.as_view(), name='update_email'),
@@ -67,4 +81,13 @@ urlpatterns = [
     path('submit-rating/', SubmitRatingView.as_view(), name='submit_rating'),
     path("trial/", view=TrialSessionView.as_view(), name="trial_session"),
     path('subscribe/', SubscribeNewsletterView.as_view(), name='subscribe_newsletter'),
+    path('subscribers/', SubscribersListView.as_view(), name='subscribers_list'),
+
+    # Resources URLs
+    path('sample-contracts/', SampleContractsView.as_view(), name='sample_contracts'),
+    path('settings/', UserSettingsView.as_view(), name='user_settings'),
+    path('contract-history/', ContractHistoryView.as_view(), name='contract_history'),
+    path('analytics/', ContractAnalyticsView.as_view(), name='contract_analytics'),
+
 ]
+

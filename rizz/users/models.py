@@ -88,7 +88,6 @@ class ContractRating(models.Model):
         ordering = ['-created_at']   
 
 
-
 # Suscription 
 class Subscription(models.Model):
     email = models.EmailField(unique=True)
@@ -99,4 +98,6 @@ class Subscription(models.Model):
         return self.email
     
     class Meta:
-        ordering = ['-subscribed_at']        
+        ordering = ['-subscribed_at']    
+
+

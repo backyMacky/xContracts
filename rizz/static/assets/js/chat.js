@@ -577,6 +577,43 @@ function showChatError(message) {
     }
 }
 
+// Add this right after the WebSocket is initialized
+if (window.wsManager) {
+    // Add manual connect method
+    window.wsManager.manualConnect = function() {
+        console.log('Manually connecting WebSocket...');
+        this.reconnectAttempts = 0;
+        this.connect();
+    };
+    
+    // Add a retry button to the UI
+    const chatContainer = document.querySelector('#chat-messages');
+    if (chatContainer) {
+        const retryButton = document.createElement('button');
+        retryButton.className = 'btn btn-sm btn-warning mt-2';
+        retryButton.innerHTML = '<i class="fas fa-sync-alt me-1"></i>Reconnect';
+        retryButton.onclick = function() {
+            if (window.wsManager && window.wsManager.manualConnect) {
+                window.wsManager.manualConnect();
+                this.disabled = true;
+                setTimeout(() => this.disabled = false, 5000);
+            }
+        };
+        chatContainer.parentElement.appendChild(retryButton);
+    }
+}
+
+setTimeout(function() {
+    // Force enable all form buttons
+    const submitButtons = document.querySelectorAll('button[type="submit"]');
+    submitButtons.forEach(button => {
+        button.disabled = false;
+        button.title = 'Send message';
+    });
+    
+    console.log('Forcibly enabled submit buttons');
+}, 3000);
+
 
 // Wait for WebSocket to be ready before initializing chat
 document.addEventListener('DOMContentLoaded', function() {

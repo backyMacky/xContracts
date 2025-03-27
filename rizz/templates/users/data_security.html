@@ -1,0 +1,429 @@
+
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+{% block title %}Data Security | Contract{% endblock %}
+
+{% block page_content %}
+<!-- Hero Section -->
+<section class="py-5 bg-secondary text-white">
+    <div class="container py-4">
+        <div class="row align-items-center">
+            <div class="col-lg-6 mb-4 mb-lg-0">
+                <h1 class="display-4 fw-bold mb-3">Your Contracts, <span class="text-primary">Securely Protected</span></h1>
+                <p class="lead mb-4">xContract employs bank-level security measures to ensure your sensitive contract data remains private, confidential, and secure at all times.</p>
+                <a href="#security-details" class="btn btn-primary btn-lg px-4 me-sm-3">
+                    <i class="bi bi-shield-lock me-2"></i>Learn More
+                </a>
+                <a href="{% url 'users:privacy_policy' %}" class="btn btn-outline-light btn-lg px-4">
+                    <i class="bi bi-file-text me-2"></i>Privacy Policy
+                </a>
+            </div>
+            <div class="col-lg-6 text-center text-lg-end">
+                <img src="{% static 'assets/images/data_security.jpg' %}" class="img-fluid rounded-4 shadow-lg" alt="Data Security" style="max-height: 350px;">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Security Overview -->
+<section class="py-5" id="security-details">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Enterprise-Grade Security</h2>
+            <p class="lead text-muted">How we protect your sensitive contract data</p>
+        </div>
+        
+        <div class="row g-4">
+            <!-- Encryption -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="flex-shrink-0 p-3 rounded-circle bg-primary bg-opacity-10">
+                                <i class="bi bi-lock fs-3 text-primary"></i>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h4 class="fw-bold mb-0">End-to-End Encryption</h4>
+                            </div>
+                        </div>
+                        <p class="text-muted mb-0">All contracts and extracted data are encrypted in transit and at rest using AES-256 encryption, ensuring your data is protected at all times.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Access Controls -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="flex-shrink-0 p-3 rounded-circle bg-success bg-opacity-10">
+                                <i class="bi bi-shield-check fs-3 text-success"></i>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h4 class="fw-bold mb-0">Strict Access Controls</h4>
+                            </div>
+                        </div>
+                        <p class="text-muted mb-0">Role-based access control ensures only authorized users can access your contracts and analysis results. Every access attempt is logged and monitored.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Data Retention -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="flex-shrink-0 p-3 rounded-circle bg-info bg-opacity-10">
+                                <i class="bi bi-clock-history fs-3 text-info"></i>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h4 class="fw-bold mb-0">Data Retention Policies</h4>
+                            </div>
+                        </div>
+                        <p class="text-muted mb-0">You control how long your data is stored. Set custom retention periods or manually delete contracts at any time with our secure deletion process.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Compliance -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="flex-shrink-0 p-3 rounded-circle bg-warning bg-opacity-10">
+                                <i class="bi bi-clipboard-check fs-3 text-warning"></i>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h4 class="fw-bold mb-0">Regulatory Compliance</h4>
+                            </div>
+                        </div>
+                        <p class="text-muted mb-0">Our platform is compliant with GDPR, CCPA, HIPAA, and other major data protection regulations to support your compliance requirements.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Regular Audits -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="flex-shrink-0 p-3 rounded-circle bg-danger bg-opacity-10">
+                                <i class="bi bi-shield-shaded fs-3 text-danger"></i>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h4 class="fw-bold mb-0">Regular Security Audits</h4>
+                            </div>
+                        </div>
+                        <p class="text-muted mb-0">We conduct regular security audits and penetration testing by independent third parties to ensure our security measures remain robust.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Secure Infrastructure -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm rounded-4">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="flex-shrink-0 p-3 rounded-circle bg-secondary bg-opacity-10">
+                                <i class="bi bi-hdd-network fs-3 text-secondary"></i>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h4 class="fw-bold mb-0">Secure Infrastructure</h4>
+                            </div>
+                        </div>
+                        <p class="text-muted mb-0">Our platform runs on enterprise-grade cloud infrastructure with ISO 27001 certification and SOC 2 Type II compliance.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Security Process -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Our Security Process</h2>
+            <p class="lead text-muted">How we handle your contracts securely from upload to analysis</p>
+        </div>
+        
+        <div class="row">
+            <div class="col-lg-10 mx-auto">
+                <div class="position-relative">
+                    <!-- Process Steps -->
+                    <div class="row g-4">
+                        <!-- Step 1 -->
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-body p-4">
+                                    <div class="d-flex">
+                                        <div class="flex-shrink-0 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                            <span class="fw-bold">1</span>
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <h5 class="fw-bold">Secure Upload</h5>
+                                            <p class="text-muted mb-0">Your contract is uploaded through an encrypted HTTPS connection and immediately assigned a unique identifier.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 2 -->
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-body p-4">
+                                    <div class="d-flex">
+                                        <div class="flex-shrink-0 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                            <span class="fw-bold">2</span>
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <h5 class="fw-bold">Encryption</h5>
+                                            <p class="text-muted mb-0">The contract is encrypted using AES-256 encryption before being stored in our secure document storage system.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 3 -->
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-body p-4">
+                                    <div class="d-flex">
+                                        <div class="flex-shrink-0 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                            <span class="fw-bold">3</span>
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <h5 class="fw-bold">Isolated Processing</h5>
+                                            <p class="text-muted mb-0">Analysis takes place in isolated processing environments with no external network access to prevent data leaks.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 4 -->
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-body p-4">
+                                    <div class="d-flex">
+                                        <div class="flex-shrink-0 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                            <span class="fw-bold">4</span>
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <h5 class="fw-bold">Secure Results</h5>
+                                            <p class="text-muted mb-0">Analysis results are encrypted and associated with your account, accessible only with proper authentication.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 5 -->
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-body p-4">
+                                    <div class="d-flex">
+                                        <div class="flex-shrink-0 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                            <span class="fw-bold">5</span>
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <h5 class="fw-bold">Secure Access</h5>
+                                            <p class="text-muted mb-0">Access to your contract data requires multi-factor authentication and is fully logged for audit trails.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 6 -->
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-body p-4">
+                                    <div class="d-flex">
+                                        <div class="flex-shrink-0 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                            <span class="fw-bold">6</span>
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <h5 class="fw-bold">Secure Deletion</h5>
+                                            <p class="text-muted mb-0">When deleted, your data is securely wiped using industry-standard data erasure methods to ensure complete removal.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Connecting Line (visible on larger screens) -->
+                    <div class="position-absolute top-0 start-50 d-none d-md-block" style="width: 2px; height: 100%; background-color: #e9ecef; transform: translateX(-1px);"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Security Certifications -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Security Certifications</h2>
+            <p class="lead text-muted">Our platform adheres to the highest security standards</p>
+        </div>
+        
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-6 g-4 justify-content-center">
+            <div class="col text-center">
+                <div class="card h-100 border-0 py-4">
+                    <div class="card-body">
+                        <img src="{% static 'assets/images/iso.png' %}" alt="ISO 27001" class="img-fluid mb-3" style="height: 80px;">
+                        <h6 class="mb-0">ISO 27001</h6>
+                    </div>
+                </div>
+            </div>
+            <div class="col text-center">
+                <div class="card h-100 border-0 py-4">
+                    <div class="card-body">
+                        <img src="{% static 'assets/images/soc2.png' %}" alt="SOC 2 Type II" class="img-fluid mb-3" style="height: 80px;">
+                        <h6 class="mb-0">SOC 2 Type II</h6>
+                    </div>
+                </div>
+            </div>
+            <div class="col text-center">
+                <div class="card h-100 border-0 py-4">
+                    <div class="card-body">
+                        <img src="{% static 'assets/images/gdpr.png' %}" alt="GDPR Compliant" class="img-fluid mb-3" style="height: 80px;">
+                        <h6 class="mb-0">GDPR Compliant</h6>
+                    </div>
+                </div>
+            </div>
+            <div class="col text-center">
+                <div class="card h-100 border-0 py-4">
+                    <div class="card-body">
+                        <img src="{% static 'assets/images/hipaa.png' %}" alt="HIPAA Compliant" class="img-fluid mb-3" style="height: 80px;">
+                        <h6 class="mb-0">HIPAA Compliant</h6>
+                    </div>
+                </div>
+            </div>
+            <div class="col text-center">
+                <div class="card h-100 border-0 py-4">
+                    <div class="card-body">
+                        <img src="{% static 'assets/images/pci.png' %}" alt="PCI DSS" class="img-fluid mb-3" style="height: 80px;">
+                        <h6 class="mb-0">PCI DSS</h6>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FAQ Section -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Security FAQs</h2>
+            <p class="lead text-muted">Common questions about our security practices</p>
+        </div>
+        
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="accordion shadow-sm" id="securityFAQ">
+                    <!-- Question 1 -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="headingOne">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">
+                                Where is my contract data stored?
+                            </button>
+                        </h2>
+                        <div id="collapseOne" class="accordion-collapse collapse show" aria-labelledby="headingOne" data-bs-parent="#securityFAQ">
+                            <div class="accordion-body">
+                                <p class="mb-0">All contract data is stored in secure, enterprise-grade cloud infrastructure with ISO 27001 certification. You can choose your data storage region during account setup to comply with data residency requirements. All data is encrypted at rest using AES-256 encryption, and access is strictly controlled through multiple security layers.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Question 2 -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="headingTwo">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
+                                How long do you keep my contract data?
+                            </button>
+                        </h2>
+                        <div id="collapseTwo" class="accordion-collapse collapse" aria-labelledby="headingTwo" data-bs-parent="#securityFAQ">
+                            <div class="accordion-body">
+                                <p class="mb-0">You control how long your data is stored on our platform. By default, contracts and analysis results are kept for 12 months to support your ongoing contract management needs. However, you can customize data retention periods in your account settings or manually delete contracts at any time. When data is deleted, we use secure erasure methods to ensure it cannot be recovered.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Question 3 -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="headingThree">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
+                                Do you share my contract data with third parties?
+                            </button>
+                        </h2>
+                        <div id="collapseThree" class="accordion-collapse collapse" aria-labelledby="headingThree" data-bs-parent="#securityFAQ">
+                            <div class="accordion-body">
+                                <p class="mb-0">No, we do not share your contract data with any third parties unless required by law. Your data is used solely for providing the contract analysis services you've requested. We do not use your contract content to train our AI models or for any purpose other than delivering the service to you. We maintain strict data segregation between customers, ensuring your data remains private and confidential.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Question 4 -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="headingFour">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFour" aria-expanded="false" aria-controls="collapseFour">
+                                How do you handle security incidents?
+                            </button>
+                        </h2>
+                        <div id="collapseFour" class="accordion-collapse collapse" aria-labelledby="headingFour" data-bs-parent="#securityFAQ">
+                            <div class="accordion-body">
+                                <p class="mb-0">We have a comprehensive security incident response plan that includes immediate containment, thorough investigation, and timely notification. If a security incident occurs that affects your data, we will notify you within 24 hours, providing details about the incident, its impact, and the steps we're taking to mitigate any risks. Our security team conducts regular drills to ensure we're prepared to respond effectively to any security incidents.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Question 5 -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="headingFive">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFive" aria-expanded="false" aria-controls="collapseFive">
+                                Can I get a copy of your security documentation?
+                            </button>
+                        </h2>
+                        <div id="collapseFive" class="accordion-collapse collapse" aria-labelledby="headingFive" data-bs-parent="#securityFAQ">
+                            <div class="accordion-body">
+                                <p class="mb-0">Yes, we provide detailed security documentation to customers under NDA. This includes our security whitepaper, compliance certifications, and the results of our most recent penetration tests and security audits. Enterprise customers can also request custom security reviews and receive documentation specific to their compliance requirements. Please contact our security team at security@xcontract.com to request this documentation.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="text-center mt-5">
+            <p class="text-muted">Have additional security questions?</p>
+            <a href="{% url 'users:contact_us' %}" class="btn btn-primary">
+                <i class="bi bi-envelope me-2"></i>Contact Our Security Team
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-5 mb-5 bg-secondary text-white">
+    <div class="container py-4">
+        <div class="row align-items-center">
+            <div class="col-lg-8 mb-4 mb-lg-0">
+                <h2 class="fw-bold mb-3">Experience secure contract analysis today</h2>
+                <p class="lead mb-0">Start using xContract with confidence, knowing your sensitive data is protected by enterprise-grade security.</p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a href="{% url 'pages:contract_upload' %}" class="btn btn-light btn-lg px-4">
+                    <i class="bi bi-shield-lock me-2"></i>Try Secure Analysis
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

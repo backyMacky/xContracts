@@ -1,11 +1,11 @@
-{% extends 'layout-vertical.html' %}   
+{% extends 'users/base_page.html' %} 
 {% block title %}Admin - Contact Requests{% endblock %}
 
 {% block page_content %}
 <div class="container py-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3 class="text-primary"><i class="fas fa-envelope-open-text"></i> Contact Requests</h3>
-        <a href="{% url 'pages:contract_upload' %}" class="btn btn-secondary">
+        <a href="/" class="btn btn-secondary">
             <i class="fas fa-arrow-left"></i> Back to Dashboard
         </a>
     </div>

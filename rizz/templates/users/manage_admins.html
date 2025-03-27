@@ -1,12 +1,9 @@
-{% extends 'layout-vertical.html' %}
-{% load static i18n %}
+{% extends 'users/base_page.html' %}
+{% load static %}
 
-{% block title %}
-    Manage Administrators
-{% endblock %}
 
 {% block page_content  %}
-<div class="container mt-4">
+<div class="container pt-5 mb-5  mt-4">
     <h1>{% trans "Manage Administrators" %}</h1>
     <table class="table table-hover">
         <thead>

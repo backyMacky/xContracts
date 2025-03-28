@@ -1,0 +1,419 @@
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+{% block title %}All Contract Services | xContract{% endblock %}
+
+{% block page_content %}
+<!-- Hero Section -->
+<section class="py-5 bg-primary text-white">
+    <div class="container py-4">
+        <div class="row align-items-center">
+            <div class="col-lg-6 mb-4 mb-lg-0">
+                <h1 class="display-4 fw-bold mb-3">Comprehensive Contract Solutions</h1>
+                <p class="lead mb-4">Streamline your contract management process with our full suite of AI-powered tools and services.</p>
+                <a href="{% url 'pages:contract_upload' %}" class="btn btn-light btn-lg px-4 me-sm-3">
+                    <i class="bi bi-upload me-2"></i>Upload Contract
+                </a>
+                <a href="{% url 'users:trial_session' %}" class="btn btn-outline-light btn-lg px-4">
+                    <i class="bi bi-play-circle me-2"></i>Try Demo
+                </a>
+            </div>
+            <div class="col-lg-6 text-center text-lg-end">
+                <img src="{% static 'assets/images/contract.jpg' %}" class="img-fluid rounded-4 shadow-lg" alt="Contract Services" style="max-height: 350px;">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Services Overview -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Our AI-Powered Contract Services</h2>
+            <p class="lead text-muted">Complete solutions for every stage of your contract lifecycle</p>
+        </div>
+        
+        <div class="row g-4">
+            <!-- Contract Analysis -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm rounded-4 text-center hover-lift">
+                    <div class="card-body p-4">
+                        <div class="p-3 mb-3 rounded-circle bg-primary bg-opacity-10 d-inline-flex">
+                            <i class="bi bi-search fs-2 text-primary"></i>
+                        </div>
+                        <h4 class="fw-bold mb-3">Contract Analysis</h4>
+                        <p class="text-muted mb-4">Automatically extract key terms, clauses, and obligations from your contracts with high accuracy.</p>
+                        <div class="mb-3">
+                            <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary py-2 px-3">
+                                <i class="bi bi-check-circle-fill me-1"></i>99.8% Accuracy
+                            </span>
+                        </div>
+                        <a href="{% url 'pages:contract_upload' %}" class="btn btn-primary mt-auto">
+                            <i class="bi bi-arrow-right me-2"></i>Analyze Now
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Risk Assessment -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm rounded-4 text-center hover-lift">
+                    <div class="card-body p-4">
+                        <div class="p-3 mb-3 rounded-circle bg-danger bg-opacity-10 d-inline-flex">
+                            <i class="bi bi-exclamation-triangle fs-2 text-danger"></i>
+                        </div>
+                        <h4 class="fw-bold mb-3">Risk Assessment</h4>
+                        <p class="text-muted mb-4">Identify potential risks and red flags in your contracts with our AI risk analysis engine.</p>
+                        <div class="mb-3">
+                            <span class="badge rounded-pill bg-danger bg-opacity-10 text-danger py-2 px-3">
+                                <i class="bi bi-shield-check me-1"></i>High-Risk Detection
+                            </span>
+                        </div>
+                        <a href="{% url 'users:risk_assessment' %}" class="btn btn-danger mt-auto">
+                            <i class="bi bi-arrow-right me-2"></i>Assess Risks
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Compliance Check -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm rounded-4 text-center hover-lift">
+                    <div class="card-body p-4">
+                        <div class="p-3 mb-3 rounded-circle bg-success bg-opacity-10 d-inline-flex">
+                            <i class="bi bi-shield-check fs-2 text-success"></i>
+                        </div>
+                        <h4 class="fw-bold mb-3">Compliance Check</h4>
+                        <p class="text-muted mb-4">Ensure your contracts comply with relevant regulations and industry standards.</p>
+                        <div class="mb-3">
+                            <span class="badge rounded-pill bg-success bg-opacity-10 text-success py-2 px-3">
+                                <i class="bi bi-check-all me-1"></i>Multi-Regulation Support
+                            </span>
+                        </div>
+                        <a href="{% url 'users:compliance_check' %}" class="btn btn-success mt-auto">
+                            <i class="bi bi-arrow-right me-2"></i>Check Compliance
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Contract Comparison -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm rounded-4 text-center hover-lift">
+                    <div class="card-body p-4">
+                        <div class="p-3 mb-3 rounded-circle bg-info bg-opacity-10 d-inline-flex">
+                            <i class="bi bi-file-diff fs-2 text-info"></i>
+                        </div>
+                        <h4 class="fw-bold mb-3">Contract Comparison</h4>
+                        <p class="text-muted mb-4">Compare multiple contracts or versions to identify differences and track changes.</p>
+                        <div class="mb-3">
+                            <span class="badge rounded-pill bg-info bg-opacity-10 text-info py-2 px-3">
+                                <i class="bi bi-layers me-1"></i>Side-by-Side View
+                            </span>
+                        </div>
+                        <a href="#" class="btn btn-info mt-auto">
+                            <i class="bi bi-arrow-right me-2"></i>Compare Contracts
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Contract Analytics -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm rounded-4 text-center hover-lift">
+                    <div class="card-body p-4">
+                        <div class="p-3 mb-3 rounded-circle bg-warning bg-opacity-10 d-inline-flex">
+                            <i class="bi bi-bar-chart fs-2 text-warning"></i>
+                        </div>
+                        <h4 class="fw-bold mb-3">Contract Analytics</h4>
+                        <p class="text-muted mb-4">Get insights and metrics about your contract portfolio with advanced analytics.</p>
+                        <div class="mb-3">
+                            <span class="badge rounded-pill bg-warning bg-opacity-10 text-warning py-2 px-3">
+                                <i class="bi bi-graph-up me-1"></i>Visual Dashboards
+                            </span>
+                        </div>
+                        <a href="{% url 'users:contract_analytics' %}" class="btn btn-warning mt-auto">
+                            <i class="bi bi-arrow-right me-2"></i>View Analytics
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Clause Library -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm rounded-4 text-center hover-lift">
+                    <div class="card-body p-4">
+                        <div class="p-3 mb-3 rounded-circle bg-secondary bg-opacity-10 d-inline-flex">
+                            <i class="bi bi-collection fs-2 text-secondary"></i>
+                        </div>
+                        <h4 class="fw-bold mb-3">Clause Library</h4>
+                        <p class="text-muted mb-4">Access a comprehensive library of standard contract clauses with AI recommendations.</p>
+                        <div class="mb-3">
+                            <span class="badge rounded-pill bg-secondary bg-opacity-10 text-secondary py-2 px-3">
+                                <i class="bi bi-book me-1"></i>1000+ Clauses
+                            </span>
+                        </div>
+                        <a href="#" class="btn btn-secondary mt-auto">
+                            <i class="bi bi-arrow-right me-2"></i>Browse Library
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Solution Packages -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Solution Packages</h2>
+            <p class="lead text-muted">Choose the right package for your contract management needs</p>
+        </div>
+        
+        <div class="row g-4 mb-4">
+            <!-- Basic Package -->
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm hover-lift">
+                    <div class="card-header bg-white text-center py-4 border-bottom-0">
+                        <h3 class="fw-bold mb-0">Basic</h3>
+                        <div class="d-flex justify-content-center align-items-baseline my-3">
+                            <span class="display-4 fw-bold">$29</span>
+                            <span class="text-muted ms-1">/month</span>
+                        </div>
+                        <p class="text-muted">For individuals and small teams</p>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item border-0 d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                                <span>Contract Analysis</span>
+                            </li>
+                            <li class="list-group-item border-0 d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                                <span>Risk Assessment</span>
+                            </li>
+                            <li class="list-group-item border-0 d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                                <span>Up to 20 contracts/month</span>
+                            </li>
+                            <li class="list-group-item border-0 d-flex text-muted">
+                                <i class="bi bi-x-circle-fill text-muted me-2 mt-1"></i>
+                                <span>Compliance Check</span>
+                            </li>
+                            <li class="list-group-item border-0 d-flex text-muted">
+                                <i class="bi bi-x-circle-fill text-muted me-2 mt-1"></i>
+                                <span>Contract Comparison</span>
+                            </li>
+                            <li class="list-group-item border-0 d-flex text-muted">
+                                <i class="bi bi-x-circle-fill text-muted me-2 mt-1"></i>
+                                <span>Advanced Analytics</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="card-footer bg-white text-center border-top-0 pt-0 pb-4">
+                        <a href="#" class="btn btn-outline-primary btn-lg w-100">
+                            <i class="bi bi-credit-card me-2"></i>Get Started
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Professional Package -->
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-lg hover-lift" style="transform: translateY(-10px);">
+                    <div class="card-header bg-primary text-white text-center py-4 border-bottom-0">
+                        <div class="position-absolute top-0 start-50 translate-middle bg-primary text-white rounded-pill px-3 py-1 small fw-bold">
+                            MOST POPULAR
+                        </div>
+                        <h3 class="fw-bold mb-0">Professional</h3>
+                        <div class="d-flex justify-content-center align-items-baseline my-3">
+                            <span class="display-4 fw-bold">$79</span>
+                            <span class="text-white-50 ms-1">/month</span>
+                        </div>
+                        <p class="text-white-50">For growing businesses</p>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item border-0 d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                                <span>Contract Analysis</span>
+                            </li>
+                            <li class="list-group-item border-0 d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                                <span>Risk Assessment</span>
+                            </li>
+                            <li class="list-group-item border-0 d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                                <span>Compliance Check</span>
+                            </li>
+                            <li class="list-group-item border-0 d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                                <span>Contract Comparison</span>
+                            </li>
+                            <li class="list-group-item border-0 d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                                <span>Up to 100 contracts/month</span>
+                            </li>
+                            <li class="list-group-item border-0 d-flex text-muted">
+                                <i class="bi bi-x-circle-fill text-muted me-2 mt-1"></i>
+                                <span>Advanced Analytics</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="card-footer bg-white text-center border-top-0 pt-0 pb-4">
+                        <a href="#" class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-credit-card me-2"></i>Get Started
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Enterprise Package -->
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm hover-lift">
+                    <div class="card-header bg-white text-center py-4 border-bottom-0">
+                        <h3 class="fw-bold mb-0">Enterprise</h3>
+                        <div class="d-flex justify-content-center align-items-baseline my-3">
+                            <span class="display-4 fw-bold">$199</span>
+                            <span class="text-muted ms-1">/month</span>
+                        </div>
+                        <p class="text-muted">For large organizations</p>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item border-0 d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                                <span>Contract Analysis</span>
+                            </li>
+                            <li class="list-group-item border-0 d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                                <span>Risk Assessment</span>
+                            </li>
+                            <li class="list-group-item border-0 d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                                <span>Compliance Check</span>
+                            </li>
+                            <li class="list-group-item border-0 d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                                <span>Contract Comparison</span>
+                            </li>
+                            <li class="list-group-item border-0 d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                                <span>Advanced Analytics</span>
+                            </li>
+                            <li class="list-group-item border-0 d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                                <span>Unlimited contracts</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="card-footer bg-white text-center border-top-0 pt-0 pb-4">
+                        <a href="#" class="btn btn-outline-primary btn-lg w-100">
+                            <i class="bi bi-credit-card me-2"></i>Get Started
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="text-center mt-4">
+            <p class="text-muted mb-3">Need a custom solution for your organization?</p>
+            <a href="{% url 'users:contact_us' %}" class="btn btn-outline-primary btn-lg">
+                <i class="bi bi-chat-dots me-2"></i>Contact Sales
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Integration Partners -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Integrations & Partners</h2>
+            <p class="lead text-muted">Seamlessly connect with your existing tools and systems</p>
+        </div>
+        
+        <div class="row g-4 justify-content-center">
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card h-100 border-0 shadow-sm text-center py-4">
+                    <div class="card-body">
+                        <i class="bi bi-microsoft fs-1 text-primary mb-3"></i>
+                        <h6 class="mb-0">Microsoft</h6>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card h-100 border-0 shadow-sm text-center py-4">
+                    <div class="card-body">
+                        <i class="bi bi-google fs-1 text-primary mb-3"></i>
+                        <h6 class="mb-0">Google</h6>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card h-100 border-0 shadow-sm text-center py-4">
+                    <div class="card-body">
+                        <i class="bi bi-slack fs-1 text-primary mb-3"></i>
+                        <h6 class="mb-0">Slack</h6>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card h-100 border-0 shadow-sm text-center py-4">
+                    <div class="card-body">
+                        <i class="bi bi-dropbox fs-1 text-primary mb-3"></i>
+                        <h6 class="mb-0">Dropbox</h6>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card h-100 border-0 shadow-sm text-center py-4">
+                    <div class="card-body">
+                        <i class="bi bi-box fs-1 text-primary mb-3"></i>
+                        <h6 class="mb-0">Box</h6>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card h-100 border-0 shadow-sm text-center py-4">
+                    <div class="card-body">
+                        <i class="bi bi-plus-lg fs-1 text-primary mb-3"></i>
+                        <h6 class="mb-0">More</h6>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-5 bg-primary text-white">
+    <div class="container py-4">
+        <div class="row align-items-center">
+            <div class="col-lg-9 mb-4 mb-lg-0">
+                <h2 class="fw-bold mb-3">Ready to transform your contract management?</h2>
+                <p class="lead mb-0">Join thousands of businesses that trust xContract for their contract analysis needs.</p>
+            </div>
+            <div class="col-lg-3 text-lg-end">
+                <a href="{% url 'pages:contract_upload' %}" class="btn btn-light btn-lg px-4">
+                    <i class="bi bi-upload me-2"></i>Get Started
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+ 
+<style>
+    /* Additional styling to enhance the page */
+    .hover-lift {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .hover-lift:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1) !important;
+    }
+</style>
+{% endblock %}
+ 

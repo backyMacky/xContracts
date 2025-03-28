@@ -1,83 +1,124 @@
-<!DOCTYPE html>
-{% load static i18n crispy_forms_tags %}
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Features - Rizz Metadata Extraction</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            padding-top: 80px;
-            background-color: #f4f9ff; /* Light blue background for a fresh look */
-        }
-        .feature-item {
-            margin-bottom: 50px; /* Increase bottom margin for better spacing */
-            border-left: 5px solid #0056b3; /* Add a blue border for a sharp look */
-            background-color: #ffffff; /* White background for clean contrast */
-            padding: 20px; /* More padding for better readability */
-            border-radius: 10px; /* Rounded corners for modern appearance */
-            box-shadow: 0 6px 20px rgba(0,0,0,0.1); /* Subtle shadow for depth */
-        }
-        .feature-item h3 {
-            color: #0056b3; /* Theme color for headings */
-        }
-        .feature-item p {
-            padding: 10px 0; /* Padding around paragraph for better structure */
-        }
-         
-        .container {
-            max-width: 1200px; /* Control max-width for better centering */
-            margin-top: 20px; /* Added top margin */
-        }
-        footer {
-            background-color: #007bff; /* Match footer with navbar */
-            color: white; /* White text for visibility */
-            padding: 15px 0; /* More padding for a taller footer */
-            font-size: 1rem; /* Increased font size for better readability */
-        }
-        @media (max-width: 768px) {
-            .feature-item {
-                margin-bottom: 30px;
-            }
-        }
-    </style>
-</head>
-<body>
+{% extends 'users/base_page.html' %}
+{% load static %}
 
+{% block title %}Features{% endblock %}
+
+{% block page_content %}
+<section class="hero-section text-center text-white pt-5 py-3" style="background: linear-gradient(135deg, #4F46E5, #10B981); min-height: 200px;">
+    <div class="container">
+        <h1 class="display-4 fw-bold animate__animated animate__fadeInDown">Platform Features</h1>
+        <p class="lead animate__animated animate__fadeInUp">
+            Discover the powerful capabilities of our AI-driven contract analysis platform.
+        </p>
+    </div>
+</section>
+
+
+<!-- Main Features Section -->
+<section class="container mt-5">
+    <h2 class="text-center text-primary section-title">Additional Features</h2>
+    <p class="text-center text-muted mb-4">Our platform combines cutting-edge AI technology with user-friendly interfaces</p>
+    
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        <div class="col">
+            <div class="card shadow h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-file-contract card-icon"></i>
+                    <h4 class="card-title">Intelligent Document Processing</h4>
+                    <p class="card-text">Our AI extracts critical contract details such as parties, obligations, and expiration dates with high accuracy.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card shadow h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-shield-alt card-icon"></i>
+                    <h4 class="card-title">Automated Risk Assessment</h4>
+                    <p class="card-text">Identify potential risks and compliance issues within contracts using built-in risk indicators.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card shadow h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-paragraph card-icon"></i>
+                    <h4 class="card-title">Smart Clause Recognition</h4>
+                    <p class="card-text">Automatically detect and categorize contractual clauses, helping legal teams streamline the review process.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card shadow h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-file-export card-icon"></i>
+                    <h4 class="card-title">Customizable Reports & Export</h4>
+                    <p class="card-text">Generate structured reports and export data in various formats, including CSV, Excel, and JSON.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card shadow h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-calendar-alt card-icon"></i>
+                    <h4 class="card-title">Deadline & Obligation Tracking</h4>
+                    <p class="card-text">Never miss another contractual deadline with automatic extraction of key dates and obligations.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card shadow h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-chart-line card-icon"></i>
+                    <h4 class="card-title">Analytics Dashboard</h4>
+                    <p class="card-text">Gain valuable insights with visual analytics on contract types, values, durations, and risk profiles.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
  
 
-<div class="container">
-    <h1 class="text-center mb-5" style="color: #0056b3;">Advanced Features</h1>
-    
-    <div class="row feature-item mb-4 rounded">
-     
-        <div class="col-md-8 d-flex flex-column justify-content-center p-4">
-            <h3>Automated Contract Analysis</h3>
-            <p>Our platform automatically analyzes contract terms and conditions, extracting key data points and clauses with high accuracy, saving time and reducing human error.</p>
+<section class="bg-light py-5">
+    <div class="container">
+        <h2 class="text-center text-3xl font-bold mb-4">Advanced Capabilities</h2>
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card shadow-sm p-4">
+                    <h4 class="text-success">Smart Clause Extraction</h4>
+                    <p>Easily extract and review critical contract clauses with AI-driven categorization.</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card shadow-sm p-4">
+                    <h4 class="text-success">Customizable Reporting</h4>
+                    <p>Generate detailed compliance and legal reports tailored to your needs.</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card shadow-sm p-4">
+                    <h4 class="text-success">Seamless Integrations</h4>
+                    <p>Connect with existing business tools like CRM, ERP, and cloud storage solutions.</p>
+                </div>
+            </div>
         </div>
     </div>
-    
-    <div class="row feature-item mb-4">
-        <div class="col-md-8 d-flex flex-column justify-content-center p-4">
-            <h3>Seamless Integration</h3>
-            <p>Integrate with existing CRM and ERP systems to streamline workflows and maintain data continuity across your business operations.</p>
-        </div>
-         
-    </div>
-    
-    <div class="row feature-item feature-bg mb-4 rounded">
-      
-        <div class="col-md-8 d-flex flex-column justify-content-center p-4">
-            <h3>Data Security and Compliance</h3>
-            <p>Ensure your data is protected with advanced security protocols and compliance with international data protection regulations.</p>
-        </div>
-    </div>
-</div>
+</section>
 
- 
+<section class="container py-5">
+    <h2 class="text-center text-3xl font-bold mb-5">Security & Compliance</h2>
+    <ul class="list-group">
+        <li class="list-group-item">End-to-end encryption to protect sensitive contract data.</li>
+        <li class="list-group-item">Strict access control and role-based permissions.</li>
+        <li class="list-group-item">Compliance with GDPR, HIPAA, and other industry standards.</li>
+    </ul>
+</section>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+<section class="bg-light py-5 text-center">
+    <div class="container">
+        <h2 class="text-3xl font-bold mb-4">Get Started Today</h2>
+        <p class="text-gray-700 fs-5">Join thousands of businesses leveraging AI for smarter contract management.</p>
+        <a href="{% url 'users:signup' %}" class="btn btn-primary mt-3">become a member now</a>
+    </div>
+</section>
+
+{% endblock %}

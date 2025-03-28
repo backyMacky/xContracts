@@ -48,13 +48,9 @@ urlpatterns = [
     path('contracts/<int:contract_id>/sections/<str:section_key>/edit/', SectionEditView.as_view(), name='edit_section'),
     path('contracts/<int:contract_id>/sections/<str:section_key>/redo/', SectionRedoView.as_view(), name='redo_section'),
     path('contracts/<int:contract_id>/terms/<int:term_id>/edit/', TermEditView.as_view(), name='edit_term'),
-    path('contracts/<int:contract_id>/terms/<int:term_id>/redo/', TermEditView.as_view(), name='redo_term'),
-
+    path('contracts/<int:contract_id>/terms/<int:term_id>/redo/', ContractExtractionView.as_view(), {'action': 'redo_term'}, name='redo_term'), 
     path('contracts/<int:contract_id>/terms/<int:term_id>/', TermEditView.as_view(), name='edit_term'),
     path('contracts/<int:contract_id>/terms/redo-all/', ContractExtractionView.as_view(), name='redo_all_terms'),
-
-    # Latest  redo url
-    path('contracts/<int:contract_id>/terms/<int:term_id>/redo/', ContractExtractionView.as_view(), {'action': 'redo_term'}, name='redo_term'),
     path('contracts/<int:contract_id>/terms/redo-all/', ContractExtractionView.as_view(), {'action': 'redo_all_terms'}, name='redo_all_terms'),
 
      # Add regenerate route

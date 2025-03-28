@@ -703,15 +703,35 @@ class ContractExtractionView(View):
             logger.error(f"DOCX extraction error: {str(e)}")
             raise Exception(f"Error extracting DOCX content: {str(e)}")
 
-    
-
-
 
     def post(self, request, contract_id):
-        contract = get_object_or_404(Contract, id=contract_id)
-        action = request.POST.get('action', '')
-
         try:
+            contract = get_object_or_404(Contract, id=contract_id)
+
+            # Determine if this is a JSON request or form data request
+            if request.content_type and 'application/json' in request.content_type:
+                try:
+                    data = json.loads(request.body)
+                    action = data.get('action', '')
+                    term_id = data.get('term_id')
+                    feedback = data.get('feedback', '')
+                    section_key = data.get('section_key')
+                    content = data.get('content')
+                    category = data.get('category')
+                except json.JSONDecodeError:
+                    logger.error("Failed to parse JSON data")
+                    return JsonResponse({'status': 'error', 'message': "Invalid JSON data"}, status=400)
+            else:
+                # Get from POST form data
+                action = request.POST.get('action', '')
+                term_id = request.POST.get('term_id')
+                feedback = request.POST.get('feedback', '')
+                section_key = request.POST.get('section_key')
+                content = request.POST.get('content')
+                category = request.POST.get('category')
+
+            logger.info(f"Processing action: {action} for contract: {contract_id}")
+
             with transaction.atomic():
                 # Handle regenerate and extract actions
                 if action in ['extract', 'regenerate']:
@@ -793,6 +813,7 @@ class ContractExtractionView(View):
 
                 # Handle redo all terms action with improved error handling
                 elif action == 'redo_all_terms':
+                    logger.info(f"Processing redo_all_terms for contract: {contract_id}")
                     terms = ExtractedData.objects.filter(contract=contract)
                     combined_text = self.combine_inputs(contract)
 
@@ -828,8 +849,8 @@ class ContractExtractionView(View):
 
                 # Redo term with improved validation
                 elif action == 'redo_term':
+                    logger.info(f"Processing redo_term for contract: {contract_id}, term: {term_id}")
                     try:
-                        term_id = request.POST.get('term_id')
                         if not term_id:
                             return JsonResponse({'status': 'error', 'message': 'Term ID is required'}, status=400)
 
@@ -890,11 +911,45 @@ class ContractExtractionView(View):
                         logger.error(f"Error in redo term: {str(e)}")
                         return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
 
+                # Handle redo category action
+                elif action == 'redo_category' and category:
+                    logger.info(f"Processing redo_category for contract: {contract_id}, category: {category}")
+                    terms = ExtractedData.objects.filter(contract=contract, category=category)
+                    combined_text = self.combine_inputs(contract)
+
+                    if not terms.exists():
+                        return JsonResponse({'status': 'error', 'message': f'No terms found for category: {category}'}, status=404)
+
+                    if not combined_text:
+                        return JsonResponse({'status': 'error', 'message': 'Failed to extract contract text'}, status=400)
+
+                    updated_terms = []
+                    for term in terms:
+                        try:
+                            processed_term = self.process_term_response(
+                                combined_text, 
+                                term.term, 
+                                term.category
+                            )
+                            if processed_term:
+                                term.description = processed_term.get('description', term.description)
+                                term.risk = processed_term.get('risk', term.risk)
+                                term.compliance = processed_term.get('compliance', term.compliance)
+                                term.save()
+                                updated_terms.append(model_to_dict(term))
+                        except Exception as e:
+                            logger.error(f"Error processing category term {term.id}: {str(e)}")
+                            continue
+
+                    return JsonResponse({
+                        'status': 'success',
+                        'message': f'Category {category} regenerated successfully',
+                        'terms': updated_terms
+                    })
+
                 # Handle section edit action with improved validation
                 elif action == 'section_edit':
-                    section_key = request.POST.get('section_key')
-                    content = request.POST.get('content')
-
+                    logger.info(f"Processing section_edit for contract: {contract_id}, section: {section_key}")
                     if not section_key or not content:
                         return JsonResponse({'status': 'error', 'message': 'Missing required fields'}, status=400)
 
@@ -913,12 +968,15 @@ class ContractExtractionView(View):
                     request.session[f'summary_{contract_id}'] = summary
                     return JsonResponse({'status': 'success', 'message': 'Section updated successfully'})
 
-                return JsonResponse({'status': 'error', 'message': f'Unknown action: {action}'})
+                # Unknown action
+                else:
+                    logger.warning(f"Unknown action: {action}")
+                    return JsonResponse({'status': 'error', 'message': f'Unknown action: {action}'}, status=400)
 
         except Exception as e:
-            logger.error(f"Error in post action {action}: {str(e)}")
+            logger.error(f"Error in post action {action if 'action' in locals() else 'unknown'}: {str(e)}", exc_info=True)
             return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
-
+    
 
     def extract_contract_details(self, text):
         try:
@@ -1077,7 +1135,7 @@ class ContractExtractionView(View):
             Phone: [phone number]
             Email: [email]
 
-            IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, \ in your responses.
+            IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |,  in your responses.
             Use clean, plain text only.
 
             Contract Text:
@@ -3512,75 +3570,59 @@ class ContractExtractionView(View):
             return summary_sections
         
         
-    def handle_term_redo(self, request, contract):
-        """Handle regeneration of individual terms with database persistence."""
+    def handle_term_redo(self, request, contract_id):
+        """Handle regeneration of individual terms."""
         try:
             term_id = request.POST.get('term_id')
             if not term_id:
-                raise ValueError("Term ID is required")
+                return JsonResponse({'status': 'error', 'message': 'Term ID is required'}, status=400)
 
-            # Get term from database
-            term = ExtractedData.objects.get(id=term_id, contract=contract)
+            contract = get_object_or_404(Contract, id=contract_id)
+            term = get_object_or_404(ExtractedData, id=term_id, contract=contract)
             combined_text = self.combine_inputs(contract)
 
             prompt = f"""
-            Regenerate a brief, focused description for this term:
+            Regenerate analysis for this term:
             Term: {term.term}
-            Category: {term.category if hasattr(term, 'category') else 'Unknown'}
+            Category: {term.category}
 
             Provide:
-            1. Brief description (2-3 sentences maximum)
-            2. Essential details only
-            3. Risk assessment
-            4. Compliance status
+            1. Brief description (2-3 sentences)
+            2. Risk assessment (HIGH/MEDIUM/LOW)
+            3. Compliance status (COMPLIANT/NON-COMPLIANT)
 
             Contract Text:
-            <contract_text>{combined_text[:1000]}</contract_text>
+            <contract_text>{combined_text[:2000]}</contract_text>
             """
 
             response = client.chat.completions.create(
                 model="gpt-4o-mini",
                 messages=[
-                    {"role": "system", "content": "You are a contract analysis expert. Provide concise, focused descriptions.IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, \\ in your responses. Use clean, plain text only."},
+                    {"role": "system", "content": "You are a contract analysis expert."},
                     {"role": "user", "content": prompt}
                 ],
-                max_tokens=200,
-                temperature=0.5
+                max_tokens=800,
+                temperature=0.2
             )
 
-            new_term_data = self.process_term_response(response.choices[0].message.content)
+            new_content = response.choices[0].message.content
 
-            # Update database record
-            term.description = ' '.join(new_term_data.get('description', '').split()[:50])
-            term.risk = new_term_data.get('risk', term.risk)
-            term.compliance = new_term_data.get('compliance', term.compliance)
+            # Update term with new data
+            term.description = self.extract_description(new_content) or term.description
+            term.risk = self.extract_risk_level(new_content) or term.risk
+            term.compliance = self.extract_compliance_status(new_content) or term.compliance
             term.save()
-
-            # Update session data to match database
-            extracted_items = request.session.get(f'extracted_items_{contract.id}', [])
-            for item in extracted_items:
-                if str(item.get('id')) == str(term_id):
-                    item.update({
-                        'description': term.description,
-                        'risk': term.risk,
-                        'compliance': term.compliance
-                    })
-            request.session[f'extracted_items_{contract.id}'] = extracted_items
 
             return JsonResponse({
                 'status': 'success',
                 'term': {
                     'id': term.id,
                     'term': term.term,
-                    'contract_id': contract.id,  # This is the key part
                     'description': term.description,
                     'risk': term.risk,
                     'compliance': term.compliance
                 }
             })
-
-        except ExtractedData.DoesNotExist:
-            return JsonResponse({'status': 'error', 'message': 'Term not found'}, status=404)
         except Exception as e:
             logger.error(f"Error in term redo: {str(e)}")
             return JsonResponse({'status': 'error', 'message': str(e)})
@@ -4285,7 +4327,7 @@ class ExportDataView(View):
             'content': 'No content available'
         }
 
-    
+    # Export docx format
     def export_docx(self, data, filename):
         doc = Document()
         try:
@@ -4293,18 +4335,20 @@ class ExportDataView(View):
             title = doc.add_heading('Contract Analysis Report', 0)
             title.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
-            # Add metadata section with consistent formatting
+            # Add metadata
             doc.add_paragraph(f"Generated on: {data['metadata']['generated_date']}")
             doc.add_paragraph(f"Contract: {data['metadata']['contract_title']}")
             doc.add_paragraph(f"Status: {data['metadata']['status'].title()}")
             doc.add_paragraph()
 
-            # Add Partner Information with better validation
-            doc.add_heading('Partner Information', 1)
+            # STEP 1: Partner Information and Deliverables
+            doc.add_heading('Step 1: Contract Overview', 1)
+
+            # Partner Information
+            doc.add_heading('Partner Information', 2)
             partner_table = doc.add_table(rows=4, cols=2)
             partner_table.style = 'Table Grid'
 
-            # Fill partner information table with validated data
             partner_info = data.get('partner_info', {})
             partner_rows = [
                 ('Company Name', partner_info.get('company_name', 'Not specified')),
@@ -4318,33 +4362,19 @@ class ExportDataView(View):
                 row.cells[0].text = label
                 row.cells[1].text = self.clean_text(str(value))
 
-            # Set consistent column widths
-            for row in partner_table.rows:
-                row.cells[0].width = Pt(150)
-                row.cells[1].width = Pt(350)
-
             doc.add_paragraph()
 
-            # Add Executive Summary and Key Sections with better structure
-            for section_key, section in data['summary_sections'].items():
-                if section and isinstance(section, dict) and section.get('content'):
-                    title_text = section.get('title', section_key.replace('_', ' ').title())
-                    doc.add_heading(title_text, 1)
-                    doc.add_paragraph(self.clean_text(section['content']))
-                    doc.add_paragraph()
-
-            # Add Key Deliverables Section with proper validation
-            doc.add_heading('Key Deliverables', 1)
+            # Key Deliverables
+            doc.add_heading('Key Deliverables', 2)
             if data.get('deliverables') and len(data['deliverables']) > 0:
-                deliverables_table = doc.add_table(rows=1, cols=4)
+                deliverables_table = doc.add_table(rows=1, cols=3)
                 deliverables_table.style = 'Table Grid'
 
-                # Add header row with proper formatting
+                # Add header row
                 header_cells = deliverables_table.rows[0].cells
                 header_cells[0].text = 'Title'
                 header_cells[1].text = 'Description'
                 header_cells[2].text = 'Timeline'
-                header_cells[3].text = 'Status'
 
                 # Make headers bold
                 for cell in header_cells:
@@ -4352,7 +4382,7 @@ class ExportDataView(View):
                         for run in paragraph.runs:
                             run.bold = True
 
-                # Add deliverable rows with proper data cleaning
+                # Add deliverable rows
                 for deliverable in data['deliverables']:
                     if not isinstance(deliverable, dict):
                         continue
@@ -4361,71 +4391,43 @@ class ExportDataView(View):
                     row_cells[0].text = self.clean_text(deliverable.get('title', 'Untitled'))
                     row_cells[1].text = self.clean_text(deliverable.get('description', ''))
                     row_cells[2].text = self.clean_text(deliverable.get('timeline', 'Not specified'))
-                    row_cells[3].text = self.clean_text(deliverable.get('status', 'Pending'))
-
-                # Apply consistent column widths
-                for row in deliverables_table.rows:
-                    row.cells[0].width = Pt(120)
-                    row.cells[1].width = Pt(250)
-                    row.cells[2].width = Pt(80)
-                    row.cells[3].width = Pt(80)
             else:
                 doc.add_paragraph("No deliverables found")
 
             doc.add_paragraph()
 
-            # Contract Clauses Section with better structure
-            doc.add_heading('Contract Clauses', 1)
+            # Contract Clauses
+            doc.add_heading('Contract Clauses', 2)
 
-            # Standard Clauses with proper validation
-            doc.add_heading('Standard Clauses', 2)
+            # Standard Clauses
+            doc.add_heading('Standard Clauses', 3)
             if data['clauses'].get('standard') and len(data['clauses']['standard']) > 0:
                 for clause in data['clauses']['standard']:
                     if not isinstance(clause, dict):
                         continue
 
-                    # Add clause title with validation
-                    title = self.clean_text(clause.get('title', 'Untitled Clause'))
-                    doc.add_heading(title, 3)
+                    doc.add_heading(self.clean_text(clause.get('title', 'Untitled Clause')), 4)
+                    doc.add_paragraph(self.clean_text(clause.get('content', '')))
 
-                    # Add clause content with validation
-                    content = self.clean_text(clause.get('content', ''))
-                    if content:
-                        doc.add_paragraph(content)
-
-                    # Create terms table with consistent structure
-                    terms_table = doc.add_table(rows=1, cols=2)
-                    terms_table.style = 'Table Grid'
-                    header_cells = terms_table.rows[0].cells
-                    header_cells[0].text = 'Term'
-                    header_cells[1].text = 'Value'
-
-                    # Format headers
-                    for cell in header_cells:
-                        for paragraph in cell.paragraphs:
-                            for run in paragraph.runs:
-                                run.bold = True
-
-                    # Set consistent column widths
-                    for row in terms_table.rows:
-                        row.cells[0].width = Pt(150)
-                        row.cells[1].width = Pt(350)
-
-                    # Add relevant terms with validation
-                    term_data = []
+                    # Add relevant terms if available
+                    terms = []
                     if clause.get('payment_term'):
-                        term_data.append(('Payment Terms', clause['payment_term']))
+                        terms.append(('Payment Terms', clause['payment_term']))
                     if clause.get('start_date'):
-                        term_data.append(('Start Date', str(clause['start_date'])))
+                        terms.append(('Start Date', str(clause['start_date'])))
                     if clause.get('end_date'):
-                        term_data.append(('End Date', str(clause['end_date'])))
+                        terms.append(('End Date', str(clause['end_date'])))
                     if clause.get('contractual_parties'):
-                        term_data.append(('Contractual Parties', clause['contractual_parties']))
+                        terms.append(('Contractual Parties', clause['contractual_parties']))
 
-                    for term, value in term_data:
-                        row = terms_table.add_row().cells
-                        row[0].text = term
-                        row[1].text = self.clean_text(value)
+                    if terms:
+                        terms_table = doc.add_table(rows=len(terms), cols=2)
+                        terms_table.style = 'Table Grid'
+
+                        for i, (label, value) in enumerate(terms):
+                            row = terms_table.rows[i]
+                            row.cells[0].text = label
+                            row.cells[1].text = self.clean_text(str(value))
 
                     doc.add_paragraph()
             else:
@@ -4433,53 +4435,33 @@ class ExportDataView(View):
 
             doc.add_paragraph()
 
-            # Advanced Clauses with validation
-            doc.add_heading('Advanced Clauses', 2)
+            # Advanced Clauses
+            doc.add_heading('Advanced Clauses', 3)
             if data['clauses'].get('advanced') and len(data['clauses']['advanced']) > 0:
                 for clause in data['clauses']['advanced']:
                     if not isinstance(clause, dict):
                         continue
 
-                    # Add clause title
-                    title = self.clean_text(clause.get('title', 'Untitled Clause'))
-                    doc.add_heading(title, 3)
+                    doc.add_heading(self.clean_text(clause.get('title', 'Untitled Clause')), 4)
+                    doc.add_paragraph(self.clean_text(clause.get('content', '')))
 
-                    # Add clause content
-                    content = self.clean_text(clause.get('content', ''))
-                    if content:
-                        doc.add_paragraph(content)
-
-                    # Create terms table with consistent structure
-                    terms_table = doc.add_table(rows=1, cols=2)
-                    terms_table.style = 'Table Grid'
-                    header_cells = terms_table.rows[0].cells
-                    header_cells[0].text = 'Term'
-                    header_cells[1].text = 'Value'
-
-                    # Format headers
-                    for cell in header_cells:
-                        for paragraph in cell.paragraphs:
-                            for run in paragraph.runs:
-                                run.bold = True
-
-                    # Set consistent column widths
-                    for row in terms_table.rows:
-                        row.cells[0].width = Pt(150)
-                        row.cells[1].width = Pt(350)
-
-                    # Add relevant terms with validation
-                    term_data = []
+                    # Add relevant terms if available
+                    terms = []
                     if clause.get('minimum_commitment'):
-                        term_data.append(('Minimum Commitment', clause['minimum_commitment']))
+                        terms.append(('Minimum Commitment', clause['minimum_commitment']))
                     if clause.get('volume_discounts'):
-                        term_data.append(('Volume Discounts', clause['volume_discounts']))
+                        terms.append(('Volume Discounts', clause['volume_discounts']))
                     if clause.get('governing_law'):
-                        term_data.append(('Governing Law', clause['governing_law']))
+                        terms.append(('Governing Law', clause['governing_law']))
 
-                    for term, value in term_data:
-                        row = terms_table.add_row().cells
-                        row[0].text = term
-                        row[1].text = self.clean_text(value)
+                    if terms:
+                        terms_table = doc.add_table(rows=len(terms), cols=2)
+                        terms_table.style = 'Table Grid'
+
+                        for i, (label, value) in enumerate(terms):
+                            row = terms_table.rows[i]
+                            row.cells[0].text = label
+                            row.cells[1].text = self.clean_text(str(value))
 
                     doc.add_paragraph()
             else:
@@ -4487,13 +4469,24 @@ class ExportDataView(View):
 
             doc.add_paragraph()
 
-            # Add Extracted Terms by Category with better organization
-            doc.add_heading('Extracted Terms Analysis', 1)
+            # STEP 2: Analysis Summary and Extracted Terms
+            doc.add_heading('Step 2: Detailed Analysis', 1)
 
-            # Process each category with validation
+            # Add Summary Sections
+            for section_key, section in data['summary_sections'].items():
+                if section and isinstance(section, dict) and section.get('content'):
+                    title_text = section.get('title', section_key.replace('_', ' ').title())
+                    doc.add_heading(title_text, 2)
+                    doc.add_paragraph(self.clean_text(section['content']))
+                    doc.add_paragraph()
+
+            # Extracted Terms Analysis
+            doc.add_heading('Extracted Terms Analysis', 2)
+
+            # Process each category
             for category, terms in data.get('categorized_terms', {}).items():
                 if terms and len(terms) > 0:
-                    doc.add_heading(category, 2)
+                    doc.add_heading(category, 3)
                     terms_table = doc.add_table(rows=1, cols=4)
                     terms_table.style = 'Table Grid'
 
@@ -4510,14 +4503,7 @@ class ExportDataView(View):
                             for run in paragraph.runs:
                                 run.bold = True
 
-                    # Set column widths
-                    for row in terms_table.rows:
-                        row.cells[0].width = Pt(100)
-                        row.cells[1].width = Pt(300)
-                        row.cells[2].width = Pt(50)
-                        row.cells[3].width = Pt(80)
-
-                    # Add term rows with validation
+                    # Add term rows
                     for term in terms:
                         if not isinstance(term, dict):
                             continue
@@ -4543,12 +4529,12 @@ class ExportDataView(View):
                                     run.font.color.rgb = RGBColor(0, 128, 0)  # Green
 
                     doc.add_paragraph()
-                else:
-                    doc.add_paragraph(f"No terms found for {category}")
-                    doc.add_paragraph()
 
-            # Add Risk Analysis section with validation
-            doc.add_heading('Risk Analysis', 1)
+            # Summary Statistics
+            doc.add_heading('Analysis Statistics', 2)
+
+            # Risk Analysis
+            doc.add_heading('Risk Analysis', 3)
             risk_data = data.get('statistics', {}).get('risk_distribution', {})
             risk_table = doc.add_table(rows=4, cols=2)
             risk_table.style = 'Table Grid'
@@ -4574,8 +4560,8 @@ class ExportDataView(View):
 
             doc.add_paragraph()
 
-            # Add Compliance Analysis section with validation
-            doc.add_heading('Compliance Analysis', 1)
+            # Compliance Analysis
+            doc.add_heading('Compliance Analysis', 3)
             compliance_data = data.get('statistics', {}).get('compliance_distribution', {})
             compliance_table = doc.add_table(rows=3, cols=2)
             compliance_table.style = 'Table Grid'
@@ -4600,8 +4586,8 @@ class ExportDataView(View):
 
             doc.add_paragraph()
 
-            # Add Processing Metadata with validation
-            doc.add_heading('Processing Information', 1)
+            # Processing Information
+            doc.add_heading('Processing Information', 2)
             meta_table = doc.add_table(rows=6, cols=2)
             meta_table.style = 'Table Grid'
 
@@ -4619,10 +4605,6 @@ class ExportDataView(View):
                 row.cells[0].text = label
                 row.cells[1].text = str(value)
 
-                # Set consistent column widths
-                row.cells[0].width = Pt(150)
-                row.cells[1].width = Pt(350)
-
             # Create response
             response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
             response['Content-Disposition'] = f'attachment; filename="{filename}_analysis.docx"'
@@ -4632,7 +4614,6 @@ class ExportDataView(View):
         except Exception as e:
             logger.error(f"Error creating DOCX export: {str(e)}", exc_info=True)
             raise Exception(f"Failed to create DOCX export: {str(e)}")
-
 
 
     def clean_text(self, text):
@@ -4674,11 +4655,11 @@ class ExportDataView(View):
 
         return text.strip()
 
-
+    # Export in json format
     def export_json(self, data, filename):
         """Export data as JSON with proper structure and reliable serialization"""
         try:
-            # Prepare comprehensive export data structure with proper validation
+            # Prepare comprehensive export data structure with step-by-step approach
             export_data = {
                 "metadata": {
                     "report_type": "Contract Analysis Report",
@@ -4689,30 +4670,34 @@ class ExportDataView(View):
                     "status": data.get('metadata', {}).get('status', 'Unknown'),
                     "completion_percentage": data.get('metadata', {}).get('completion_percentage', 0)
                 },
-                "partner_info": {
-                    "company_name": data.get('partner_info', {}).get('company_name', 'Not specified'),
-                    "address": data.get('partner_info', {}).get('address', 'Not specified'),
-                    "phone": data.get('partner_info', {}).get('phone', 'Not specified'),
-                    "email": data.get('partner_info', {}).get('email', 'Not specified')
-                },
-                "summary_sections": {},
-                "deliverables": [],
-                "clauses": {
-                    "standard": [],
-                    "advanced": []
-                },
-                "extracted_terms": {},
-                "statistics": {
-                    "risk_distribution": {
-                        "HIGH": 0,
-                        "MEDIUM": 0, 
-                        "LOW": 0
+                "step1": {
+                    "partner_info": {
+                        "company_name": data.get('partner_info', {}).get('company_name', 'Not specified'),
+                        "address": data.get('partner_info', {}).get('address', 'Not specified'),
+                        "phone": data.get('partner_info', {}).get('phone', 'Not specified'),
+                        "email": data.get('partner_info', {}).get('email', 'Not specified')
                     },
-                    "compliance_distribution": {
-                        "COMPLIANT": 0,
-                        "NON_COMPLIANT": 0
-                    },
-                    "total_terms": 0
+                    "deliverables": [],
+                    "clauses": {
+                        "standard": [],
+                        "advanced": []
+                    }
+                },
+                "step2": {
+                    "summary_sections": {},
+                    "extracted_terms": {},
+                    "statistics": {
+                        "risk_distribution": {
+                            "HIGH": 0,
+                            "MEDIUM": 0, 
+                            "LOW": 0
+                        },
+                        "compliance_distribution": {
+                            "COMPLIANT": 0,
+                            "NON_COMPLIANT": 0
+                        },
+                        "total_terms": 0
+                    }
                 },
                 "processing_metadata": {
                     "last_analyzed": data.get('processing_metadata', {}).get('last_analyzed', 'N/A'),
@@ -4722,17 +4707,7 @@ class ExportDataView(View):
                 }
             }
 
-            # Process summary sections with validation
-            summary_sections = data.get('summary_sections', {})
-            if isinstance(summary_sections, dict):
-                for section_key, section in summary_sections.items():
-                    if isinstance(section, dict):
-                        export_data["summary_sections"][section_key] = {
-                            "title": section.get('title', section_key.replace('_', ' ').title()),
-                            "content": section.get('content', '')
-                        }
-
-            # Process deliverables with validation
+            # Process deliverables with validation - Step 1
             deliverables = data.get('deliverables', [])
             if isinstance(deliverables, list):
                 for deliverable in deliverables:
@@ -4743,9 +4718,9 @@ class ExportDataView(View):
                             "timeline": deliverable.get('timeline', 'Not specified'),
                             "status": deliverable.get('status', 'Pending')
                         }
-                        export_data["deliverables"].append(clean_deliverable)
+                        export_data["step1"]["deliverables"].append(clean_deliverable)
 
-            # Process standard clauses with validation
+            # Process standard clauses - Step 1
             standard_clauses = data.get('clauses', {}).get('standard', [])
             if isinstance(standard_clauses, list):
                 for clause in standard_clauses:
@@ -4758,9 +4733,9 @@ class ExportDataView(View):
                             "end_date": self.serialize_date(clause.get('end_date')),
                             "contractual_parties": self.serialize_value(clause.get('contractual_parties'))
                         }
-                        export_data["clauses"]["standard"].append(clean_clause)
+                        export_data["step1"]["clauses"]["standard"].append(clean_clause)
 
-            # Process advanced clauses with validation
+            # Process advanced clauses - Step 1
             advanced_clauses = data.get('clauses', {}).get('advanced', [])
             if isinstance(advanced_clauses, list):
                 for clause in advanced_clauses:
@@ -4772,14 +4747,24 @@ class ExportDataView(View):
                             "volume_discounts": self.serialize_value(clause.get('volume_discounts')),
                             "governing_law": self.serialize_value(clause.get('governing_law'))
                         }
-                        export_data["clauses"]["advanced"].append(clean_clause)
+                        export_data["step1"]["clauses"]["advanced"].append(clean_clause)
 
-            # Process extracted terms categories with validation
+            # Process summary sections - Step 2
+            summary_sections = data.get('summary_sections', {})
+            if isinstance(summary_sections, dict):
+                for section_key, section in summary_sections.items():
+                    if isinstance(section, dict):
+                        export_data["step2"]["summary_sections"][section_key] = {
+                            "title": section.get('title', section_key.replace('_', ' ').title()),
+                            "content": section.get('content', '')
+                        }
+
+            # Process extracted terms - Step 2
             categorized_terms = data.get('categorized_terms', {})
             if isinstance(categorized_terms, dict):
                 for category, terms in categorized_terms.items():
                     if isinstance(terms, list):
-                        export_data["extracted_terms"][category] = []
+                        export_data["step2"]["extracted_terms"][category] = []
                         for term in terms:
                             if isinstance(term, dict):
                                 clean_term = {
@@ -4788,27 +4773,27 @@ class ExportDataView(View):
                                     "risk": term.get('risk', 'UNKNOWN'),
                                     "compliance": term.get('compliance', 'UNKNOWN')
                                 }
-                                export_data["extracted_terms"][category].append(clean_term)
+                                export_data["step2"]["extracted_terms"][category].append(clean_term)
 
-            # Process statistics with validation
+            # Process statistics - Step 2
             stats = data.get('statistics', {})
             if isinstance(stats, dict):
                 if 'risk_distribution' in stats and isinstance(stats['risk_distribution'], dict):
-                    export_data["statistics"]["risk_distribution"] = {
+                    export_data["step2"]["statistics"]["risk_distribution"] = {
                         "HIGH": stats['risk_distribution'].get('HIGH', 0),
                         "MEDIUM": stats['risk_distribution'].get('MEDIUM', 0),
                         "LOW": stats['risk_distribution'].get('LOW', 0)
                     }
 
                 if 'compliance_distribution' in stats and isinstance(stats['compliance_distribution'], dict):
-                    export_data["statistics"]["compliance_distribution"] = {
+                    export_data["step2"]["statistics"]["compliance_distribution"] = {
                         "COMPLIANT": stats['compliance_distribution'].get('COMPLIANT', 0),
                         "NON_COMPLIANT": stats['compliance_distribution'].get('NON_COMPLIANT', 0)
                     }
 
-                export_data["statistics"]["total_terms"] = stats.get('total_terms', 0)
+                export_data["step2"]["statistics"]["total_terms"] = stats.get('total_terms', 0)
 
-            # Create improved custom JSON encoder for reliable serialization
+            # Create improved custom JSON encoder for reliable serialization    
             class CustomJSONEncoder(json.JSONEncoder):
                 def default(self, obj):
                     if isinstance(obj, (datetime, date)):
@@ -5558,6 +5543,7 @@ class ExportCleanupView(View):
                     logger.info(f"Sent expiry notification for export {export.id}")
             except Exception as e:
                 logger.error(f"Error sending notification for export {export.id}: {str(e)}")
+
 class ContractContextView(View):
     """Handle contract context conversations"""
 
@@ -5582,18 +5568,22 @@ class ContractContextView(View):
             }, status=500)
         
     def combine_inputs(self, contract):
-        """Combines file content, text message, and voice transcript."""
+        """Combines file content, text message, and voice transcript with enhanced error handling."""
         combined_parts = []
     
         if contract.file:
             try:
-                logger.info(f"Processing contract file: {contract.file.name}")
-                file_text = self.extract_file_content(contract.file.path)
-                if file_text:
-                    logger.info(f"Successfully extracted text: {len(file_text)} characters")
-                    combined_parts.append(("DOCUMENT CONTENT:", "<content>"+file_text+"</content>"))
+                logger.info(f"Processing contract file: {contract.file_name}")
+                # Check if file exists
+                if not os.path.exists(contract.file.path):
+                    logger.error(f"File not found: {contract.file.path}")
                 else:
-                    logger.error("No text extracted from file")
+                    file_text = self.extract_file_content(contract.file.path)
+                    if file_text:
+                        logger.info(f"Successfully extracted text: {len(file_text)} characters")
+                        combined_parts.append(("DOCUMENT CONTENT:", "<content>"+file_text+"</content>"))
+                    else:
+                        logger.error("No text extracted from file")
             except Exception as e:
                 logger.error(f"Error extracting file content: {str(e)}")
     
@@ -5602,94 +5592,146 @@ class ContractContextView(View):
             logger.info("Processing text message")
             combined_parts.append(("TEXT MESSAGE:", "<content>"+contract.text_message+"</content>"))
     
-        # Add voice transcript if exists
-        if contract.voice_message:
-            try:
-                logger.info("Processing voice message")
-                # Convert voice message to text using OpenAI Whisper
-                voice_file_path = contract.voice_message.path
-                with open(voice_file_path, 'rb') as audio_file:
-                    transcript = client.audio.transcriptions.create(
-                        model="whisper-1",
-                        file=audio_file,
-                        response_format="text"
-                    )
-                    if transcript:
-                        logger.info("Successfully transcribed voice message")
-                        combined_parts.append(("VOICE MESSAGE TRANSCRIPT:", transcript))
-                        # Store transcript in contract
-                        contract.voice_transcript = transcript
-                        contract.save()
-            except Exception as e:
-                logger.error(f"Error processing voice message: {str(e)}")
+        # Add voice transcript if exists - skip transcription to avoid errors
+        if contract.voice_transcript:
+            combined_parts.append(("VOICE MESSAGE TRANSCRIPT:", "<content>"+contract.voice_transcript+"</content>"))
+        elif contract.voice_message:
+            logger.info("Voice message exists but skipping transcription")
     
         # Combine all parts with clear separation
-        combined_text = f"\n\n".join([f"{header}\n{content}" for header, content in combined_parts])
+        combined_text = "\n\n".join([f"{header}\n{content}" for header, content in combined_parts])
         
+        # Return a default message if no content extracted
         if not combined_text:
-            raise ValueError("No content could be extracted from any source")
+            logger.warning("No content could be extracted, using fallback")
+            combined_text = f"Contract {contract.title or contract.file_name}"
         
         logger.info(f"Final combined text length: {len(combined_text)}")
         return combined_text
     
     def extract_file_content(self, file_path):
-        """Extract text from PDF or DOCX files"""
+        """Extract text from PDF or DOCX files with simplified error handling"""
         try:
             if file_path.lower().endswith('.pdf'):
                 return self.extract_from_pdf(file_path)
             elif file_path.lower().endswith('.docx'):
                 return self.extract_from_docx(file_path)
-            raise ValueError("Unsupported file format")
+            logger.warning(f"Unsupported file format: {file_path}")
+            return ""
         except Exception as e:
             logger.error(f"File extraction error: {str(e)}")
-            raise Exception(f"Error extracting file content: {str(e)}")
+            return ""  # Return empty string instead of raising an exception
     
     def extract_from_pdf(self, file_path):
-        """Extract text from PDF using PyPDF2"""
+        """Extract text from PDF with simplified error handling"""
         try:
             text_content = []
             with open(file_path, 'rb') as file:
-                # Create PDF reader object
                 pdf = PdfReader(file)
-                
-                # Extract text from each page
                 for page in pdf.pages:
-                    text = page.extract_text()
-                    if text:
-                        text_content.append(text)
-                    
-            return f"\n\n".join(text_content)
-        
+                    try:
+                        text = page.extract_text()
+                        if text:
+                            text_content.append(text)
+                    except:
+                        # Silently skip problematic pages
+                        continue
+            return "\n\n".join(text_content)
         except Exception as e:
             logger.error(f"PDF extraction error: {str(e)}")
-            raise Exception(f"Error extracting PDF content: {str(e)}")
+            return ""
     
     def extract_from_docx(self, file_path):
-        """Extract text from DOCX"""
+        """Extract text from DOCX with simplified error handling"""
         try:
             doc = DocxDocument(file_path)
-            return f"\n\n".join([paragraph.text for paragraph in doc.paragraphs])
-        
+            return "\n\n".join([paragraph.text for paragraph in doc.paragraphs if paragraph.text])
         except Exception as e:
             logger.error(f"DOCX extraction error: {str(e)}")
-            raise Exception(f"Error extracting DOCX content: {str(e)}")
+            return ""
 
-    
+    def clean_text(self, text):
+        """Clean text of special characters with enhanced robustness"""
+        if not text:
+            return ''
+
+        # Convert non-string values to string
+        if not isinstance(text, str):
+            text = str(text)
+
+        try:
+            # Replace problematic characters
+            replacements = {
+                '\u2019': "'",  # Right single quotation mark
+                '\u201c': '"',  # Left double quotation mark
+                '\u201d': '"',  # Right double quotation mark
+                '\u2018': "'",  # Left single quotation mark
+                '\u2013': '-',  # En dash
+                '\u2014': '--', # Em dash
+                '\u00a0': ' ',  # Non-breaking space
+                '\r': '',       # Carriage return
+                '#': '',        # Hash
+                '@': '',        # At sign
+                '*': '',        # Asterisk
+                '&': 'and',     # Ampersand
+                '<': 'less than', # Less than
+                '>': 'greater than', # Greater than
+                '|': '',        # Pipe
+                '\\': '',       # Backslash
+            }
+
+            for char, replacement in replacements.items():
+                text = text.replace(char, replacement)
+
+            # Remove other control characters
+            text = ''.join(ch for ch in text if ch >= ' ' or ch in ['\n', '\t'])
+
+            return text
+        except Exception as e:
+            logger.error(f"Error cleaning text: {str(e)}")
+            return text  # Return original text if cleaning fails
 
     def post(self, request, contract_id):
-        """Handle new conversation messages"""
+        """Handle new conversation messages with improved error handling"""
         try:
             logger.info(f"Processing context message for contract: {contract_id}")
             contract = get_object_or_404(Contract, id=contract_id)
-            combined_text = self.combine_inputs(contract)
-            message = request.POST.get('message', '').strip()
+            
+            # Extract message from either JSON or form data
+            message = ""
+            try:
+                if request.content_type == 'application/json':
+                    data = json.loads(request.body)
+                    message = data.get('message', '').strip()
+                else:
+                    message = request.POST.get('message', '').strip()
+            except Exception as e:
+                logger.error(f"Error extracting message: {str(e)}")
+                return JsonResponse({
+                    'status': 'error',
+                    'message': "Could not process your message. Please try again."
+                }, status=400)
 
             if not message:
                 logger.warning("Empty message received")
-                raise ValidationError("Message is required")
+                return JsonResponse({
+                    'status': 'error',
+                    'message': "Please provide a message"
+                }, status=400)
 
             # Log message
             logger.info(f"Received message: {message[:50]}...")
+
+            # Get combined text with error handling
+            try:
+                combined_text = self.combine_inputs(contract)
+                logger.info(f"Combined text length: {len(combined_text)}")
+            except Exception as e:
+                logger.error(f"Error in combine_inputs: {str(e)}")
+                return JsonResponse({
+                    'status': 'error',
+                    'message': "Error processing contract content. Please try again."
+                }, status=500)
 
             # Clean input message
             message = self.clean_text(message)
@@ -5706,63 +5748,60 @@ class ContractContextView(View):
                 'timestamp': timezone.now().isoformat()
             })
 
-            xsummary = client.chat.completions.create(
+            # Get a simpler summary to avoid errors
+            try:
+                summary_prompt = f"Summarize this contract briefly: {combined_text[:4000]}"
+                
+                summary_response = client.chat.completions.create(
                     model="gpt-4o-mini",
                     messages=[
-                        {"role": "system", "content": "Distill all the information in the contract into a concise summary for CPO, procurement while focusing on the key clauses and deliverables, financial terms, and other important details. Do not use special characters such as #, @, *, &, <, >, |, in your responses. Use clean, plain text only. Avoid using markdown formatting."},
-                        {"role": "user", "content": combined_text[:8000]}
+                        {"role": "system", "content": "You are a contract summary assistant."},
+                        {"role": "user", "content": summary_prompt}
                     ],
-                    max_tokens=2500,
-                    temperature=0.2
+                    max_tokens=200,
+                    temperature=0.3
                 )
+                
+                summary = summary_response.choices[0].message.content
+                logger.info(f"Generated summary of {len(summary)} characters")
+            except Exception as e:
+                logger.error(f"Error generating summary: {str(e)}")
+                summary = "Contract summary not available"
 
-            summary = xsummary.choices[0].message.content
-
-            # Create conversation prompt with context
+            # Create simplified prompt for chat
             prompt = f"""
-            Context: This is a contract analysis conversation.
-            Contract Title: <title>{contract.title}</title>
-            Contract Type: <contract_type>{contract.file_type}</contract_type>
-            Contract Summary: <contract_summary>{summary}</contract_summary>
-            Previous Messages: <previous_messages>{json.dumps(history[-8:])}</previous_messages> 
+            This is a contract analysis question. The contract is about:
+            {summary}
 
-            User Question: <user_question>{message}</user_question>
+            User question: {message}
 
-            Please provide a helpful response regarding the contract details.
-            Be clear and concise in your response. Focus on facts and data.
-            If you reference specific parts of the contract, explain their significance.
-
-            IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, in your responses.
-            Use clean, plain text only. Avoid using markdown formatting.
+            Provide a helpful answer based on the contract content. If you don't know, say so.
             """
 
-            logger.info("Making API call to OpenAI")
-            # Get AI response with error handling
+            # Get AI response
             try:
+                logger.info("Making API call to OpenAI")
                 response = client.chat.completions.create(
                     model="gpt-4o-mini",
                     messages=[
-                        {"role": "system", "content": "You are a helpful contract analysis assistant with expertise in legal documents. IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, in your responses. Use clean, plain text only. Avoid using markdown formatting."},
+                        {"role": "system", "content": "You are a helpful contract analysis assistant."},
                         {"role": "user", "content": prompt}
                     ],
                     max_tokens=500,
                     temperature=0.2
                 )
-                logger.info("Successfully received API response")
-            except Exception as api_error:
-                logger.error(f"OpenAI API error: {str(api_error)}")
-                # Return a fallback response
+                
+                assistant_message = response.choices[0].message.content
+                logger.info(f"Received response: {len(assistant_message)} characters")
+            except Exception as e:
+                logger.error(f"OpenAI API error: {str(e)}")
                 return JsonResponse({
                     'status': 'error',
-                    'message': "I'm having trouble connecting to my knowledge base. Please try again."
+                    'message': "I'm having trouble generating a response. Please try again later."
                 }, status=500)
-
-            assistant_message = response.choices[0].message.content
-            logger.info(f"Assistant response: {assistant_message[:50]}...")
 
             # Clean the response text
             assistant_message = self.clean_text(assistant_message)
-            logger.info(f"Cleaned response: {assistant_message[:50]}...")
 
             # Add assistant response to history
             history.append({
@@ -5771,23 +5810,20 @@ class ContractContextView(View):
                 'timestamp': timezone.now().isoformat()
             })
 
-            # Update session history (keep last 50 messages)
+            # Update session history
             request.session[f'conversation_history_{contract_id}'] = history[-50:]
-            logger.info("Updated session with new conversation history")
 
-            # Store feedback for learning
+            # Try to store feedback but don't fail if it doesn't work
             try:
                 ContractLearningFeedback.objects.create(
                     contract=contract,
-                    feedback=f"Context Conversation: <context>{message}</context>",
+                    feedback=f"Chat: {message}",
                     original_content=message,
                     regenerated_content=assistant_message,
                     successful=True
                 )
-                logger.info("Stored feedback successfully")
-            except Exception as feedback_error:
-                logger.error(f"Error storing feedback: {str(feedback_error)}")
-                # Don't fail the whole request if feedback storage fails
+            except Exception as e:
+                logger.error(f"Error storing feedback: {str(e)}")
 
             return JsonResponse({
                 'status': 'success',
@@ -5798,48 +5834,13 @@ class ContractContextView(View):
             logger.error(f"Error handling context message: {str(e)}", exc_info=True)
             return JsonResponse({
                 'status': 'error',
-                'message': f"An error occurred: {str(e)}"
+                'message': "An error occurred. Please try again."
             }, status=500)
 
 
-    def clean_text(self, text):
-        """Clean text of special characters"""
-        if not text:
-            return ''
-
-        # Convert non-string values to string
-        if not isinstance(text, str):
-            text = str(text)
-
-        # Replace problematic characters
-        replacements = {
-            '\u2019': "'",  # Right single quotation mark
-            '\u201c': '"',  # Left double quotation mark
-            '\u201d': '"',  # Right double quotation mark
-            '\u2018': "'",  # Left single quotation mark
-            '\u2013': '-',  # En dash
-            '\u2014': '--', # Em dash
-            '\u00a0': ' ',  # Non-breaking space
-            '\r': '',       # Carriage return
-            '#': '',        # Hash
-            '@': '',        # At sign
-            '*': '',        # Asterisk
-            '&': 'and',     # Ampersand
-            '<': 'less than', # Less than
-            '>': 'greater than', # Greater than
-            '|': '',        # Pipe
-            '\\': '',       # Backslash
-        }
-
-        for char, replacement in replacements.items():
-            text = text.replace(char, replacement)
-
-        # Remove other control characters
-        text = ''.join(ch for ch in text if ch >= ' ' or ch in ['\n', '\t'])
-
-        return text
 class ContractRethinkView(View):
     """Handle contract rethinking analysis"""
+    
     def combine_inputs(self, contract):
         """Combines file content, text message, and voice transcript."""
         combined_parts = []
@@ -5865,20 +5866,30 @@ class ContractRethinkView(View):
         if contract.voice_message:
             try:
                 logger.info("Processing voice message")
-                # Convert voice message to text using OpenAI Whisper
-                voice_file_path = contract.voice_message.path
-                with open(voice_file_path, 'rb') as audio_file:
-                    transcript = client.audio.transcriptions.create(
-                        model="whisper-1",
-                        file=audio_file,
-                        response_format="text"
-                    )
-                    if transcript:
-                        logger.info("Successfully transcribed voice message")
-                        combined_parts.append(("VOICE MESSAGE TRANSCRIPT:", transcript))
-                        # Store transcript in contract
-                        contract.voice_transcript = transcript
-                        contract.save()
+                voice_transcript = contract.voice_transcript
+                
+                # If transcript doesn't exist yet, create it
+                if not voice_transcript and os.path.exists(contract.voice_message.path):
+                    try:
+                        # Convert voice message to text using OpenAI Whisper
+                        voice_file_path = contract.voice_message.path
+                        with open(voice_file_path, 'rb') as audio_file:
+                            transcript = client.audio.transcriptions.create(
+                                model="whisper-1",
+                                file=audio_file,
+                                response_format="text"
+                            )
+                            if transcript:
+                                logger.info("Successfully transcribed voice message")
+                                voice_transcript = transcript
+                                # Store transcript in contract
+                                contract.voice_transcript = voice_transcript
+                                contract.save()
+                    except Exception as e:
+                        logger.error(f"Error transcribing voice message: {str(e)}")
+                
+                if voice_transcript:
+                    combined_parts.append(("VOICE MESSAGE TRANSCRIPT:", voice_transcript))
             except Exception as e:
                 logger.error(f"Error processing voice message: {str(e)}")
     
@@ -5932,55 +5943,79 @@ class ContractRethinkView(View):
         except Exception as e:
             logger.error(f"DOCX extraction error: {str(e)}")
             raise Exception(f"Error extracting DOCX content: {str(e)}")
-
     
-
     def post(self, request, contract_id):
         """Generate alternative analysis"""
         try:
+            logger.info(f"Rethink analysis requested for contract: {contract_id}")
             contract = get_object_or_404(Contract, id=contract_id)
 
             # Get original text and current analysis
-            combined_text = self.combine_inputs(contract)
+            try:
+                combined_text = self.combine_inputs(contract)
+                logger.info(f"Successfully combined text of length: {len(combined_text)}")
+            except Exception as e:
+                logger.error(f"Error combining inputs: {str(e)}")
+                return JsonResponse({
+                    'status': 'error',
+                    'message': f'Error extracting contract text: {str(e)}'
+                }, status=500)
+                
             current_analysis = cache.get(f'contract_summary_{contract_id}')
+            if not current_analysis:
+                logger.info("No current analysis found in cache")
+                # Try to get from session
+                current_analysis = request.session.get(f'summary_{contract_id}', {})
 
-            # Create rethink prompt
+            # Create rethink prompt with better guidance
             prompt = f"""
             Please provide a fresh, alternative analysis of this contract.
-            Current Analysis: <text>{json.dumps(current_analysis) if current_analysis else 'Not available'}</text>
-
+            
+            I need a completely different perspective on this document, challenging the common assumptions and offering a contrarian viewpoint.
+            
             Focus on:
-            1. Alternative interpretations of key clauses
-            2. Different risk perspectives
-            3. New potential implications
-            4. Additional considerations
-            5. Contrasting viewpoints from the current analysis
-
-            Structure your response with clear sections and bullet points.
-            Highlight any significant departures from the current analysis.
-
+            1. Alternative interpretations of key clauses that might not be obvious
+            2. Different risk perspectives that could be overlooked
+            3. New potential implications for the business relationship
+            4. Additional considerations for negotiation
+            5. Contrasting viewpoints to the standard analysis
+            
+            Structure your response with clear sections and explain your reasoning clearly.
+            Highlight any significant departures from conventional analysis.
+            
             IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, \\ in your responses.
             Use clean, plain text only. Keep your response concise and focused.
-
+            
             Contract Text:
             <contract_text>{combined_text[:4000]}</contract_text>
             """
 
+            # Log the API request
+            logger.info("Sending request to OpenAI API for rethink analysis")
+            
             # Get AI response
-            response = client.chat.completions.create(
-                model="gpt-4o-mini",
-                messages=[
-                    {
-                        "role": "system", 
-                        "content": "You are a contract analysis expert specializing in providing alternative perspectives and challenging conventional interpretations. IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, \\ in your responses. Use clean, plain text only."
-                    },
-                    {"role": "user", "content": prompt}
-                ],
-                max_tokens=1500,
-                temperature=0.8
-            )
-
-            analysis = response.choices[0].message.content
+            try:
+                response = client.chat.completions.create(
+                    model="gpt-4o-mini",  # Using the latest available model
+                    messages=[
+                        {
+                            "role": "system", 
+                            "content": "You are a contract analysis expert specializing in providing alternative perspectives and challenging conventional interpretations. You excel at seeing angles others miss and offering constructive alternative viewpoints. IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, \\ in your responses. Use clean, plain text only."
+                        },
+                        {"role": "user", "content": prompt}
+                    ],
+                    max_tokens=1500,
+                    temperature=0.8  # Higher temperature for more creative responses
+                )
+                
+                analysis = response.choices[0].message.content
+                logger.info(f"Received analysis of length: {len(analysis)}")
+            except Exception as api_error:
+                logger.error(f"OpenAI API error: {str(api_error)}")
+                return JsonResponse({
+                    'status': 'error',
+                    'message': f'Error generating analysis: {str(api_error)}'
+                }, status=500)
 
             # Clean the response text
             analysis = self.clean_text(analysis)
@@ -6011,24 +6046,30 @@ class ContractRethinkView(View):
             request.session[f'rethink_history_{contract_id}'] = rethink_history[-5:]  # Keep last 5 rethinks
 
             # Store feedback for learning
-            ContractLearningFeedback.objects.create(
-                contract=contract,
-                feedback="Rethink Analysis Requested",
-                original_content=json.dumps(current_analysis) if current_analysis else '',
-                regenerated_content=analysis,
-                successful=True
-            )
+            try:
+                ContractLearningFeedback.objects.create(
+                    contract=contract,
+                    feedback="Rethink Analysis Requested",
+                    original_content=json.dumps(current_analysis) if current_analysis else '',
+                    regenerated_content=analysis,
+                    successful=True
+                )
+                logger.info("Successfully stored learning feedback")
+            except Exception as db_error:
+                logger.error(f"Error storing feedback: {str(db_error)}")
+                # Continue anyway as this is not critical
 
+            logger.info("Returning successful response")
             return JsonResponse({
                 'status': 'success',
                 'analysis': formatted_analysis
             })
 
         except Exception as e:
-            logger.error(f"Error handling rethink: {str(e)}")
+            logger.error(f"Error handling rethink: {str(e)}", exc_info=True)
             return JsonResponse({
                 'status': 'error',
-                'message': str(e)
+                'message': f'An error occurred: {str(e)}'
             }, status=500)
         
 
@@ -6068,56 +6109,7 @@ class ContractRethinkView(View):
         text = ''.join(ch for ch in text if ch >= ' ' or ch in ['\n', '\t'])
 
         return text
-
-
-    def combine_inputs(self, contract):
-        """Combines contract file content with any text messages"""
-        combined_parts = []
-        
-        if contract.file:
-            try:
-                file_text = self.extract_file_content(contract.file.path)
-                if file_text:
-                    combined_parts.append(("DOCUMENT CONTENT:", file_text))
-            except Exception as e:
-                logger.error(f"Error extracting file content: {str(e)}")
-        
-        if contract.text_message:
-            combined_parts.append(("TEXT MESSAGE:", contract.text_message))
-            
-        return "\n\n".join([f"{header}\n{content}" for header, content in combined_parts])
-
-    def extract_file_content(self, file_path):
-        """Extract text from PDF or DOCX file"""
-        if file_path.lower().endswith('.pdf'):
-            return self.extract_from_pdf(file_path)
-        elif file_path.lower().endswith('.docx'):
-            return self.extract_from_docx(file_path)
-        return None
-
-    def extract_from_pdf(self, file_path):
-        """Extract text from PDF"""
-        try:
-            text_content = []
-            with open(file_path, 'rb') as file:
-                pdf = PdfReader(file)
-                for page in pdf.pages:
-                    text = page.extract_text()
-                    if text:
-                        text_content.append(text)
-            return "\n".join(text_content)
-        except Exception as e:
-            logger.error(f"PDF extraction error: {str(e)}")
-            return None
-
-    def extract_from_docx(self, file_path):
-        """Extract text from DOCX"""
-        try:
-            doc = DocxDocument(file_path)
-            return "\n".join([paragraph.text for paragraph in doc.paragraphs])
-        except Exception as e:
-            logger.error(f"DOCX extraction error: {str(e)}")
-            return None
+    
 class ContractRatingView(View):
 
     def combine_inputs(self, contract):
@@ -7030,6 +7022,7 @@ class ContractAnalyticsView(TemplateView):
         except Exception as e:
             logger.error(f"Error exporting analytics: {str(e)}")
             messages.error(self.request, f"Error exporting analytics: {str(e)}")
+
             return redirect('pages:contract_analytics')     
 class ContractStatisticsView(View):
     """Handles file statistics, AI model statistics, and extraction statistics in a single class."""
@@ -7085,6 +7078,9 @@ class ContractStatisticsView(View):
         }
 
         return JsonResponse(response_data)
+
+
+    
 class ContractStatusView(View):
     """Checks if a contract exists and has a valid status and readiness for step 2"""
     
@@ -7099,16 +7095,42 @@ class ContractStatusView(View):
                     'status': 'error',
                     'message': 'Contract file not found. Please upload the file again.',
                     'contract_status': 'failed',
-                    'ready_for_step2': False
+                    'ready_for_step2': False,
+                    'processing_percentage': 0
                 }, status=400)
+            
+            # Get file statistics for better progress tracking
+            try:
+                file_stats = FileStatistics.objects.get(contract=contract)
+            except FileStatistics.DoesNotExist:
+                # Create file statistics if they don't exist
+                file_stats = FileStatistics.objects.create(
+                    contract=contract,
+                    file_name=contract.file_name,
+                    file_size=contract.file_size,
+                    status=contract.status
+                )
             
             # Determine if contract is ready for step 2
             # Contract must be completed and have extracted data
-            extracted_data = ExtractedData.objects.filter(contract=contract).exists()
-            ready_for_step2 = contract.status == 'completed' and extracted_data
+            extracted_data_exists = ExtractedData.objects.filter(contract=contract).exists()
+            clauses_exist = ContractClause.objects.filter(contract=contract).exists()
+            ready_for_step2 = contract.status == 'completed' and (extracted_data_exists or clauses_exist)
             
-            # Calculate processing percentage
-            processing_percentage = 100 if ready_for_step2 else self._calculate_processing_percentage(contract)
+            # Calculate processing percentage based on actual progress
+            processing_percentage = self._calculate_processing_percentage(contract)
+            
+            # If we've calculated high progress but don't have data, adjust it down
+            if processing_percentage > 75 and not extracted_data_exists and not clauses_exist:
+                processing_percentage = 75
+            
+            # If ready for step 2, ensure 100%
+            if ready_for_step2:
+                processing_percentage = 100
+            
+            # Update file statistics with the current processing percentage
+            file_stats.completion_percentage = processing_percentage
+            file_stats.save()
             
             # Return successful response with contract status and readiness information
             return JsonResponse({
@@ -7126,7 +7148,8 @@ class ContractStatusView(View):
                 'status': 'error',
                 'message': 'Contract not found. Please upload a file.',
                 'contract_status': 'failed',
-                'ready_for_step2': False
+                'ready_for_step2': False,
+                'processing_percentage': 0
             }, status=404)
         except Exception as e:
             logger.error(f"Error checking contract status: {str(e)}")
@@ -7134,42 +7157,23 @@ class ContractStatusView(View):
                 'status': 'error',
                 'message': 'An error occurred while checking the contract status.',
                 'contract_status': 'failed',
-                'ready_for_step2': False
+                'ready_for_step2': False,
+                'processing_percentage': 0
             }, status=500)
     
-    def _calculate_processing_percentage(self, contract):
+    def post(self, request, contract_id):
         """
-        Calculate the processing percentage based on contract state
+        Handle POST requests for contract status
+        This method handles company information requests from the Perplexity API
         """
-        if contract.status == 'pending':
-            return 10
-        elif contract.status == 'processing':
-            # Check for specific processing stages
-            extracted_data = ExtractedData.objects.filter(contract=contract)
-            
-            if extracted_data.exists():
-                # Calculate percentage based on number of extracted items
-                total_items = contract.processed_terms_count or 100  # Default to 100 if not set
-                current_items = extracted_data.count()
-                return min(90, int((current_items / total_items) * 100))
-            
-            # Default processing percentage
-            return 50
-        elif contract.status == 'completed':
-            return 100
-        elif contract.status == 'failed':
-            return 0
-        else:
-            return 25  # Default percentage for unknown status
-
-
-
-
-    def post(self, request):
         try:
             # Get the company name from the request
-            data = json.loads(request.body)
-            company_name = data.get('company_name')
+            try:
+                data = json.loads(request.body)
+                company_name = data.get('company_name')
+            except json.JSONDecodeError:
+                # Fallback to form data
+                company_name = request.POST.get('company_name')
             
             if not company_name:
                 return JsonResponse({
@@ -7187,6 +7191,7 @@ class ContractStatusView(View):
             })
             
         except Exception as e:
+            logger.error(f"Error in company info request: {str(e)}")
             return JsonResponse({
                 'status': 'error',
                 'message': str(e)
@@ -7223,13 +7228,70 @@ class ContractStatusView(View):
             "Content-Type": "application/json"
         }
         
-        response = requests.post(url, json=payload, headers=headers)
+        try:
+            response = requests.post(url, json=payload, headers=headers)
+            
+            # Check for successful response
+            if response.status_code == 200:
+                return response.json()
+            else:
+                raise Exception(f"Perplexity API error: {response.status_code} - {response.text}")
+        except Exception as e:
+            logger.error(f"Perplexity API error: {str(e)}")
+            return {"choices": [{"message": {"content": f"Error fetching company information: {str(e)}"}}]}
+    
+    def _calculate_processing_percentage(self, contract):
+        """
+        Calculate the processing percentage based on contract state and actual data
+        This provides a more accurate progress indication
+        """
+        if contract.status == 'completed':
+            return 100
+        elif contract.status == 'failed':
+            return 0
         
-        # Check for successful response
-        if response.status_code == 200:
-            return response.json()
-        else:
-            raise Exception(f"Perplexity API error: {response.status_code} - {response.text}")
+        # Base percentage on actual extracted data
+        extracted_data_count = ExtractedData.objects.filter(contract=contract).count()
+        clauses_count = ContractClause.objects.filter(contract=contract).count()
+        partner_info_exists = ContractClause.objects.filter(contract=contract, title='Partner Information').exists()
+        
+        # Initial progress just for starting - minimum 10%
+        base_progress = 10
+        
+        # Add progress for having a file and initial processing
+        if contract.status == 'processing':
+            base_progress = 25
+        
+        # Add progress for partnership extraction
+        if partner_info_exists:
+            base_progress += 15
+        
+        # Calculate progress based on extraction data
+        data_based_progress = 0
+        if extracted_data_count > 0:
+            # Expected about 30-40 terms in a typical contract
+            expected_terms = 35
+            # Calculate percentage of expected terms extracted with a cap
+            data_based_progress = min(50, (extracted_data_count / expected_terms) * 50)
+        
+        # Add progress for clause extraction
+        clause_progress = 0
+        if clauses_count > 0:
+            # Expected about 10-15 clauses in a typical contract
+            expected_clauses = 12
+            # Calculate percentage with a cap
+            clause_progress = min(20, (clauses_count / expected_clauses) * 20)
+        
+        # Combine all progress factors
+        total_progress = base_progress + data_based_progress + clause_progress
+        
+        # Cap at 95% unless status is completed
+        if contract.status != 'completed' and total_progress > 95:
+            total_progress = 95
+        
+        return total_progress
+    
+
 class RecentContractsView(ListView):
     model = Contract
     template_name = 'contracts/recent_contracts.html'

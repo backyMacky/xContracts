@@ -1,0 +1,224 @@
+
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+{% block title %}Contract Risk Assessment | xContract{% endblock %}
+
+{% block extra_css %}
+<style>
+    .risk-level {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 14px;
+    }
+    .risk-high {
+        background-color: rgba(220, 53, 69, 0.15);
+        color: #dc3545;
+    }
+    .risk-medium {
+        background-color: rgba(255, 193, 7, 0.15);
+        color: #fd7e14;
+    }
+    .risk-low {
+        background-color: rgba(25, 135, 84, 0.15);
+        color: #198754;
+    }
+    .feature-card {
+        transition: all 0.3s ease;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+    }
+    .feature-icon {
+        font-size: 2rem;
+        height: 60px;
+        width: 60px;
+        background: linear-gradient(135deg, #4F46E5, #0ea5e9);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        margin-bottom: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block page_content %}
+<!-- Hero Section -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-5 fw-bold mb-4">AI-Powered Contract <span class="text-primary">Risk Assessment</span></h1>
+                <p class="lead mb-4">Identify potential risks in your contracts with our advanced AI analysis. Quickly spot areas of concern and get actionable recommendations.</p>
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <span class="risk-level risk-high">High Risk Identification</span>
+                    <span class="risk-level risk-medium">Medium Risk Detection</span>
+                    <span class="risk-level risk-low">Low Risk Assessment</span>
+                </div>
+                <a href="{% url 'pages:contract_upload' %}" class="btn btn-primary btn-lg">
+                    <i class="bi bi-upload me-2"></i>Upload Contract for Risk Analysis
+                </a>
+            </div>
+            <div class="col-lg-6 text-center">
+                <img src="{% static 'assets/images/contract.jpg' %}" alt="Risk Assessment" class="img-fluid rounded-4 shadow" style="max-height: 400px;">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">How Risk Assessment Works</h2>
+            <p class="lead text-muted">Our AI-powered system analyzes your contracts in three simple steps</p>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm feature-card">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon mx-auto">
+                            <i class="bi bi-cloud-upload"></i>
+                        </div>
+                        <h4 class="mb-3">1. Upload</h4>
+                        <p class="text-muted">Upload your contract document in PDF or DOCX format through our secure platform.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm feature-card">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon mx-auto">
+                            <i class="bi bi-robot"></i>
+                        </div>
+                        <h4 class="mb-3">2. AI Analysis</h4>
+                        <p class="text-muted">Our AI engine scans your contract to identify potential risk areas and rates their severity.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm feature-card">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon mx-auto">
+                            <i class="bi bi-graph-up"></i>
+                        </div>
+                        <h4 class="mb-3">3. Risk Report</h4>
+                        <p class="text-muted">Review a comprehensive report with color-coded risk levels and suggested improvements.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Risk Categories -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Risk Categories We Assess</h2>
+            <p class="lead text-muted">Our AI identifies risks across multiple dimensions of your contracts</p>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-cash-stack text-danger me-3 fs-3"></i>
+                            <h5 class="mb-0">Financial Risks</h5>
+                        </div>
+                        <p class="text-muted">Identifies payment terms, penalties, and hidden costs that could impact your finances.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-calendar-check text-warning me-3 fs-3"></i>
+                            <h5 class="mb-0">Timeline Risks</h5>
+                        </div>
+                        <p class="text-muted">Analyzes delivery schedules, milestones, and potential delays that could affect project timelines.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-shield-exclamation text-primary me-3 fs-3"></i>
+                            <h5 class="mb-0">Liability Risks</h5>
+                        </div>
+                        <p class="text-muted">Examines indemnification clauses, warranties, and other terms that may expose your company to liability.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-clipboard-data text-success me-3 fs-3"></i>
+                            <h5 class="mb-0">Data Security Risks</h5>
+                        </div>
+                        <p class="text-muted">Flags concerns related to data privacy, security standards, and confidentiality provisions.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-file-earmark-x text-info me-3 fs-3"></i>
+                            <h5 class="mb-0">Termination Risks</h5>
+                        </div>
+                        <p class="text-muted">Evaluates termination clauses, exit options, and potential penalties for early termination.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-globe text-secondary me-3 fs-3"></i>
+                            <h5 class="mb-0">Compliance Risks</h5>
+                        </div>
+                        <p class="text-muted">Identifies potential issues with regulatory compliance and jurisdiction-specific legal requirements.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="card border-0 shadow bg-primary text-white p-5 text-center">
+            <h2 class="mb-4">Start Assessing Your Contract Risks Today</h2>
+            <p class="lead mb-4">Upload your first contract for a comprehensive risk assessment with actionable insights.</p>
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                <a href="{% url 'pages:contract_upload' %}" class="btn btn-light btn-lg px-4">
+                    <i class="bi bi-upload me-2"></i>Upload Contract
+                </a>
+                <a href="{% url 'users:contact_us' %}" class="btn btn-outline-light btn-lg px-4">
+                    <i class="bi bi-chat-dots me-2"></i>Contact Sales
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

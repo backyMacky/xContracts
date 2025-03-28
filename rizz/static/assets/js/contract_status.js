@@ -93,80 +93,82 @@ const ContractStatus = {
         console.log("ContractStatus: Navigation setup complete");
     },
     
-    // Handle next button click
-    handleNextClick: function(event) {
-        const button = this;
-        const contractId = window.CONTRACT_ID;
-        
-        // Log click event
-        TransitionLogger.logEvent('button_clicked', { 
-            contractId: contractId,
-            currentUrl: window.location.href,
-            targetUrl: button.getAttribute("href")
+    // Handle next button click with better WebSocket handling
+handleNextClick: function(event) {
+    const button = this;
+    const contractId = window.CONTRACT_ID;
+    
+    // Log click event
+    TransitionLogger.logEvent('button_clicked', { 
+        contractId: contractId,
+        currentUrl: window.location.href,
+        targetUrl: button.getAttribute("href")
+    });
+    
+    console.log("[ContractStatus] Next button clicked, validating contract ID:", contractId);
+    
+    if (!contractId) {
+        TransitionLogger.logEvent('error', {
+            message: 'No contract ID found',
+            location: window.location.pathname
         });
-        
-        console.log("[ContractStatus] Next button clicked, validating contract ID:", contractId);
-        
-        if (!contractId) {
-            TransitionLogger.logEvent('error', {
-                message: 'No contract ID found',
-                location: window.location.pathname
-            });
-            console.error("ContractStatus: No contract ID found");
-            // Don't proceed with navigation
-            event.preventDefault();
-            return;
-        }
-        
-        // Start validating the contract before navigation
-        TransitionLogger.logEvent('validation_started', { contractId: contractId });
-        
-        // Prevent default navigation for now
+        console.error("ContractStatus: No contract ID found");
+        // Don't proceed with navigation
         event.preventDefault();
-        
-        // Show loading indicator
-        button.classList.add("loading");
-        
-        // If websocket connection exists, prepare it for navigation
-        this.prepareWebSocketForNavigation();
-        
-        // Validate contract
-        ContractStatus.validateContract(contractId)
-            .then(isValid => {
-                if (isValid) {
-                    // Contract is valid, proceed with navigation
-                    TransitionLogger.logEvent('navigation_authorized', { 
-                        contractId: contractId,
+        return;
+    }
+    
+    // Start validating the contract before navigation
+    TransitionLogger.logEvent('validation_started', { contractId: contractId });
+    
+    // Prevent default navigation for now
+    event.preventDefault();
+    
+    // Show loading indicator
+    button.classList.add("loading");
+    
+    // If websocket connection exists, prepare it for navigation
+    this.prepareWebSocketForNavigation();
+    
+    // Validate contract
+    ContractStatus.validateContract(contractId)
+        .then(isValid => {
+            if (isValid) {
+                // Contract is valid, proceed with navigation
+                TransitionLogger.logEvent('navigation_authorized', { 
+                    contractId: contractId,
+                    destination: button.getAttribute("href")
+                });
+                
+                // Store current page in localStorage for reference
+                localStorage.setItem('last_page', window.location.pathname);
+                
+                // Ensure WebSocket is properly closed before navigation
+                return this.finalizeWebSocketForNavigation().then(() => {
+                    // Navigate to the target page
+                    TransitionLogger.logEvent('navigation_starting', {
                         destination: button.getAttribute("href")
                     });
-                    
-                    // Store current page in localStorage for reference
-                    localStorage.setItem('last_page', window.location.pathname);
-                    
-                    // Ensure WebSocket is properly closed before navigation
-                    this.finalizeWebSocketForNavigation();
-                    
-                    // Apply a small delay to ensure WebSocket cleanup completes
-                    setTimeout(() => {
-                        // Navigate to the target page
-                        window.location.href = button.getAttribute("href");
-                    }, 100);
-                } else {
-                    // Contract validation failed
-                    TransitionLogger.logEvent('validation_failed', { contractId: contractId });
-                    button.classList.remove("loading");
-                    console.error("ContractStatus: Contract validation failed");
-                }
-            })
-            .catch(error => {
-                // Error during validation
-                TransitionLogger.logEvent('validation_error', { 
-                    contractId: contractId,
-                    error: error.message
+                    window.location.href = button.getAttribute("href");
                 });
+            } else {
+                // Contract validation failed
+                TransitionLogger.logEvent('validation_failed', { contractId: contractId });
                 button.classList.remove("loading");
-                console.error("ContractStatus: Error validating contract:", error);
+                console.error("ContractStatus: Contract validation failed");
+                return Promise.resolve();
+            }
+        })
+        .catch(error => {
+            // Error during validation
+            TransitionLogger.logEvent('validation_error', { 
+                contractId: contractId,
+                error: error.message
             });
+            button.classList.remove("loading");
+            console.error("ContractStatus: Error validating contract:", error);
+            return Promise.resolve();
+        });
     },
     
     // Prepare WebSocket for navigation to avoid 502 errors
@@ -180,10 +182,16 @@ const ContractStatus = {
     },
     
     // Finalize WebSocket before actual navigation
-    finalizeWebSocketForNavigation: function() {
-        // Actually close the WebSocket connection cleanly
-        if (window.wsManager && typeof window.wsManager.close === 'function') {
-            console.log("[ContractStatus] Closing WebSocket before navigation");
+finalizeWebSocketForNavigation: function() {
+    // Actually close the WebSocket connection cleanly
+    if (window.wsManager && typeof window.wsManager.close === 'function') {
+        console.log("[ContractStatus] Closing WebSocket before navigation");
+        
+        try {
+            // Set the navigation flag
+            window.wsManager.isNavigating = true;
+            
+            // Close the connection with reason
             window.wsManager.close(true);
             
             // Log the WebSocket state
@@ -194,8 +202,33 @@ const ContractStatus = {
                     forNavigation: true
                 });
             }
+            
+            // Remove WebSocket manager reference
+            TransitionLogger.logEvent('websocket_cleanup', {
+                message: "Removing WebSocket manager reference"
+            });
+            
+            // Give time for close event to be sent before navigation
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    // Final cleanup
+                    window.wsManager = null;
+                    resolve();
+                }, 100);
+            });
+        } catch (e) {
+            console.error("[ContractStatus] Error closing WebSocket:", e);
+            TransitionLogger.logEvent('websocket_error', {
+                message: "Error closing WebSocket",
+                error: e.message
+            });
+            // Continue with navigation even if there's an error
+            return Promise.resolve();
         }
-    },
+    } else {
+        return Promise.resolve();
+    }
+},
     
     // Validate contract with server
     validateContract: function(contractId) {

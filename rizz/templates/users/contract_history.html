@@ -1,0 +1,418 @@
+{% extends 'users/base_page.html' %}
+{% load static %}
+
+{% block title %}Contract History | xContract{% endblock %}
+
+{% block page_content %}
+<!-- Page Header -->
+<div class="bg-primary text-white py-4 pt-5 mb-4">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h1 class="h2 mb-0">Contract History</h1>
+                <p class="mb-0">Review and manage your analyzed contracts</p>
+            </div>
+            <div class="col-md-6 text-md-end mt-3 mt-md-0">
+                <a href="{% url 'pages:contract_upload' %}" class="btn btn-light">
+                    <i class="bi bi-upload me-2"></i>Upload New Contract
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Filters and Search Row -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-3">
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <select class="form-select form-select-sm" id="dateFilter">
+                                <option value="all">All Dates</option>
+                                <option value="today">Today</option>
+                                <option value="week">This Week</option>
+                                <option value="month">This Month</option>
+                                <option value="year">This Year</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <select class="form-select form-select-sm" id="statusFilter">
+                                <option value="all">All Status</option>
+                                <option value="completed">Completed</option>
+                                <option value="in_progress">In Progress</option>
+                                <option value="failed">Failed</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <select class="form-select form-select-sm" id="riskFilter">
+                                <option value="all">All Risk Levels</option>
+                                <option value="high">High Risk</option>
+                                <option value="medium">Medium Risk</option>
+                                <option value="low">Low Risk</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mt-3 mt-md-0">
+            <div class="input-group">
+                <input type="text" class="form-control shadow-sm" placeholder="Search contracts..." id="searchInput">
+                <button class="btn btn-primary" type="button">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Contract Statistics -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 rounded-circle p-3 mb-3">
+                        <i class="bi bi-file-earmark-text fs-4 text-primary"></i>
+                    </div>
+                    <h3 class="mb-1">{{ total_contracts|default:"42" }}</h3>
+                    <p class="text-muted small mb-0">Total Contracts</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-danger bg-opacity-10 rounded-circle p-3 mb-3">
+                        <i class="bi bi-exclamation-triangle fs-4 text-danger"></i>
+                    </div>
+                    <h3 class="mb-1">{{ high_risk_contracts|default:"6" }}</h3>
+                    <p class="text-muted small mb-0">High Risk Contracts</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-success bg-opacity-10 rounded-circle p-3 mb-3">
+                        <i class="bi bi-check-circle fs-4 text-success"></i>
+                    </div>
+                    <h3 class="mb-1">{{ completed_contracts|default:"35" }}</h3>
+                    <p class="text-muted small mb-0">Completed</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-warning bg-opacity-10 rounded-circle p-3 mb-3">
+                        <i class="bi bi-clock-history fs-4 text-warning"></i>
+                    </div>
+                    <h3 class="mb-1">{{ in_progress_contracts|default:"7" }}</h3>
+                    <p class="text-muted small mb-0">In Progress</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Contract List -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="border-0 ps-4">Contract</th>
+                            <th class="border-0">Uploaded</th>
+                            <th class="border-0">Status</th>
+                            <th class="border-0">Risk Level</th>
+                            <th class="border-0">Items</th>
+                            <th class="border-0 text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if contracts %}
+                            {% for contract in contracts %}
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-file-earmark-text text-primary fs-5 me-3"></i>
+                                        <div>
+                                            <h6 class="mb-0">{{ contract.file_name }}</h6>
+                                            <small class="text-muted">{{ contract.file_size|filesizeformat }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ contract.uploaded_at|date:"M d, Y" }}</td>
+                                <td>
+                                    {% if contract.status == 'COMPLETED' %}
+                                        <span class="badge bg-success">Completed</span>
+                                    {% elif contract.status == 'IN_PROGRESS' %}
+                                        <span class="badge bg-warning text-dark">In Progress</span>
+                                    {% elif contract.status == 'FAILED' %}
+                                        <span class="badge bg-danger">Failed</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Unknown</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if contract.risk_level == 'HIGH' %}
+                                        <span class="badge bg-danger">High</span>
+                                    {% elif contract.risk_level == 'MEDIUM' %}
+                                        <span class="badge bg-warning text-dark">Medium</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Low</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ contract.extracted_items_count }}</td>
+                                <td class="text-end pe-4">
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="dropdownMenu{{ contract.id }}" data-bs-toggle="dropdown" aria-expanded="false">
+                                            Actions
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdownMenu{{ contract.id }}">
+                                            <li><a class="dropdown-item" href="#"><i class="bi bi-eye me-2"></i>View Analysis</a></li>
+                                            <li><a class="dropdown-item" href="#"><i class="bi bi-download me-2"></i>Export</a></li>
+                                            <li><a class="dropdown-item" href="#"><i class="bi bi-share me-2"></i>Share</a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <!-- Sample data for display purposes -->
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-file-earmark-text text-primary fs-5 me-3"></i>
+                                        <div>
+                                            <h6 class="mb-0">Service Agreement - TechCorp.pdf</h6>
+                                            <small class="text-muted">1.2 MB</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>Mar 15, 2025</td>
+                                <td><span class="badge bg-success">Completed</span></td>
+                                <td><span class="badge bg-warning text-dark">Medium</span></td>
+                                <td>24</td>
+                                <td class="text-end pe-4">
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                            Actions
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><a class="dropdown-item" href="#"><i class="bi bi-eye me-2"></i>View Analysis</a></li>
+                                            <li><a class="dropdown-item" href="#"><i class="bi bi-download me-2"></i>Export</a></li>
+                                            <li><a class="dropdown-item" href="#"><i class="bi bi-share me-2"></i>Share</a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-file-earmark-text text-primary fs-5 me-3"></i>
+                                        <div>
+                                            <h6 class="mb-0">NDA - Global Partners.pdf</h6>
+                                            <small class="text-muted">850 KB</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>Mar 12, 2025</td>
+                                <td><span class="badge bg-success">Completed</span></td>
+                                <td><span class="badge bg-success">Low</span></td>
+                                <td>18</td>
+                                <td class="text-end pe-4">
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                            Actions
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><a class="dropdown-item" href="#"><i class="bi bi-eye me-2"></i>View Analysis</a></li>
+                                            <li><a class="dropdown-item" href="#"><i class="bi bi-download me-2"></i>Export</a></li>
+                                            <li><a class="dropdown-item" href="#"><i class="bi bi-share me-2"></i>Share</a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-file-earmark-text text-primary fs-5 me-3"></i>
+                                        <div>
+                                            <h6 class="mb-0">Vendor Agreement - Supply Co.pdf</h6>
+                                            <small class="text-muted">1.8 MB</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>Mar 10, 2025</td>
+                                <td><span class="badge bg-success">Completed</span></td>
+                                <td><span class="badge bg-danger">High</span></td>
+                                <td>32</td>
+                                <td class="text-end pe-4">
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                            Actions
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><a class="dropdown-item" href="#"><i class="bi bi-eye me-2"></i>View Analysis</a></li>
+                                            <li><a class="dropdown-item" href="#"><i class="bi bi-download me-2"></i>Export</a></li>
+                                            <li><a class="dropdown-item" href="#"><i class="bi bi-share me-2"></i>Share</a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-file-earmark-text text-primary fs-5 me-3"></i>
+                                        <div>
+                                            <h6 class="mb-0">Employment Contract - HR Dept.pdf</h6>
+                                            <small class="text-muted">950 KB</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>Mar 5, 2025</td>
+                                <td><span class="badge bg-warning text-dark">In Progress</span></td>
+                                <td><span class="badge bg-secondary">Pending</span></td>
+                                <td>-</td>
+                                <td class="text-end pe-4">
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                            Actions
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><a class="dropdown-item" href="#"><i class="bi bi-eye me-2"></i>View Status</a></li>
+                                            <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-file-earmark-text text-primary fs-5 me-3"></i>
+                                        <div>
+                                            <h6 class="mb-0">Lease Agreement - Office Space.pdf</h6>
+                                            <small class="text-muted">2.3 MB</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>Mar 1, 2025</td>
+                                <td><span class="badge bg-success">Completed</span></td>
+                                <td><span class="badge bg-warning text-dark">Medium</span></td>
+                                <td>28</td>
+                                <td class="text-end pe-4">
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                            Actions
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><a class="dropdown-item" href="#"><i class="bi bi-eye me-2"></i>View Analysis</a></li>
+                                            <li><a class="dropdown-item" href="#"><i class="bi bi-download me-2"></i>Export</a></li>
+                                            <li><a class="dropdown-item" href="#"><i class="bi bi-share me-2"></i>Share</a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pagination -->
+    <nav aria-label="Contracts pagination">
+        <ul class="pagination justify-content-center">
+            <li class="page-item disabled">
+                <a class="page-link" href="#" tabindex="-1" aria-disabled="true">Previous</a>
+            </li>
+            <li class="page-item active"><a class="page-link" href="#">1</a></li>
+            <li class="page-item"><a class="page-link" href="#">2</a></li>
+            <li class="page-item"><a class="page-link" href="#">3</a></li>
+            <li class="page-item">
+                <a class="page-link" href="#">Next</a>
+            </li>
+        </ul>
+    </nav>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Initialize search and filters
+        const searchInput = document.getElementById('searchInput');
+        const dateFilter = document.getElementById('dateFilter');
+        const statusFilter = document.getElementById('statusFilter');
+        const riskFilter = document.getElementById('riskFilter');
+        
+        // Sample implementation of filtering and search functionality
+        function applyFilters() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const dateValue = dateFilter.value;
+            const statusValue = statusFilter.value;
+            const riskValue = riskFilter.value;
+            
+            const rows = document.querySelectorAll('tbody tr');
+            
+            rows.forEach(row => {
+                const contractName = row.querySelector('td:first-child h6').textContent.toLowerCase();
+                const dateText = row.querySelector('td:nth-child(2)').textContent;
+                const statusText = row.querySelector('td:nth-child(3) .badge').textContent.toLowerCase();
+                const riskText = row.querySelector('td:nth-child(4) .badge').textContent.toLowerCase();
+                
+                let showRow = true;
+                
+                // Apply search filter
+                if (searchTerm && !contractName.includes(searchTerm)) {
+                    showRow = false;
+                }
+                
+                // Apply date filter (simple implementation - would need enhancement for real use)
+                if (dateValue !== 'all') {
+                    // This is just a placeholder - in a real application, you would need to implement
+                    // proper date comparison based on the selected filter
+                    showRow = showRow && dateText.includes('Mar');
+                }
+                
+                // Apply status filter
+                if (statusValue !== 'all') {
+                    showRow = showRow && statusText.toLowerCase() === statusValue.replace('_', ' ');
+                }
+                
+                // Apply risk filter
+                if (riskValue !== 'all') {
+                    showRow = showRow && riskText.toLowerCase() === riskValue;
+                }
+                
+                // Show/hide row based on filters
+                row.style.display = showRow ? '' : 'none';
+            });
+        }
+        
+        // Add event listeners
+        searchInput.addEventListener('input', applyFilters);
+        dateFilter.addEventListener('change', applyFilters);
+        statusFilter.addEventListener('change', applyFilters);
+        riskFilter.addEventListener('change', applyFilters);
+        
+        // Initial setup for any dropdown menus or tooltips
+        const dropdownElements = document.querySelectorAll('.dropdown-toggle');
+        dropdownElements.forEach(el => {
+            new bootstrap.Dropdown(el);
+        });
+    });
+</script>
+{% endblock %}

@@ -962,7 +962,7 @@
 </div>
     
   
-            <!-- Navigation & Export Section -->
+        <!-- Navigation & Export Section -->
 <div class="container py-4">
     <div class="d-flex justify-content-between">
         <a href="" class="btn btn-secondary">
@@ -1216,6 +1216,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    // Handle section redo
     async function handleSectionRedo(button) {
         const sectionKey = button.dataset.section;
         const card = button.closest('.card');
@@ -1274,7 +1275,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-
+    // Regenerate all sections button handler
     async function handleRegenerateAll(feedback = '') {
         const button = document.getElementById('regenerateAllBtn');
         if (!button) return;

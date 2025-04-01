@@ -19,7 +19,7 @@ from rizz.pages.views import (
     SuccessView, 
     ContractExtractionView,
     ExportDataView,
-    RecentContractsView  # Add this import
+    RecentContractsView  
 )
 
 app_name = 'pages'
@@ -53,9 +53,8 @@ urlpatterns = [
     path('contracts/<int:contract_id>/terms/redo-all/', ContractExtractionView.as_view(), name='redo_all_terms'),
     path('contracts/<int:contract_id>/terms/redo-all/', ContractExtractionView.as_view(), {'action': 'redo_all_terms'}, name='redo_all_terms'),
 
-     # Add regenerate route
+    # Add regenerate route
     path('contracts/<int:contract_id>/regenerate/', ContractExtractionView.as_view(), name='regenerate'),
-  
     
     # Category and Analysis Routes
     path('contracts/<int:contract_id>/categories/<str:category>/redo/', CategoryRedoView.as_view(), name='redo_category'),

@@ -273,7 +273,9 @@ class SuccessView(DetailView):
             "Identifying risk factors...",
             "Generating comprehensive summary..."
         ]
-        return context        
+        return context  
+          
+# Contract extraction 
 class ContractExtractionView(View):
     """Handles contract extraction, multi-step processing for deliverables, clauses, and summary review."""
 

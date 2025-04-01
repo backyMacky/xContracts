@@ -274,7 +274,7 @@ class SuccessView(DetailView):
             "Generating comprehensive summary..."
         ]
         return context  
-          
+
 # Contract extraction 
 class ContractExtractionView(View):
     """Handles contract extraction, multi-step processing for deliverables, clauses, and summary review."""
@@ -706,16 +706,20 @@ class ContractExtractionView(View):
             raise Exception(f"Error extracting DOCX content: {str(e)}")
 
 
-    def post(self, request, contract_id):
+    def post(self, request, contract_id, **kwargs):
         try:
             contract = get_object_or_404(Contract, id=contract_id)
-
+            
+            # Check if term_id was passed in URL kwargs
+            term_id = kwargs.get('term_id')
+            action = kwargs.get('action')
+    
             # Determine if this is a JSON request or form data request
             if request.content_type and 'application/json' in request.content_type:
                 try:
                     data = json.loads(request.body)
-                    action = data.get('action', '')
-                    term_id = data.get('term_id')
+                    action = action or data.get('action', '')
+                    term_id = term_id or data.get('term_id')
                     feedback = data.get('feedback', '')
                     section_key = data.get('section_key')
                     content = data.get('content')
@@ -725,13 +729,17 @@ class ContractExtractionView(View):
                     return JsonResponse({'status': 'error', 'message': "Invalid JSON data"}, status=400)
             else:
                 # Get from POST form data
-                action = request.POST.get('action', '')
-                term_id = request.POST.get('term_id')
+                action = action or request.POST.get('action', '')
+                term_id = term_id or request.POST.get('term_id')
                 feedback = request.POST.get('feedback', '')
                 section_key = request.POST.get('section_key')
                 content = request.POST.get('content')
                 category = request.POST.get('category')
-
+    
+            # If we got term_id from URL and no explicit action, assume redo_term
+            if term_id and not action:
+                action = 'redo_term'
+                
             logger.info(f"Processing action: {action} for contract: {contract_id}")
 
             with transaction.atomic():
@@ -3805,6 +3813,7 @@ class ContractExtractionView(View):
         text = ''.join(ch for ch in text if ch >= ' ' or ch in ['\n', '\t'])
     
         return text
+    
 class ExportDataView(View):
     def get(self, request, contract_id, export_format):
         self.request = request  # Store request object for later use

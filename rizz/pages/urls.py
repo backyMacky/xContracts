@@ -1,26 +1,19 @@
 from django.urls import path
-from rizz.pages.views import (
-    CategoryRedoView,
-    ContractAnalyticsView,
-    ContractContextView,
-    ContractRatingView,
-    ContractRethinkView,
-    ContractStatisticsView,
-    ContractStatusView,
-    DownloadExportView,
-    ExportCleanupView,
-    SectionEditView,
-    SectionRedoView,
-    ShareExportView,
-    TermEditView,
-    root_page_view, 
-    dynamic_pages_view, 
-    ContractUploadView,
-    SuccessView, 
-    ContractExtractionView,
-    ExportDataView,
-    RecentContractsView  
+
+# Import views from new module structure
+from rizz.pages.views.utils import root_page_view, dynamic_pages_view
+from rizz.pages.views.upload import ContractUploadView, SuccessView
+from rizz.pages.views.extraction import ContractExtractionView
+from rizz.pages.views.contracts import (
+    ContractStatusView, ExportDataView, ShareExportView, 
+    DownloadExportView, ContractRatingView, RecentContractsView
 )
+from rizz.pages.views.section_views import (
+    SectionEditView, SectionRedoView, TermEditView, CategoryRedoView
+)
+from rizz.pages.views.context_views import ContractContextView, ContractRethinkView
+from rizz.pages.views.analytics import ContractAnalyticsView, ContractStatisticsView
+from rizz.pages.views.export_cleanup import ExportCleanupView
 
 app_name = 'pages'
 
@@ -48,6 +41,7 @@ urlpatterns = [
     path('contracts/<int:contract_id>/sections/<str:section_key>/edit/', SectionEditView.as_view(), name='edit_section'),
     path('contracts/<int:contract_id>/sections/<str:section_key>/redo/', SectionRedoView.as_view(), name='redo_section'),
     path('contracts/<int:contract_id>/terms/<int:term_id>/edit/', TermEditView.as_view(), name='edit_term'),
+    path('contracts/<int:contract_id>/terms/<int:term_id>/redo/', ContractExtractionView.as_view(), name='redo_term'),
     path('contracts/<int:contract_id>/terms/<int:term_id>/redo/', ContractExtractionView.as_view(), {'action': 'redo_term'}, name='redo_term'), 
     path('contracts/<int:contract_id>/terms/<int:term_id>/', TermEditView.as_view(), name='edit_term'),
     path('contracts/<int:contract_id>/terms/redo-all/', ContractExtractionView.as_view(), name='redo_all_terms'),

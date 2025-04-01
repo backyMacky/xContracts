@@ -1,8 +1,35 @@
 /**
- * Enhanced WebSocket Manager with heartbeat and reconnection
- * Handles WebSocket connections for contract extraction
+ * Enhanced WebSocket Manager with singleton pattern, heartbeat and reconnection
+ * Handles WebSocket connections for contract extraction with proper resource management
  */
 class EnhancedWebSocketManager {
+    // Singleton instance
+    static instance = null;
+    
+    /**
+     * Get or create the singleton instance of the WebSocket manager
+     * @param {string} contractId - The contract ID to connect for
+     * @param {object} options - Connection options
+     * @returns {EnhancedWebSocketManager} The singleton instance
+     */
+    static getInstance(contractId = null, options = {}) {
+        if (!EnhancedWebSocketManager.instance) {
+            console.log(`[WebSocket] Creating new WebSocketManager instance for contract: ${contractId}`);
+            EnhancedWebSocketManager.instance = new EnhancedWebSocketManager(contractId, options);
+        } else if (contractId && contractId !== "default" && contractId !== "undefined" && 
+                   contractId !== EnhancedWebSocketManager.instance.contractId) {
+            // If a different valid contract ID is provided, update the existing instance
+            console.log(`[WebSocket] Updating existing instance from ${EnhancedWebSocketManager.instance.contractId} to ${contractId}`);
+            EnhancedWebSocketManager.instance.updateContractId(contractId);
+        }
+        return EnhancedWebSocketManager.instance;
+    }
+    
+    /**
+     * Create a new WebSocket manager
+     * @param {string} contractId - The contract ID to connect for
+     * @param {object} options - Connection options
+     */
     constructor(contractId = null, options = {}) {
         // Enhanced contract ID validation
         this.contractId = this.validateContractId(contractId);
@@ -37,7 +64,7 @@ class EnhancedWebSocketManager {
             this.url = null;
         }
         
-        // Setup navigation detection
+        // Setup navigation detection to properly close connections
         window.addEventListener('beforeunload', () => {
             this.isNavigating = true;
             this.close(true); // Close the connection cleanly before navigation
@@ -45,7 +72,11 @@ class EnhancedWebSocketManager {
         });
     }
     
-    // Add this new method after constructor
+    /**
+     * Validate contract ID format
+     * @param {string} contractId - The contract ID to validate
+     * @returns {string} The validated contract ID or "default" if invalid
+     */
     validateContractId(contractId) {
         // Numeric ID validation regex
         const idRegex = /^\d+$/;
@@ -66,13 +97,58 @@ class EnhancedWebSocketManager {
         return contractId;
     }
     
-    // Add this new method after validateContractId
+    /**
+     * Update the contract ID for an existing connection
+     * @param {string} newContractId - The new contract ID
+     * @returns {boolean} Success status
+     */
+    updateContractId(newContractId) {
+        const validContractId = this.validateContractId(newContractId);
+        
+        if (validContractId === "default") {
+            console.warn(`[WebSocket] Cannot update to invalid contract ID: ${newContractId}`);
+            return false;
+        }
+        
+        if (this.contractId === validContractId) {
+            console.log(`[WebSocket] Contract ID unchanged: ${validContractId}`);
+            return true;
+        }
+        
+        console.log(`[WebSocket] Updating contract ID from ${this.contractId} to ${validContractId}`);
+        
+        // Close existing connection if needed
+        if (this.socket && this.socket.readyState !== WebSocket.CLOSED) {
+            this.close();
+        }
+        
+        // Update the ID and URL
+        this.contractId = validContractId;
+        this.buildSocketUrl();
+        
+        // Reset connection state
+        this.reconnectAttempts = 0;
+        this.isConnecting = false;
+        
+        // Create new connection
+        this.connect();
+        
+        return true;
+    }
+    
+    /**
+     * Build the WebSocket URL from the contract ID
+     * @returns {string} The WebSocket URL
+     */
     buildSocketUrl() {
         this.url = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}/ws/metadata/${this.contractId}/`;
         console.log(`[WebSocket] Built WebSocket URL: ${this.url}`);
         return this.url;
     }
 
+    /**
+     * Connect to the WebSocket server
+     */
     connect() {
         if (this.contractId === "default") {
             console.warn(`[WebSocket] Cannot connect - no valid contract ID available`);
@@ -126,6 +202,8 @@ class EnhancedWebSocketManager {
                         this.contractId = newContractId;
                         this.buildSocketUrl();
                         this.reconnect(1000); // Quick reconnect with new ID
+                    } else {
+                        this.reconnect();
                     }
                 }
             }, this.options.connectionTimeout);
@@ -140,9 +218,56 @@ class EnhancedWebSocketManager {
                 
                 // Visually indicate connection success if chat container exists
                 this.updateConnectionStatusUI(true);
+                
+                // Send an initial handshake message
+                this.sendMessage({
+                    type: 'handshake',
+                    contract_id: this.contractId,
+                    client_info: {
+                        timestamp: new Date().toISOString(),
+                        url: window.location.href
+                    }
+                });
             };
             
-            // Rest of the event handlers should stay the same
+            this.socket.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    console.log(`[WebSocket] Message received`, data);
+                    this.triggerEvent("message", data);
+                } catch (e) {
+                    console.error(`[WebSocket] Error parsing message:`, e);
+                    this.triggerEvent("error", {
+                        message: "Error parsing WebSocket message",
+                        details: e.message,
+                        raw: event.data
+                    });
+                }
+            };
+            
+            this.socket.onclose = (event) => {
+                this.isConnecting = false;
+                this.stopHeartbeat();
+                console.log(`[WebSocket] Connection closed`, {
+                    code: event.code,
+                    reason: event.reason,
+                    wasClean: event.wasClean
+                });
+                
+                this.triggerEvent("disconnected", event);
+                this.updateConnectionStatusUI(false);
+                
+                if (this.options.reconnectOnFailure && !this.isNavigating) {
+                    this.reconnect();
+                }
+            };
+            
+            this.socket.onerror = (error) => {
+                console.error(`[WebSocket] Error:`, error);
+                this.triggerEvent("error", error);
+                this.updateConnectionStatusUI(false);
+            };
+            
         } catch (e) {
             console.error(`[WebSocket] Error creating WebSocket connection: ${e.message}`);
             this.isConnecting = false;
@@ -152,7 +277,10 @@ class EnhancedWebSocketManager {
         }
     }
     
-    // Add this new method after connect
+    /**
+     * Find an alternative contract ID from multiple sources
+     * @returns {string|null} The found contract ID or null
+     */
     findAlternativeContractId() {
         // Try to find a contract ID from multiple sources
         const sources = [
@@ -180,7 +308,10 @@ class EnhancedWebSocketManager {
         return null;
     }
     
-    // Add this new method after findAlternativeContractId
+    /**
+     * Update the connection status indicator in the UI
+     * @param {boolean} isConnected - Whether the connection is active
+     */
     updateConnectionStatusUI(isConnected) {
         try {
             // Find chat container if it exists
@@ -206,19 +337,26 @@ class EnhancedWebSocketManager {
         }
     }
     
+    /**
+     * Schedule a reconnection attempt with exponential backoff
+     * @param {number} delay - Optional custom delay for reconnection
+     */
     reconnect(delay = null) {
-        if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-            console.warn(`[WebSocket] Max reconnection attempts (${this.maxReconnectAttempts}) reached`);
+        if (this.reconnectAttempts >= this.options.maxReconnectAttempts) {
+            console.warn(`[WebSocket] Max reconnection attempts (${this.options.maxReconnectAttempts}) reached`);
             this.triggerEvent("max_reconnect_attempts_reached");
             return;
         }
         
         this.reconnectAttempts++;
-        const actualDelay = delay || this.reconnectInterval;
+        // Use exponential backoff if no delay specified
+        const baseDelay = delay || this.options.reconnectInterval;
+        const actualDelay = delay || baseDelay * Math.pow(1.5, this.reconnectAttempts - 1);
         
-        console.log(`[WebSocket] Scheduling reconnection attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts} in ${actualDelay}ms`);
+        console.log(`[WebSocket] Scheduling reconnection attempt ${this.reconnectAttempts}/${this.options.maxReconnectAttempts} in ${actualDelay}ms`);
         
-        setTimeout(() => {
+        // Store reconnection attempt in a variable for cleanup
+        this.reconnectTimer = setTimeout(() => {
             // Check again if we're navigating away before attempting reconnect
             if (this.isNavigating) {
                 console.log(`[WebSocket] Skipping scheduled reconnection as page is navigating away`);
@@ -236,14 +374,17 @@ class EnhancedWebSocketManager {
         }, actualDelay);
     }
     
+    /**
+     * Start the heartbeat mechanism to keep connection alive
+     */
     startHeartbeat() {
         this.stopHeartbeat(); // Clear any existing heartbeat
         
-        console.debug(`[WebSocket] Starting heartbeat: interval ${this.heartbeatInterval}ms`);
+        console.log(`[WebSocket] Starting heartbeat: interval ${this.options.heartbeatInterval}ms`);
         
         this.heartbeatTimer = setInterval(() => {
             if (this.socket && this.socket.readyState === WebSocket.OPEN) {
-                console.debug(`[WebSocket] Sending heartbeat`);
+                console.log(`[WebSocket] Sending heartbeat`);
                 
                 try {
                     this.sendMessage({ type: 'heartbeat', timestamp: new Date().toISOString() });
@@ -251,17 +392,25 @@ class EnhancedWebSocketManager {
                     console.error(`[WebSocket] Error sending heartbeat: ${e.message}`);
                 }
             }
-        }, this.heartbeatInterval);
+        }, this.options.heartbeatInterval);
     }
     
+    /**
+     * Stop the heartbeat mechanism
+     */
     stopHeartbeat() {
         if (this.heartbeatTimer) {
             clearInterval(this.heartbeatTimer);
             this.heartbeatTimer = null;
-            console.debug(`[WebSocket] Heartbeat stopped`);
+            console.log(`[WebSocket] Heartbeat stopped`);
         }
     }
     
+    /**
+     * Send a message to the WebSocket server
+     * @param {object} message - The message object to send
+     * @returns {boolean} Success status
+     */
     sendMessage(message) {
         if (!this.socket) {
             console.warn(`[WebSocket] Cannot send message - no socket exists`);
@@ -272,7 +421,7 @@ class EnhancedWebSocketManager {
             try {
                 const messageString = JSON.stringify(message);
                 this.socket.send(messageString);
-                console.debug(`[WebSocket] Message sent`, message);
+                console.log(`[WebSocket] Message sent`, message);
                 return true;
             } catch (e) {
                 console.error(`[WebSocket] Error sending message: ${e.message}`, message);
@@ -284,12 +433,24 @@ class EnhancedWebSocketManager {
         }
     }
     
+    /**
+     * Add an event listener
+     * @param {string} event - The event name
+     * @param {function} callback - The callback function
+     * @returns {EnhancedWebSocketManager} This instance for chaining
+     */
     on(event, callback) {
         if (!this.eventHandlers[event]) this.eventHandlers[event] = [];
         this.eventHandlers[event].push(callback);
         return this; // Allow chaining
     }
     
+    /**
+     * Remove an event listener
+     * @param {string} event - The event name
+     * @param {function} callback - The callback function to remove
+     * @returns {EnhancedWebSocketManager} This instance for chaining
+     */
     off(event, callback) {
         if (this.eventHandlers[event]) {
             if (callback) {
@@ -301,6 +462,21 @@ class EnhancedWebSocketManager {
         return this; // Allow chaining
     }
     
+    /**
+     * Remove a listener (alias for off)
+     * @param {string} event - The event name
+     * @param {function} callback - The callback function to remove
+     * @returns {EnhancedWebSocketManager} This instance for chaining
+     */
+    removeListener(event, callback) {
+        return this.off(event, callback);
+    }
+    
+    /**
+     * Trigger an event
+     * @param {string} event - The event name
+     * @param {*} data - The event data
+     */
     triggerEvent(event, data = null) {
         if (this.eventHandlers[event]) {
             this.eventHandlers[event].forEach(callback => {
@@ -313,6 +489,10 @@ class EnhancedWebSocketManager {
         }
     }
     
+    /**
+     * Close the WebSocket connection
+     * @param {boolean} isNavigating - Whether the connection is being closed due to navigation
+     */
     close(isNavigating = false) {
         console.log(`[WebSocket] Manually closing connection ${isNavigating ? 'due to navigation' : ''}`);
         this.stopHeartbeat();
@@ -343,15 +523,30 @@ class EnhancedWebSocketManager {
         }
     }
     
+    /**
+     * Get the current state of the WebSocket connection
+     * @returns {object} The connection state
+     */
     getState() {
         return {
+            contractId: this.contractId,
             readyState: this.socket ? this.socket.readyState : -1,
             reconnectAttempts: this.reconnectAttempts,
             isConnecting: this.isConnecting,
+            isNavigating: this.isNavigating,
             url: this.url
         };
     }
+    
+    /**
+     * Check if the WebSocket is connected
+     * @returns {boolean} Whether the socket is open
+     */
+    isConnected() {
+        return this.socket && this.socket.readyState === WebSocket.OPEN;
+    }
 }
 
-// Export the WebSocketManager
+// Export the WebSocketManager with getInstance method
 window.EnhancedWebSocketManager = EnhancedWebSocketManager;
+window.getWebSocketManager = EnhancedWebSocketManager.getInstance;

@@ -1,0 +1,597 @@
+# Standard library imports
+import json
+import logging
+import os
+
+# Django imports
+from django.shortcuts import get_object_or_404
+from django.http import JsonResponse
+from django.views import View
+from django.utils import timezone
+
+# pdf reader
+from PyPDF2 import PdfReader
+
+# OpenAI API
+from openai import OpenAI
+from config.settings.base import OPENAI_API_KEY
+
+# Local models
+from rizz.pages.models import Contract, ContractLearningFeedback
+
+# Set up logger
+logger = logging.getLogger(__name__)
+
+# Initialize OpenAI client
+client = OpenAI(api_key=OPENAI_API_KEY)
+
+class ContractContextView(View):
+    """Handle contract context conversations"""
+
+    def get(self, request, contract_id):
+        """Return conversation history"""
+        try:
+            contract = get_object_or_404(Contract, id=contract_id)
+            
+            # Get conversation history from session
+            history = request.session.get(f'conversation_history_{contract_id}', [])
+            
+            return JsonResponse({
+                'status': 'success',
+                'history': history
+            })
+            
+        except Exception as e:
+            logger.error(f"Error getting conversation history: {str(e)}")
+            return JsonResponse({
+                'status': 'error',
+                'message': str(e)
+            }, status=500)
+        
+    def combine_inputs(self, contract):
+        """Combines file content, text message, and voice transcript with enhanced error handling."""
+        combined_parts = []
+    
+        if contract.file:
+            try:
+                logger.info(f"Processing contract file: {contract.file_name}")
+                # Check if file exists
+                if not os.path.exists(contract.file.path):
+                    logger.error(f"File not found: {contract.file.path}")
+                else:
+                    file_text = self.extract_file_content(contract.file.path)
+                    if file_text:
+                        logger.info(f"Successfully extracted text: {len(file_text)} characters")
+                        combined_parts.append(("DOCUMENT CONTENT:", "<content>"+file_text+"</content>"))
+                    else:
+                        logger.error("No text extracted from file")
+            except Exception as e:
+                logger.error(f"Error extracting file content: {str(e)}")
+    
+        # Add text message if exists
+        if contract.text_message:
+            logger.info("Processing text message")
+            combined_parts.append(("TEXT MESSAGE:", "<content>"+contract.text_message+"</content>"))
+    
+        # Add voice transcript if exists - skip transcription to avoid errors
+        if contract.voice_transcript:
+            combined_parts.append(("VOICE MESSAGE TRANSCRIPT:", "<content>"+contract.voice_transcript+"</content>"))
+        elif contract.voice_message:
+            logger.info("Voice message exists but skipping transcription")
+    
+        # Combine all parts with clear separation
+        combined_text = "\n\n".join([f"{header}\n{content}" for header, content in combined_parts])
+        
+        # Return a default message if no content extracted
+        if not combined_text:
+            logger.warning("No content could be extracted, using fallback")
+            combined_text = f"Contract {contract.title or contract.file_name}"
+        
+        logger.info(f"Final combined text length: {len(combined_text)}")
+        return combined_text
+    
+    def extract_file_content(self, file_path):
+        """Extract text from PDF or DOCX files with simplified error handling"""
+        try:
+            if file_path.lower().endswith('.pdf'):
+                return self.extract_from_pdf(file_path)
+            elif file_path.lower().endswith('.docx'):
+                return self.extract_from_docx(file_path)
+            logger.warning(f"Unsupported file format: {file_path}")
+            return ""
+        except Exception as e:
+            logger.error(f"File extraction error: {str(e)}")
+            return ""  # Return empty string instead of raising an exception
+    
+    def extract_from_pdf(self, file_path):
+        """Extract text from PDF with simplified error handling"""
+        try:
+            
+            text_content = []
+            with open(file_path, 'rb') as file:
+                pdf = PdfReader(file)
+                for page in pdf.pages:
+                    try:
+                        text = page.extract_text()
+                        if text:
+                            text_content.append(text)
+                    except:
+                        # Silently skip problematic pages
+                        continue
+            return "\n\n".join(text_content)
+        except Exception as e:
+            logger.error(f"PDF extraction error: {str(e)}")
+            return ""
+    
+    def extract_from_docx(self, file_path):
+        """Extract text from DOCX with simplified error handling"""
+        try:
+            from docx import Document
+            doc = Document(file_path)
+            return "\n\n".join([paragraph.text for paragraph in doc.paragraphs if paragraph.text])
+        except Exception as e:
+            logger.error(f"DOCX extraction error: {str(e)}")
+            return ""
+
+    def clean_text(self, text):
+        """Clean text of special characters with enhanced robustness"""
+        if not text:
+            return ''
+
+        # Convert non-string values to string
+        if not isinstance(text, str):
+            text = str(text)
+
+        try:
+            # Replace problematic characters
+            replacements = {
+                '\u2019': "'",  # Right single quotation mark
+                '\u201c': '"',  # Left double quotation mark
+                '\u201d': '"',  # Right double quotation mark
+                '\u2018': "'",  # Left single quotation mark
+                '\u2013': '-',  # En dash
+                '\u2014': '--', # Em dash
+                '\u00a0': ' ',  # Non-breaking space
+                '\r': '',       # Carriage return
+                '#': '',        # Hash
+                '@': '',        # At sign
+                '*': '',        # Asterisk
+                '&': 'and',     # Ampersand
+                '<': 'less than', # Less than
+                '>': 'greater than', # Greater than
+                '|': '',        # Pipe
+                '\\': '',       # Backslash
+            }
+
+            for char, replacement in replacements.items():
+                text = text.replace(char, replacement)
+
+            # Remove other control characters
+            text = ''.join(ch for ch in text if ch >= ' ' or ch in ['\n', '\t'])
+
+            return text
+        except Exception as e:
+            logger.error(f"Error cleaning text: {str(e)}")
+            return text  # Return original text if cleaning fails
+
+    def post(self, request, contract_id):
+        """Handle new conversation messages with improved error handling"""
+        try:
+            logger.info(f"Processing context message for contract: {contract_id}")
+            contract = get_object_or_404(Contract, id=contract_id)
+            
+            # Extract message from either JSON or form data
+            message = ""
+            try:
+                if request.content_type == 'application/json':
+                    data = json.loads(request.body)
+                    message = data.get('message', '').strip()
+                else:
+                    message = request.POST.get('message', '').strip()
+            except Exception as e:
+                logger.error(f"Error extracting message: {str(e)}")
+                return JsonResponse({
+                    'status': 'error',
+                    'message': "Could not process your message. Please try again."
+                }, status=400)
+
+            if not message:
+                logger.warning("Empty message received")
+                return JsonResponse({
+                    'status': 'error',
+                    'message': "Please provide a message"
+                }, status=400)
+
+            # Log message
+            logger.info(f"Received message: {message[:50]}...")
+
+            # Get combined text with error handling
+            try:
+                combined_text = self.combine_inputs(contract)
+                logger.info(f"Combined text length: {len(combined_text)}")
+            except Exception as e:
+                logger.error(f"Error in combine_inputs: {str(e)}")
+                return JsonResponse({
+                    'status': 'error',
+                    'message': "Error processing contract content. Please try again."
+                }, status=500)
+
+            # Clean input message
+            message = self.clean_text(message)
+            logger.info(f"Cleaned message: {message[:50]}...")
+
+            # Get conversation history
+            history = request.session.get(f'conversation_history_{contract_id}', [])
+            logger.info(f"Retrieved history with {len(history)} messages")
+
+            # Add user message to history
+            history.append({
+                'role': 'user',
+                'content': message,
+                'timestamp': timezone.now().isoformat()
+            })
+
+            # Get a simpler summary to avoid errors
+            try:
+                summary_prompt = f"Summarize this contract briefly: {combined_text[:4000]}"
+                
+                summary_response = client.chat.completions.create(
+                    model="gpt-4o-mini",
+                    messages=[
+                        {"role": "system", "content": "You are a contract summary assistant."},
+                        {"role": "user", "content": summary_prompt}
+                    ],
+                    max_tokens=200,
+                    temperature=0.3
+                )
+                
+                summary = summary_response.choices[0].message.content
+                logger.info(f"Generated summary of {len(summary)} characters")
+            except Exception as e:
+                logger.error(f"Error generating summary: {str(e)}")
+                summary = "Contract summary not available"
+
+            # Create simplified prompt for chat
+            prompt = f"""
+            This is a contract analysis question. The contract is about:
+            {summary}
+
+            User question: {message}
+
+            Provide a helpful answer based on the contract content. If you don't know, say so.
+            """
+
+            # Get AI response
+            try:
+                logger.info("Making API call to OpenAI")
+                response = client.chat.completions.create(
+                    model="gpt-4o-mini",
+                    messages=[
+                        {"role": "system", "content": "You are a helpful contract analysis assistant."},
+                        {"role": "user", "content": prompt}
+                    ],
+                    max_tokens=500,
+                    temperature=0.2
+                )
+                
+                assistant_message = response.choices[0].message.content
+                logger.info(f"Received response: {len(assistant_message)} characters")
+            except Exception as e:
+                logger.error(f"OpenAI API error: {str(e)}")
+                return JsonResponse({
+                    'status': 'error',
+                    'message': "I'm having trouble generating a response. Please try again later."
+                }, status=500)
+
+            # Clean the response text
+            assistant_message = self.clean_text(assistant_message)
+
+            # Add assistant response to history
+            history.append({
+                'role': 'assistant',
+                'content': assistant_message,
+                'timestamp': timezone.now().isoformat()
+            })
+
+            # Update session history
+            request.session[f'conversation_history_{contract_id}'] = history[-50:]
+
+            # Try to store feedback but don't fail if it doesn't work
+            try:
+                ContractLearningFeedback.objects.create(
+                    contract=contract,
+                    feedback=f"Chat: {message}",
+                    original_content=message,
+                    regenerated_content=assistant_message,
+                    successful=True
+                )
+            except Exception as e:
+                logger.error(f"Error storing feedback: {str(e)}")
+
+            return JsonResponse({
+                'status': 'success',
+                'response': assistant_message
+            })
+
+        except Exception as e:
+            logger.error(f"Error handling context message: {str(e)}", exc_info=True)
+            return JsonResponse({
+                'status': 'error',
+                'message': "An error occurred. Please try again."
+            }, status=500)
+
+# handle  rethink analysis
+class ContractRethinkView(View):
+    """Handle contract rethinking analysis"""
+    
+    def combine_inputs(self, contract):
+        """Combines file content, text message, and voice transcript."""
+        combined_parts = []
+    
+        if contract.file:
+            try:
+                logger.info(f"Processing contract file: {contract.file.name}")
+                file_text = self.extract_file_content(contract.file.path)
+                if file_text:
+                    logger.info(f"Successfully extracted text: {len(file_text)} characters")
+                    combined_parts.append(("DOCUMENT CONTENT:", "<content>"+file_text+"</content>"))
+                else:
+                    logger.error("No text extracted from file")
+            except Exception as e:
+                logger.error(f"Error extracting file content: {str(e)}")
+    
+        # Add text message if exists
+        if contract.text_message:
+            logger.info("Processing text message")
+            combined_parts.append(("TEXT MESSAGE:", "<content>"+contract.text_message+"</content>"))
+    
+        # Add voice transcript if exists
+        if contract.voice_message:
+            try:
+                logger.info("Processing voice message")
+                voice_transcript = contract.voice_transcript
+                
+                # If transcript doesn't exist yet, create it
+                if not voice_transcript and os.path.exists(contract.voice_message.path):
+                    try:
+                        # Convert voice message to text using OpenAI Whisper
+                        voice_file_path = contract.voice_message.path
+                        with open(voice_file_path, 'rb') as audio_file:
+                            transcript = client.audio.transcriptions.create(
+                                model="whisper-1",
+                                file=audio_file,
+                                response_format="text"
+                            )
+                            if transcript:
+                                logger.info("Successfully transcribed voice message")
+                                voice_transcript = transcript
+                                # Store transcript in contract
+                                contract.voice_transcript = voice_transcript
+                                contract.save()
+                    except Exception as e:
+                        logger.error(f"Error transcribing voice message: {str(e)}")
+                
+                if voice_transcript:
+                    combined_parts.append(("VOICE MESSAGE TRANSCRIPT:", voice_transcript))
+            except Exception as e:
+                logger.error(f"Error processing voice message: {str(e)}")
+    
+        # Combine all parts with clear separation
+        combined_text = f"\n\n".join([f"{header}\n{content}" for header, content in combined_parts])
+        
+        if not combined_text:
+            raise ValueError("No content could be extracted from any source")
+        
+        logger.info(f"Final combined text length: {len(combined_text)}")
+        return combined_text
+    
+    def extract_file_content(self, file_path):
+        """Extract text from PDF or DOCX files"""
+        try:
+            if file_path.lower().endswith('.pdf'):
+                return self.extract_from_pdf(file_path)
+            elif file_path.lower().endswith('.docx'):
+                return self.extract_from_docx(file_path)
+            raise ValueError("Unsupported file format")
+        except Exception as e:
+            logger.error(f"File extraction error: {str(e)}")
+            raise Exception(f"Error extracting file content: {str(e)}")
+    
+    def extract_from_pdf(self, file_path):
+        """Extract text from PDF using PyPDF2"""
+        try:
+            from PyPDF2 import PdfReader
+            text_content = []
+            with open(file_path, 'rb') as file:
+                # Create PDF reader object
+                pdf = PdfReader(file)
+                
+                # Extract text from each page
+                for page in pdf.pages:
+                    text = page.extract_text()
+                    if text:
+                        text_content.append(text)
+                    
+            return f"\n\n".join(text_content)
+        
+        except Exception as e:
+            logger.error(f"PDF extraction error: {str(e)}")
+            raise Exception(f"Error extracting PDF content: {str(e)}")
+    
+    def extract_from_docx(self, file_path):
+        """Extract text from DOCX"""
+        try:
+            from docx import Document
+            doc = Document(file_path)
+            return f"\n\n".join([paragraph.text for paragraph in doc.paragraphs])
+        
+        except Exception as e:
+            logger.error(f"DOCX extraction error: {str(e)}")
+            raise Exception(f"Error extracting DOCX content: {str(e)}")
+    
+    def post(self, request, contract_id):
+        """Generate alternative analysis"""
+        try:
+            logger.info(f"Rethink analysis requested for contract: {contract_id}")
+            contract = get_object_or_404(Contract, id=contract_id)
+
+            # Get original text and current analysis
+            try:
+                combined_text = self.combine_inputs(contract)
+                logger.info(f"Successfully combined text of length: {len(combined_text)}")
+            except Exception as e:
+                logger.error(f"Error combining inputs: {str(e)}")
+                return JsonResponse({
+                    'status': 'error',
+                    'message': f'Error extracting contract text: {str(e)}'
+                }, status=500)
+                
+            from django.core.cache import cache
+            current_analysis = cache.get(f'contract_summary_{contract_id}')
+            if not current_analysis:
+                logger.info("No current analysis found in cache")
+                # Try to get from session
+                current_analysis = request.session.get(f'summary_{contract_id}', {})
+
+            # Create rethink prompt with better guidance
+            prompt = f"""
+            Please provide a fresh, alternative analysis of this contract.
+            
+            I need a completely different perspective on this document, challenging the common assumptions and offering a contrarian viewpoint.
+            
+            Focus on:
+            1. Alternative interpretations of key clauses that might not be obvious
+            2. Different risk perspectives that could be overlooked
+            3. New potential implications for the business relationship
+            4. Additional considerations for negotiation
+            5. Contrasting viewpoints to the standard analysis
+            
+            Structure your response with clear sections and explain your reasoning clearly.
+            Highlight any significant departures from conventional analysis.
+            
+            IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, \\ in your responses.
+            Use clean, plain text only. Keep your response concise and focused.
+            
+            Contract Text:
+            <contract_text>{combined_text[:4000]}</contract_text>
+            """
+
+            # Log the API request
+            logger.info("Sending request to OpenAI API for rethink analysis")
+            
+            # Get AI response
+            try:
+                response = client.chat.completions.create(
+                    model="gpt-4o-mini",  # Using the latest available model
+                    messages=[
+                        {
+                            "role": "system", 
+                            "content": "You are a contract analysis expert specializing in providing alternative perspectives and challenging conventional interpretations. You excel at seeing angles others miss and offering constructive alternative viewpoints. IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, \\ in your responses. Use clean, plain text only."
+                        },
+                        {"role": "user", "content": prompt}
+                    ],
+                    max_tokens=1500,
+                    temperature=0.8  # Higher temperature for more creative responses
+                )
+                
+                analysis = response.choices[0].message.content
+                logger.info(f"Received analysis of length: {len(analysis)}")
+            except Exception as api_error:
+                logger.error(f"OpenAI API error: {str(api_error)}")
+                return JsonResponse({
+                    'status': 'error',
+                    'message': f'Error generating analysis: {str(api_error)}'
+                }, status=500)
+
+            # Clean the response text
+            analysis = self.clean_text(analysis)
+
+            # Format the response with HTML
+            formatted_analysis = f"""
+            <div class="rethink-analysis">
+                <div class="alert alert-warning">
+                    <i class="fas fa-lightbulb me-2"></i>
+                    <strong>Alternative Perspective</strong>
+                </div>
+                <div class="analysis-content">
+                    {analysis}
+                </div>
+                <div class="alert alert-info mt-3">
+                    <i class="fas fa-info-circle me-2"></i>
+                    This analysis provides an alternative viewpoint and may highlight different aspects of the contract.
+                </div>
+            </div>
+            """
+
+            # Store rethink history
+            rethink_history = request.session.get(f'rethink_history_{contract_id}', [])
+            rethink_history.append({
+                'timestamp': timezone.now().isoformat(),
+                'analysis': analysis
+            })
+            request.session[f'rethink_history_{contract_id}'] = rethink_history[-5:]  # Keep last 5 rethinks
+
+            # Store feedback for learning
+            try:
+                ContractLearningFeedback.objects.create(
+                    contract=contract,
+                    feedback="Rethink Analysis Requested",
+                    original_content=json.dumps(current_analysis) if current_analysis else '',
+                    regenerated_content=analysis,
+                    successful=True
+                )
+                logger.info("Successfully stored learning feedback")
+            except Exception as db_error:
+                logger.error(f"Error storing feedback: {str(db_error)}")
+                # Continue anyway as this is not critical
+
+            logger.info("Returning successful response")
+            return JsonResponse({
+                'status': 'success',
+                'analysis': formatted_analysis
+            })
+
+        except Exception as e:
+            logger.error(f"Error handling rethink: {str(e)}", exc_info=True)
+            return JsonResponse({
+                'status': 'error',
+                'message': f'An error occurred: {str(e)}'
+            }, status=500)
+        
+
+    def clean_text(self, text):
+        """Clean text of special characters"""
+        if not text:
+            return ''
+
+        # Convert non-string values to string
+        if not isinstance(text, str):
+            text = str(text)
+
+        # Replace problematic characters
+        replacements = {
+            '\u2019': "'",  # Right single quotation mark
+            '\u201c': '"',  # Left double quotation mark
+            '\u201d': '"',  # Right double quotation mark
+            '\u2018': "'",  # Left single quotation mark
+            '\u2013': '-',  # En dash
+            '\u2014': '--', # Em dash
+            '\u00a0': ' ',  # Non-breaking space
+            '\r': '',       # Carriage return
+            '#': '',        # Hash
+            '@': '',        # At sign
+            '*': '',        # Asterisk
+            '&': 'and',     # Ampersand
+            '<': 'less than', # Less than
+            '>': 'greater than', # Greater than
+            '|': '',        # Pipe
+            '\\': '',       # Backslash
+        }
+
+        for char, replacement in replacements.items():
+            text = text.replace(char, replacement)
+
+        # Remove other control characters
+        text = ''.join(ch for ch in text if ch >= ' ' or ch in ['\n', '\t'])
+
+        return text

@@ -1,0 +1,53 @@
+[33mcommit 3f9388c6b521cada9365e440ae92b7bf4d0fb8bc[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mharun[m[33m, [m[1;31morigin/harun[m[33m)[m
+Author: nsungi <nsungi180@gmail.com>
+Date:   Thu Mar 27 17:54:34 2025 +0300
+
+    step2 modifications
+
+[33mcommit 13e68a7bf30a1f6ea31991f0e42b205e46cdd6f6[m
+Author: nsungi <nsungi180@gmail.com>
+Date:   Thu Mar 27 17:47:18 2025 +0300
+
+    step2 modifications
+
+[33mcommit 22ed6c66fe744c06e37d19113cf8a0871e1b85ce[m
+Author: nsungi <nsungi180@gmail.com>
+Date:   Thu Mar 27 00:54:40 2025 +0300
+
+    websocket with chat
+
+[33mcommit b359027d92e3d0321113f64897a8db2d9ab03e45[m
+Author: nsungi <nsungi180@gmail.com>
+Date:   Wed Mar 26 19:58:21 2025 +0300
+
+    improving UI
+
+[33mcommit 7e9e6ce68acedcbb13de4dd1c85380760f14be36[m
+Author: nsungi <nsungi180@gmail.com>
+Date:   Wed Mar 26 19:25:42 2025 +0300
+
+    auth, restructuring UI
+
+[33mcommit e51f2b333e211408fcfab5b00618a42633a758f9[m
+Author: nsungi <nsungi180@gmail.com>
+Date:   Tue Mar 25 18:45:38 2025 +0300
+
+    fixing step1 extraction
+
+[33mcommit 53101e1179f3aba09ff7f93e1d332fa0d8bbb5ca[m
+Author: nsungi <nsungi180@gmail.com>
+Date:   Tue Mar 25 18:37:23 2025 +0300
+
+    fixing step1 extraction
+
+[33mcommit 39c8be9314abd20c7954d96a261f8c68c72fb614[m
+Author: nsungi <nsungi180@gmail.com>
+Date:   Mon Mar 24 20:30:37 2025 +0300
+
+    step1 template changes
+
+[33mcommit f1fa85180978b551f557daee95f4a10213335f94[m
+Author: nsungi <nsungi180@gmail.com>
+Date:   Mon Mar 24 20:24:38 2025 +0300
+
+    step1 extraction updates

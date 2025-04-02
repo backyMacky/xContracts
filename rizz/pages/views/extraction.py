@@ -497,8 +497,8 @@ class ContractExtractionView(View):
             if request.content_type and 'application/json' in request.content_type:
                 try:
                     data = json.loads(request.body)
-                    action = action or data.get('action', '')
-                    term_id = term_id or data.get('term_id')
+                    action = data.get('action', '')
+                    term_id = data.get('term_id')
                     feedback = data.get('feedback', '')
                     section_key = data.get('section_key')
                     content = data.get('content')
@@ -508,38 +508,34 @@ class ContractExtractionView(View):
                     return JsonResponse({'status': 'error', 'message': "Invalid JSON data"}, status=400)
             else:
                 # Get from POST form data
-                action = action or request.POST.get('action', '')
-                term_id = term_id or request.POST.get('term_id')
+                action = request.POST.get('action', '')
+                term_id = request.POST.get('term_id')
                 feedback = request.POST.get('feedback', '')
                 section_key = request.POST.get('section_key')
                 content = request.POST.get('content')
                 category = request.POST.get('category')
     
-            # If we got term_id from URL and no explicit action, assume redo_term
-            if term_id and not action:
-                action = 'redo_term'
-                
             logger.info(f"Processing action: {action} for contract: {contract_id}")
-
+    
             with transaction.atomic():
                 # Handle regenerate and extract actions
                 if action in ['extract', 'regenerate']:
                     combined_text = self.combine_inputs(contract)
                     if not combined_text:
                         return JsonResponse({'status': 'error', 'message': "No text extracted"}, status=400)
-
+    
                     # Generate summary first
                     summary = self.generate_initial_summary(combined_text)
                     if not summary:
                         return JsonResponse({'status': 'error', 'message': "Failed to generate summary"}, status=400)
-
+    
                     extracted_data = self.extract_and_assess(combined_text, contract_id)
                     deliverables = self.extract_deliverables(combined_text, contract_id)
-
+    
                     # Clear existing data with checks
                     ExtractedData.objects.filter(contract=contract).delete()
                     ContractClause.objects.filter(contract=contract).delete()
-
+    
                     # Store summary sections
                     formatted_summary = {
                         'executive_summary': {'title': 'Executive Summary', 'content': summary.get('executive_summary', '')},
@@ -550,11 +546,11 @@ class ContractExtractionView(View):
                         'important_deadlines': {'title': 'Important Deadlines', 'content': summary.get('important_deadlines', '')},
                         'recommendations': {'title': 'Recommendations', 'content': summary.get('recommendations', '')}
                     }
-
+    
                     # Store in both cache and session
                     cache.set(f'contract_summary_{contract_id}', formatted_summary, timeout=3600)
                     request.session[f'summary_{contract_id}'] = formatted_summary
-
+    
                     # Store extracted terms with better validation
                     if 'terms' in extracted_data and isinstance(extracted_data['terms'], (list, tuple)):
                         for term in extracted_data['terms']:
@@ -577,7 +573,7 @@ class ContractExtractionView(View):
                                 except Exception as e:
                                     logger.error(f"Error creating term: {str(e)}")
                                     continue
-
+                                
                     # Store deliverables with validation
                     if deliverables and isinstance(deliverables, (list, tuple)):
                         for deliverable in deliverables:
@@ -589,29 +585,31 @@ class ContractExtractionView(View):
                                     content=deliverable.get('description', ''),
                                     key_deliverables={'items': [deliverable]}
                                 )
-
+    
                     # Update contract status
                     contract.status = 'completed'
                     contract.save()
-
-                    # Store in session with validation
+    
+                    # Store in session with validation - FIX: Serialize datetime objects
                     if isinstance(extracted_data, dict) and 'terms' in extracted_data:
-                        request.session[f'extracted_items_{contract_id}'] = extracted_data['terms']
-
+                        # Ensure all data is JSON serializable
+                        serializable_terms = self.serialize_for_session(extracted_data['terms'])
+                        request.session[f'extracted_items_{contract_id}'] = serializable_terms
+    
                     return JsonResponse({'status': 'success', 'message': 'Extraction completed'})
-
+    
                 # Handle redo all terms action with improved error handling
                 elif action == 'redo_all_terms':
                     logger.info(f"Processing redo_all_terms for contract: {contract_id}")
                     terms = ExtractedData.objects.filter(contract=contract)
                     combined_text = self.combine_inputs(contract)
-
+    
                     if not terms.exists():
                         return JsonResponse({'status': 'error', 'message': 'No terms found to redo'}, status=404)
-
+    
                     if not combined_text:
                         return JsonResponse({'status': 'error', 'message': 'Failed to extract contract text'}, status=400)
-
+    
                     updated_terms = []
                     for term in terms:
                         try:
@@ -625,11 +623,14 @@ class ContractExtractionView(View):
                                 term.risk = processed_term.get('risk', term.risk)
                                 term.compliance = processed_term.get('compliance', term.compliance)
                                 term.save()
-                                updated_terms.append(model_to_dict(term))
+                                # FIX: Ensure model_to_dict output is JSON serializable
+                                term_dict = model_to_dict(term)
+                                term_dict = self.serialize_for_session(term_dict)
+                                updated_terms.append(term_dict)
                         except Exception as e:
                             logger.error(f"Error processing term {term.id}: {str(e)}")
                             continue
-
+                        
                     return JsonResponse({
                         'status': 'success',
                         'message': 'All terms regenerated successfully',
@@ -642,27 +643,27 @@ class ContractExtractionView(View):
                     try:
                         if not term_id:
                             return JsonResponse({'status': 'error', 'message': 'Term ID is required'}, status=400)
-
+    
                         term = ExtractedData.objects.get(id=term_id, contract=contract)
                         combined_text = self.combine_inputs(contract)
-
+    
                         if not combined_text:
                             return JsonResponse({'status': 'error', 'message': 'Failed to extract contract text'}, status=400)
-
+    
                         prompt = f"""
                         Regenerate analysis for this term:
                         Term: {term.term}
                         Category: {term.category}
-
+    
                         Provide:
                         1. Brief description (2-3 sentences)
                         2. Risk assessment (HIGH/MEDIUM/LOW)
                         3. Compliance status (COMPLIANT/NON-COMPLIANT)
-
+    
                         Contract Text:
                         <contract_text>{combined_text[:2000]}</contract_text>
                         """
-
+    
                         response = client.chat.completions.create(
                             model="gpt-4o-mini",
                             messages=[
@@ -672,34 +673,37 @@ class ContractExtractionView(View):
                             max_tokens=800,
                             temperature=0.2
                         )
-
+    
                         new_content = response.choices[0].message.content
                         if not new_content:
                             return JsonResponse({'status': 'error', 'message': 'Failed to generate new content'}, status=500)
-
+    
                         # Update term with new data and validation
                         term.description = self.extract_description(new_content) or term.description
                         term.risk = self.extract_risk_level(new_content) or term.risk
                         term.compliance = self.extract_compliance_status(new_content) or term.compliance
                         term.save()
-
+    
+                        # FIX: Ensure response is JSON serializable
+                        term_dict = {
+                            'id': term.id,
+                            'term': term.term,
+                            'description': term.description,
+                            'risk': term.risk,
+                            'compliance': term.compliance
+                        }
+    
                         return JsonResponse({
                             'status': 'success',
-                            'term': {
-                                'id': term.id,
-                                'term': term.term,
-                                'description': term.description,
-                                'risk': term.risk,
-                                'compliance': term.compliance
-                            }
+                            'term': term_dict
                         })
-
+    
                     except ExtractedData.DoesNotExist:
                         return JsonResponse({'status': 'error', 'message': 'Term not found'}, status=404)
                     except Exception as e:
                         logger.error(f"Error in redo term: {str(e)}")
                         return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
-
+                
                 # Handle redo category action
                 elif action == 'redo_category' and category:
                     logger.info(f"Processing redo_category for contract: {contract_id}, category: {category}")
@@ -1486,20 +1490,37 @@ class ContractExtractionView(View):
             })
 
     def extract_description(self, content):
-        """Extract clean description from term content."""
+        """Extract clean description from term content with improved robustness."""
         try:
-            desc_match = re.search(r'DESCRIPTION:\s*(.+?)(?=RISK:|COMPLIANCE:|$)', content, re.DOTALL)
+            if not content:
+                return "Analysis of contract terms and conditions"
+
+            # Try several patterns to extract description
+            # First look for a section explicitly labeled as description
+            desc_match = re.search(r'(?:DESCRIPTION|Brief description):\s*(.+?)(?=RISK|Risk assessment|Compliance|$)', content, re.DOTALL | re.IGNORECASE)
             if desc_match:
                 description = desc_match.group(1).strip()
                 if description:
                     return description
 
-            # Fallback description if no match found
-            return "Analysis of contract terms and conditions"
+            # Look for numbered list item approach (1. [Description])
+            desc_match = re.search(r'1\.\s*(.+?)(?=2\.|RISK|Risk|$)', content, re.DOTALL)
+            if desc_match:
+                description = desc_match.group(1).strip()
+                if description:
+                    return description
+
+            # If no specific format is found, just return the first paragraph
+            paragraphs = content.split('\n\n')
+            for para in paragraphs:
+                if len(para.strip()) > 10:  # Minimum length to consider a proper paragraph
+                    return para.strip()
+
+            # Fallback to returning the whole content up to 200 chars
+            return content[:200].strip() or "Analysis of contract terms and conditions"
         except Exception as e:
             logger.error(f"Error extracting description: {str(e)}")
-            return "Description not available"
-
+            return "Analysis of contract terms and conditions"
 
     def extract_file_content(self, file_path):
         """Extract text from PDF or DOCX files"""

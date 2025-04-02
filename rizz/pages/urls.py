@@ -14,6 +14,10 @@ from rizz.pages.views.section_views import (
 from rizz.pages.views.context_views import ContractContextView, ContractRethinkView
 from rizz.pages.views.analytics import ContractAnalyticsView, ContractStatisticsView
 from rizz.pages.views.export_cleanup import ExportCleanupView
+# Import new shared exports views
+from rizz.pages.views.shared_exports import (
+    SharedExportsListView, DeleteSharedExportView, ResendSharedExportView
+)
 
 app_name = 'pages'
 
@@ -34,8 +38,13 @@ urlpatterns = [
     # JSON export
     path('contracts/<int:contract_id>/export/json/', ExportDataView.as_view(), name='export_json'),
     path('contracts/<int:contract_id>/share/', ShareExportView.as_view(), name='share_export'),
-    path('exports/<uuid:token>/<int:pk>/download/', DownloadExportView.as_view(), name='download_export'),
+    path('exports/<int:pk>/<uuid:token>/download/', DownloadExportView.as_view(), name='download_export'),
     path('exports/cleanup/', ExportCleanupView.as_view(), name='export_cleanup'),
+    
+    # New Shared Exports Management Routes
+    path('exports/shared/', SharedExportsListView.as_view(), name='shared_exports'),
+    path('exports/<int:export_id>/delete/', DeleteSharedExportView.as_view(), name='delete_shared_export'),
+    path('exports/resend/', ResendSharedExportView.as_view(), name='resend_shared_export'),
     
     # Section and Term Edit/Redo Routes
     path('contracts/<int:contract_id>/sections/<str:section_key>/edit/', SectionEditView.as_view(), name='edit_section'),
@@ -74,3 +83,5 @@ urlpatterns = [
 
     path('contracts/recent/', RecentContractsView.as_view(), name='recent_contracts'),
 ]
+
+ 

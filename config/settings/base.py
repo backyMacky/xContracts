@@ -389,6 +389,16 @@ DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL')
 # Technical Admin Email
 ADMIN_EMAIL = env('ADMIN_EMAIL', default='nsungi180@gmail.com')
 
+
+# Alternatively
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'  
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'nsungi180@gmail.com'
+EMAIL_HOST_PASSWORD = 'poertzxvhzrwnksv'
+DEFAULT_FROM_EMAIL = 'nsungi180@gmail.com'
+
 # For error notifications
 SERVER_EMAIL = EMAIL_HOST_USER
 ADMINS = [('Technical Admin', EMAIL_HOST_USER)]   

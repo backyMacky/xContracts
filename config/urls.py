@@ -1,4 +1,4 @@
-# ruff: noqa
+# This file is used to define the URL patterns for the project.
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin

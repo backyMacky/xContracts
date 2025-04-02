@@ -6,6 +6,7 @@ import os
 import uuid
 import csv
 from io import BytesIO
+import re
 
 # Django imports
 from django.shortcuts import render, get_object_or_404, redirect
@@ -21,11 +22,13 @@ from django.utils.html import strip_tags
 from django.core.files.base import ContentFile
 from django.core.cache import cache
 from django.db.models import Count, Q
-
+from django.core.mail import EmailMultiAlternatives
+ 
 # Third-party library imports
 from docx import Document
 from docx.shared import RGBColor, Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from pypdf import PdfReader
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -34,8 +37,9 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, Border, Side
 
 # Local imports
+from django.conf import settings
 from rizz.pages.models import (
-    Contract, ContractLearningFeedback, ExtractedData, 
+    Contract, ContractDeliverable, ContractLearningFeedback, ExtractedData, 
     ExportedDocument, ContractClause
 )
 
@@ -324,7 +328,7 @@ class ContractStatusView(View):
         
         return total_progress
 
-
+ 
 class ExportDataView(View):
     def get(self, request, contract_id, export_format):
         self.request = request  # Store request object for later use
@@ -387,10 +391,7 @@ class ExportDataView(View):
                 'message': str(e)
             }, status=500)
     
-    # Method implementations for gather_all_contract_data, export_docx, export_pdf, export_csv, and export_json
-    # These are quite large and would follow the same implementation as in the original views.py
     
-    # For brevity, I'm including just one simple example here:
     def gather_all_contract_data(self, contract):
         """Gather all contract data for export with improved access to step 1 data"""
         try:
@@ -398,39 +399,1409 @@ class ExportDataView(View):
             request = getattr(self, 'request', None)
             contract_id = contract.id
 
-            # Get basic data from different sources (session, database, etc.)
-            # For full implementation, refer to the original gather_all_contract_data method
+            # Get partner info - prioritize session data
+            partner_info = {}
+            if request and request.session.get(f'partner_info_{contract_id}'):
+                partner_info = request.session.get(f'partner_info_{contract_id}')
+            else:
+                # Fall back to database extraction
+                partner_terms = ExtractedData.objects.filter(
+                    contract=contract, 
+                    category='document_identification',
+                    term__in=['Company Name', 'Contract Type', 'Document References']
+                ).values('term', 'description')
+
+                if partner_terms.exists():
+                    for term in partner_terms:
+                        if 'company' in term['term'].lower():
+                            partner_info['company_name'] = term['description']
+                        elif 'document' in term['term'].lower():
+                            partner_info['address'] = term['description']
+
+                # If partner info not found, try from contract_partner_info if it exists
+                if not partner_info:
+                    # Try to get from partner info extraction
+                    try:
+                        extracted_info = ContractClause.objects.filter(
+                            contract=contract,
+                            title__icontains='part'
+                        ).first()
+
+                        if extracted_info:
+                            partner_info = {
+                                'company_name': extracted_info.title,
+                                'address': extracted_info.content,
+                                'phone': 'Not specified',
+                                'email': 'Not specified'
+                            }
+                    except:
+                        pass
+                    
+                # Final fallback
+                if not partner_info:
+                    partner_info = {
+                        'company_name': contract.title or 'Not specified',
+                        'address': 'Not specified',
+                        'phone': 'Not specified',
+                        'email': 'Not specified'
+                    }
+
+            # Get deliverables - prioritize session data
+            deliverables = []
+            if request and request.session.get(f'deliverables_{contract_id}'):
+                deliverables = request.session.get(f'deliverables_{contract_id}')
+            else:
+                # Fall back to database extraction
+                clauses_with_deliverables = ContractClause.objects.filter(
+                    contract=contract,
+                    key_deliverables__isnull=False
+                )
+
+                for clause in clauses_with_deliverables:
+                    if isinstance(clause.key_deliverables, dict) and 'items' in clause.key_deliverables:
+                        for item in clause.key_deliverables['items']:
+                            if isinstance(item, dict):
+                                deliverables.append({
+                                    'title': item.get('title', clause.title),
+                                    'description': item.get('description', clause.content),
+                                    'timeline': item.get('timeline', 'Not specified'),
+                                    'status': item.get('status', 'pending'),
+                                    'dependencies': item.get('dependencies', []),
+                                    'acceptance': item.get('acceptance', [])
+                                })
+                    # If key_deliverables is not properly structured
+                    else:
+                        deliverables.append({
+                            'title': clause.title,
+                            'description': clause.content,
+                            'timeline': 'Not specified',
+                            'status': 'pending'
+                        })
+
+                # If no deliverables found from database, check other sources
+                if not deliverables:
+                    deliver_clauses = ContractClause.objects.filter(
+                        contract=contract,
+                        title__icontains='deliver'
+                    )
+
+                    for clause in deliver_clauses:
+                        deliverables.append({
+                            'title': clause.title,
+                            'description': clause.content,
+                            'timeline': 'Not specified',
+                            'status': 'pending'
+                        })
+
+                # If still no deliverables, check ContractDeliverable model
+                if not deliverables:
+                    contract_deliverables = ContractDeliverable.objects.filter(contract=contract)
+                    for deliv in contract_deliverables:
+                        deliverables.append({
+                            'title': deliv.title,
+                            'description': deliv.description,
+                            'timeline': 'Not specified',
+                            'status': 'pending'
+                        })
+
+                # Ensure we have at least one deliverable
+                if not deliverables:
+                    deliverables.append({
+                        'title': 'Contract Execution',
+                        'description': 'Fulfillment of all contractual obligations',
+                        'timeline': 'Contract period',
+                        'status': 'pending'
+                    })
+
+            # Get standard clauses - prioritize session data
+            standard_clauses = []
+            if request and request.session.get(f'standard_clauses_{contract_id}'):
+                standard_clauses = request.session.get(f'standard_clauses_{contract_id}')
+            else:
+                # Fall back to database extraction
+                for clause in ContractClause.objects.filter(
+                    contract=contract,
+                    clause_type='standard'
+                ):
+                    clause_data = {
+                        'title': clause.title,
+                        'content': clause.content,
+                        'payment_term': clause.payment_term,
+                        'start_date': clause.start_date,
+                        'end_date': clause.end_date,
+                        'contractual_parties': clause.contractual_parties
+                    }
+                    standard_clauses.append(clause_data)
+
+                # If no standard clauses found, try to find clauses from ExtractedData
+                if not standard_clauses:
+                    for term in ExtractedData.objects.filter(
+                        contract=contract,
+                        category__in=['duration_renewals', 'commercial_details']
+                    ):
+                        clause_data = {
+                            'title': term.term,
+                            'content': term.description,
+                            'payment_term': term.term if 'payment' in term.term.lower() else None,
+                            'start_date': None,
+                            'end_date': None,
+                            'contractual_parties': None
+                        }
+                        standard_clauses.append(clause_data)
+
+            # Get advanced clauses - prioritize session data
+            advanced_clauses = []
+            if request and request.session.get(f'advanced_clauses_{contract_id}'):
+                advanced_clauses = request.session.get(f'advanced_clauses_{contract_id}')
+            else:
+                # Fall back to database extraction
+                for clause in ContractClause.objects.filter(
+                    contract=contract,
+                    clause_type='advanced'
+                ):
+                    clause_data = {
+                        'title': clause.title,
+                        'content': clause.content,
+                        'minimum_commitment': clause.minimum_commitment,
+                        'volume_discounts': clause.volume_discounts,
+                        'governing_law': clause.governing_law
+                    }
+                    advanced_clauses.append(clause_data)
+
+                # If no advanced clauses found, try to find clauses from ExtractedData
+                if not advanced_clauses:
+                    for term in ExtractedData.objects.filter(
+                        contract=contract,
+                        category__in=['risk_liability', 'special_considerations']
+                    ):
+                        clause_data = {
+                            'title': term.term,
+                            'content': term.description,
+                            'minimum_commitment': term.description if 'commit' in term.term.lower() else None,
+                            'volume_discounts': term.description if 'discount' in term.term.lower() else None,
+                            'governing_law': term.description if 'law' in term.term.lower() else None
+                        }
+                        advanced_clauses.append(clause_data)
+
+            # Get summary and other data as before
+            summary = cache.get(f'contract_summary_{contract.id}', None)
+            if not summary:
+                summary = {}
+                session_summary = request.session.get(f'summary_{contract.id}') if request else None
+                if session_summary:
+                    summary = session_summary
+         
+            # Format summary sections consistently
+            formatted_summary = {}
+            for section_key in ['executive_summary', 'key_clauses', 'financial_obligations', 
+                              'risk_factors', 'compliance_requirements', 
+                              'important_deadlines', 'recommendations']:
+                if isinstance(summary, dict) and section_key in summary:
+                    section = summary[section_key]
+                    if isinstance(section, dict) and 'content' in section:
+                        formatted_summary[section_key] = {
+                            'title': section.get('title', section_key.replace('_', ' ').title()),
+                            'content': section['content']
+                        }
+                    elif isinstance(section, str):
+                        formatted_summary[section_key] = {
+                            'title': section_key.replace('_', ' ').title(),
+                            'content': section
+                        }
+                else:
+                    formatted_summary[section_key] = {
+                        'title': section_key.replace('_', ' ').title(),
+                        'content': f"No {section_key.replace('_', ' ')} content available"
+                    }
+    
+            # Get all deliverables with more comprehensive search
+            deliverables = []
             
+            # Try to get from ContractClause
+            clauses_with_deliverables = ContractClause.objects.filter(
+                contract=contract,
+                key_deliverables__isnull=False
+            )
+            
+            for clause in clauses_with_deliverables:
+                if isinstance(clause.key_deliverables, dict) and 'items' in clause.key_deliverables:
+                    for item in clause.key_deliverables['items']:
+                        if isinstance(item, dict):
+                            deliverables.append({
+                                'title': item.get('title', clause.title),
+                                'description': item.get('description', clause.content),
+                                'timeline': item.get('timeline', 'Not specified'),
+                                'status': item.get('status', 'pending'),
+                                'dependencies': item.get('dependencies', []),
+                                'acceptance': item.get('acceptance', [])
+                            })
+                # If key_deliverables is not properly structured
+                else:
+                    deliverables.append({
+                        'title': clause.title,
+                        'description': clause.content,
+                        'timeline': 'Not specified',
+                        'status': 'pending'
+                    })
+                    
+            # If no deliverables from key_deliverables, try with title containing 'deliver'
+            if not deliverables:
+                deliver_clauses = ContractClause.objects.filter(
+                    contract=contract,
+                    title__icontains='deliver'
+                )
+                
+                for clause in deliver_clauses:
+                    deliverables.append({
+                        'title': clause.title,
+                        'description': clause.content,
+                        'timeline': 'Not specified',
+                        'status': 'pending'
+                    })
+            
+            # If still no deliverables, check ContractDeliverable model
+            if not deliverables:
+                contract_deliverables = ContractDeliverable.objects.filter(contract=contract)
+                for deliv in contract_deliverables:
+                    deliverables.append({
+                        'title': deliv.title,
+                        'description': deliv.description,
+                        'timeline': 'Not specified',
+                        'status': 'pending'
+                    })
+    
+            # Ensure we have at least one deliverable
+            if not deliverables:
+                deliverables.append({
+                    'title': 'Contract Execution',
+                    'description': 'Fulfillment of all contractual obligations',
+                    'timeline': 'Contract period',
+                    'status': 'pending'
+                })
+    
+            # Get all standard clauses with comprehensive search
+            standard_clauses = []
+            for clause in ContractClause.objects.filter(
+                contract=contract,
+                clause_type='standard'
+            ):
+                clause_data = {
+                    'title': clause.title,
+                    'content': clause.content,
+                    'payment_term': clause.payment_term,
+                    'start_date': clause.start_date,
+                    'end_date': clause.end_date,
+                    'contractual_parties': clause.contractual_parties
+                }
+                standard_clauses.append(clause_data)
+                
+            # If no standard clauses found, try to find clauses from ExtractedData
+            if not standard_clauses:
+                for term in ExtractedData.objects.filter(
+                    contract=contract,
+                    category__in=['duration_renewals', 'commercial_details']
+                ):
+                    clause_data = {
+                        'title': term.term,
+                        'content': term.description,
+                        'payment_term': term.term if 'payment' in term.term.lower() else None,
+                        'start_date': None,
+                        'end_date': None,
+                        'contractual_parties': None
+                    }
+                    standard_clauses.append(clause_data)
+    
+            # Get all advanced clauses
+            advanced_clauses = []
+            for clause in ContractClause.objects.filter(
+                contract=contract,
+                clause_type='advanced'
+            ):
+                clause_data = {
+                    'title': clause.title,
+                    'content': clause.content,
+                    'minimum_commitment': clause.minimum_commitment,
+                    'volume_discounts': clause.volume_discounts,
+                    'governing_law': clause.governing_law
+                }
+                advanced_clauses.append(clause_data)
+                
+            # If no advanced clauses found, try to find clauses from ExtractedData
+            if not advanced_clauses:
+                for term in ExtractedData.objects.filter(
+                    contract=contract,
+                    category__in=['risk_liability', 'special_considerations']
+                ):
+                    clause_data = {
+                        'title': term.term,
+                        'content': term.description,
+                        'minimum_commitment': term.description if 'commit' in term.term.lower() else None,
+                        'volume_discounts': term.description if 'discount' in term.term.lower() else None,
+                        'governing_law': term.description if 'law' in term.term.lower() else None
+                    }
+                    advanced_clauses.append(clause_data)
+    
+            # Get all extracted terms by category with proper organization
+            categorized_terms = {}
+            
+            # Define category mappings
+            category_mappings = {
+                'document_identification': 'Document Identification',
+                'commercial_details': 'Commercial Details',
+                'duration_renewals': 'Duration Renewals',
+                'supplier_compliance': 'Supplier Compliance',
+                'risk_liability': 'Risk Liability',
+                'operational_technical': 'Operational Technical',
+                'special_considerations': 'Special Considerations'
+            }
+            
+            # Get all terms from each category
+            for db_category, display_category in category_mappings.items():
+                terms = ExtractedData.objects.filter(
+                    contract=contract,
+                    category=db_category
+                ).values(
+                    'id', 'term', 'description', 'risk', 'compliance', 'category'
+                )
+                
+                if terms:
+                    categorized_terms[display_category] = list(terms)
+                else:
+                    # Create empty placeholder for categories
+                    categorized_terms[display_category] = []
+    
+            # Calculate statistics
+            total_terms = ExtractedData.objects.filter(contract=contract).count()
+            
+            risk_stats = {
+                'HIGH': ExtractedData.objects.filter(contract=contract, risk='HIGH').count(),
+                'MEDIUM': ExtractedData.objects.filter(contract=contract, risk='MEDIUM').count(),
+                'LOW': ExtractedData.objects.filter(contract=contract, risk='LOW').count()
+            }
+            
+            compliance_stats = {
+                'COMPLIANT': ExtractedData.objects.filter(contract=contract, compliance='COMPLIANT').count(),
+                'NON_COMPLIANT': ExtractedData.objects.filter(contract=contract, compliance='NON-COMPLIANT').count()
+            }
+    
+            # Construct complete dataset
             return {
                 'metadata': {
                     'generated_date': timezone.now().strftime('%Y-%m-%d %H:%M:%S'),
                     'contract_title': contract.title or contract.file_name,
                     'file_name': contract.file_name,
+                    'file_type': contract.file_type,
+                    'file_size': contract.file_size,
+                    'status': contract.status,
+                    'uploaded_at': contract.uploaded_at.strftime('%Y-%m-%d %H:%M:%S') if contract.uploaded_at else None,
+                    'completion_percentage': contract.completion_percentage
                 },
-                'partner_info': {
-                    'company_name': 'Not specified',
-                    'address': 'Not specified',
+                'partner_info': partner_info,
+                'summary_sections': formatted_summary,  # This should be defined in the full method
+                'deliverables': deliverables,
+                'clauses': {
+                    'standard': standard_clauses,
+                    'advanced': advanced_clauses
                 },
+                'categorized_terms': categorized_terms,
+                'statistics': {
+                    'total_terms': total_terms,
+                    'risk_distribution': risk_stats,
+                    'compliance_distribution': compliance_stats
+                },
+                'processing_metadata': {
+                    'last_analyzed': contract.last_analyzed.strftime('%Y-%m-%d %H:%M:%S') if contract.last_analyzed else None,
+                    'processing_duration': str(contract.processing_duration) if contract.processing_duration else None,
+                    'model_name': contract.file_statistics.model_name if contract.file_statistics else None,
+                    'model_version': contract.file_statistics.model_version if contract.file_statistics else None,
+                    'total_tokens': contract.file_statistics.total_tokens if contract.file_statistics else 0,
+                    'total_requests': contract.file_statistics.total_requests if contract.file_statistics else 0
+                }
+            }
+        except Exception as e:
+            logger.error(f"Error gathering contract data: {str(e)}", exc_info=True)
+            # Return minimal data if error occurs
+            return {
+                'metadata': {
+                    'generated_date': timezone.now().strftime('%Y-%m-%d %H:%M:%S'),
+                    'contract_title': getattr(contract, 'title', 'Unknown') or getattr(contract, 'file_name', 'Unknown'),
+                    'file_name': getattr(contract, 'file_name', 'Unknown'),
+                    'status': getattr(contract, 'status', 'Unknown')
+                },
+                'partner_info': {'company_name': 'Not available', 'address': 'Not available', 'phone': 'Not available', 'email': 'Not available'},
                 'summary_sections': {},
                 'deliverables': [],
                 'clauses': {'standard': [], 'advanced': []},
                 'categorized_terms': {},
-                'statistics': {},
+                'statistics': {'risk_distribution': {}, 'compliance_distribution': {}, 'total_terms': 0},
                 'processing_metadata': {}
             }
+
+
+
+    def get_formatted_section(self, summary, section_key):
+        """Format summary section with proper structure"""
+        if isinstance(summary, dict) and section_key in summary:
+            section = summary[section_key]
+            if isinstance(section, dict):
+                return {
+                    'title': section.get('title', section_key.replace('_', ' ').title()),
+                    'content': section.get('content', 'No content available')
+                }
+        return {
+            'title': section_key.replace('_', ' ').title(),
+            'content': 'No content available'
+        }
+
+    # Export docx format
+    def export_docx(self, data, filename):
+        doc = Document()
+        try:
+            # Add title and document properties
+            title = doc.add_heading('Contract Analysis Report', 0)
+            title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+            # Add metadata
+            doc.add_paragraph(f"Generated on: {data['metadata']['generated_date']}")
+            doc.add_paragraph(f"Contract: {data['metadata']['contract_title']}")
+            doc.add_paragraph(f"Status: {data['metadata']['status'].title()}")
+            doc.add_paragraph()
+
+            # STEP 1: Partner Information and Deliverables
+            doc.add_heading('Step 1: Contract Overview', 1)
+
+            # Partner Information
+            doc.add_heading('Partner Information', 2)
+            partner_table = doc.add_table(rows=4, cols=2)
+            partner_table.style = 'Table Grid'
+
+            partner_info = data.get('partner_info', {})
+            partner_rows = [
+                ('Company Name', partner_info.get('company_name', 'Not specified')),
+                ('Address', partner_info.get('address', 'Not specified')),
+                ('Phone', partner_info.get('phone', 'Not specified')),
+                ('Email', partner_info.get('email', 'Not specified'))
+            ]
+
+            for i, (label, value) in enumerate(partner_rows):
+                row = partner_table.rows[i]
+                row.cells[0].text = label
+                row.cells[1].text = self.clean_text(str(value))
+
+            doc.add_paragraph()
+
+            # Key Deliverables
+            doc.add_heading('Key Deliverables', 2)
+            if data.get('deliverables') and len(data['deliverables']) > 0:
+                deliverables_table = doc.add_table(rows=1, cols=3)
+                deliverables_table.style = 'Table Grid'
+
+                # Add header row
+                header_cells = deliverables_table.rows[0].cells
+                header_cells[0].text = 'Title'
+                header_cells[1].text = 'Description'
+                header_cells[2].text = 'Timeline'
+
+                # Make headers bold
+                for cell in header_cells:
+                    for paragraph in cell.paragraphs:
+                        for run in paragraph.runs:
+                            run.bold = True
+
+                # Add deliverable rows
+                for deliverable in data['deliverables']:
+                    if not isinstance(deliverable, dict):
+                        continue
+
+                    row_cells = deliverables_table.add_row().cells
+                    row_cells[0].text = self.clean_text(deliverable.get('title', 'Untitled'))
+                    row_cells[1].text = self.clean_text(deliverable.get('description', ''))
+                    row_cells[2].text = self.clean_text(deliverable.get('timeline', 'Not specified'))
+            else:
+                doc.add_paragraph("No deliverables found")
+
+            doc.add_paragraph()
+
+            # Contract Clauses
+            doc.add_heading('Contract Clauses', 2)
+
+            # Standard Clauses
+            doc.add_heading('Standard Clauses', 3)
+            if data['clauses'].get('standard') and len(data['clauses']['standard']) > 0:
+                for clause in data['clauses']['standard']:
+                    if not isinstance(clause, dict):
+                        continue
+
+                    doc.add_heading(self.clean_text(clause.get('title', 'Untitled Clause')), 4)
+                    doc.add_paragraph(self.clean_text(clause.get('content', '')))
+
+                    # Add relevant terms if available
+                    terms = []
+                    if clause.get('payment_term'):
+                        terms.append(('Payment Terms', clause['payment_term']))
+                    if clause.get('start_date'):
+                        terms.append(('Start Date', str(clause['start_date'])))
+                    if clause.get('end_date'):
+                        terms.append(('End Date', str(clause['end_date'])))
+                    if clause.get('contractual_parties'):
+                        terms.append(('Contractual Parties', clause['contractual_parties']))
+
+                    if terms:
+                        terms_table = doc.add_table(rows=len(terms), cols=2)
+                        terms_table.style = 'Table Grid'
+
+                        for i, (label, value) in enumerate(terms):
+                            row = terms_table.rows[i]
+                            row.cells[0].text = label
+                            row.cells[1].text = self.clean_text(str(value))
+
+                    doc.add_paragraph()
+            else:
+                doc.add_paragraph("No standard clauses found")
+
+            doc.add_paragraph()
+
+            # Advanced Clauses
+            doc.add_heading('Advanced Clauses', 3)
+            if data['clauses'].get('advanced') and len(data['clauses']['advanced']) > 0:
+                for clause in data['clauses']['advanced']:
+                    if not isinstance(clause, dict):
+                        continue
+
+                    doc.add_heading(self.clean_text(clause.get('title', 'Untitled Clause')), 4)
+                    doc.add_paragraph(self.clean_text(clause.get('content', '')))
+
+                    # Add relevant terms if available
+                    terms = []
+                    if clause.get('minimum_commitment'):
+                        terms.append(('Minimum Commitment', clause['minimum_commitment']))
+                    if clause.get('volume_discounts'):
+                        terms.append(('Volume Discounts', clause['volume_discounts']))
+                    if clause.get('governing_law'):
+                        terms.append(('Governing Law', clause['governing_law']))
+
+                    if terms:
+                        terms_table = doc.add_table(rows=len(terms), cols=2)
+                        terms_table.style = 'Table Grid'
+
+                        for i, (label, value) in enumerate(terms):
+                            row = terms_table.rows[i]
+                            row.cells[0].text = label
+                            row.cells[1].text = self.clean_text(str(value))
+
+                    doc.add_paragraph()
+            else:
+                doc.add_paragraph("No advanced clauses found")
+
+            doc.add_paragraph()
+
+            # STEP 2: Analysis Summary and Extracted Terms
+            doc.add_heading('Step 2: Detailed Analysis', 1)
+
+            # Add Summary Sections
+            for section_key, section in data['summary_sections'].items():
+                if section and isinstance(section, dict) and section.get('content'):
+                    title_text = section.get('title', section_key.replace('_', ' ').title())
+                    doc.add_heading(title_text, 2)
+                    doc.add_paragraph(self.clean_text(section['content']))
+                    doc.add_paragraph()
+
+            # Extracted Terms Analysis
+            doc.add_heading('Extracted Terms Analysis', 2)
+
+            # Process each category
+            for category, terms in data.get('categorized_terms', {}).items():
+                if terms and len(terms) > 0:
+                    doc.add_heading(category, 3)
+                    terms_table = doc.add_table(rows=1, cols=4)
+                    terms_table.style = 'Table Grid'
+
+                    # Add header row
+                    header_cells = terms_table.rows[0].cells
+                    header_cells[0].text = 'Term'
+                    header_cells[1].text = 'Description'
+                    header_cells[2].text = 'Risk'
+                    header_cells[3].text = 'Compliance'
+
+                    # Make headers bold
+                    for cell in header_cells:
+                        for paragraph in cell.paragraphs:
+                            for run in paragraph.runs:
+                                run.bold = True
+
+                    # Add term rows
+                    for term in terms:
+                        if not isinstance(term, dict):
+                            continue
+
+                        row_cells = terms_table.add_row().cells
+                        row_cells[0].text = self.clean_text(term.get('term', ''))
+                        row_cells[1].text = self.clean_text(term.get('description', ''))
+                        row_cells[2].text = self.clean_text(term.get('risk', 'UNKNOWN'))
+                        row_cells[3].text = self.clean_text(term.get('compliance', 'UNKNOWN'))
+
+                        # Apply color to risk level
+                        if term.get('risk') == 'HIGH':
+                            for paragraph in row_cells[2].paragraphs:
+                                for run in paragraph.runs:
+                                    run.font.color.rgb = RGBColor(255, 0, 0)  # Red
+                        elif term.get('risk') == 'MEDIUM':
+                            for paragraph in row_cells[2].paragraphs:
+                                for run in paragraph.runs:
+                                    run.font.color.rgb = RGBColor(255, 165, 0)  # Orange
+                        elif term.get('risk') == 'LOW':
+                            for paragraph in row_cells[2].paragraphs:
+                                for run in paragraph.runs:
+                                    run.font.color.rgb = RGBColor(0, 128, 0)  # Green
+
+                    doc.add_paragraph()
+
+            # Summary Statistics
+            doc.add_heading('Analysis Statistics', 2)
+
+            # Risk Analysis
+            doc.add_heading('Risk Analysis', 3)
+            risk_data = data.get('statistics', {}).get('risk_distribution', {})
+            risk_table = doc.add_table(rows=4, cols=2)
+            risk_table.style = 'Table Grid'
+
+            risk_rows = [
+                ('Risk Level', 'Count'),
+                ('High', risk_data.get('HIGH', 0)),
+                ('Medium', risk_data.get('MEDIUM', 0)),
+                ('Low', risk_data.get('LOW', 0))
+            ]
+
+            for i, (label, value) in enumerate(risk_rows):
+                row = risk_table.rows[i]
+                row.cells[0].text = label
+                row.cells[1].text = str(value)
+
+                # Make headers bold
+                if i == 0:
+                    for cell in row.cells:
+                        for paragraph in cell.paragraphs:
+                            for run in paragraph.runs:
+                                run.bold = True
+
+            doc.add_paragraph()
+
+            # Compliance Analysis
+            doc.add_heading('Compliance Analysis', 3)
+            compliance_data = data.get('statistics', {}).get('compliance_distribution', {})
+            compliance_table = doc.add_table(rows=3, cols=2)
+            compliance_table.style = 'Table Grid'
+
+            compliance_rows = [
+                ('Status', 'Count'),
+                ('Compliant', compliance_data.get('COMPLIANT', 0)),
+                ('Non-Compliant', compliance_data.get('NON_COMPLIANT', 0))
+            ]
+
+            for i, (label, value) in enumerate(compliance_rows):
+                row = compliance_table.rows[i]
+                row.cells[0].text = label
+                row.cells[1].text = str(value)
+
+                # Make headers bold
+                if i == 0:
+                    for cell in row.cells:
+                        for paragraph in cell.paragraphs:
+                            for run in paragraph.runs:
+                                run.bold = True
+
+            doc.add_paragraph()
+
+            # Processing Information
+            doc.add_heading('Processing Information', 2)
+            meta_table = doc.add_table(rows=6, cols=2)
+            meta_table.style = 'Table Grid'
+
+            meta_rows = [
+                ('Generation Date', data.get('metadata', {}).get('generated_date', 'N/A')),
+                ('Last Analyzed', data.get('processing_metadata', {}).get('last_analyzed', 'N/A')),
+                ('Processing Duration', data.get('processing_metadata', {}).get('processing_duration', 'N/A')),
+                ('AI Model', data.get('processing_metadata', {}).get('model_name', 'N/A')),
+                ('Model Version', data.get('processing_metadata', {}).get('model_version', 'N/A')),
+                ('Completion Percentage', f"{data.get('metadata', {}).get('completion_percentage', 0)}%")
+            ]
+
+            for i, (label, value) in enumerate(meta_rows):
+                row = meta_table.rows[i]
+                row.cells[0].text = label
+                row.cells[1].text = str(value)
+
+            # Create response
+            response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+            response['Content-Disposition'] = f'attachment; filename="{filename}_analysis.docx"'
+            doc.save(response)
+            return response
+
         except Exception as e:
-            logger.error(f"Error gathering contract data: {str(e)}", exc_info=True)
-            return {}
-            
+            logger.error(f"Error creating DOCX export: {str(e)}", exc_info=True)
+            raise Exception(f"Failed to create DOCX export: {str(e)}")
+
+
     def clean_text(self, text):
         """Clean and sanitize text for export with improved Unicode handling"""
-        # Implementation follows original method
-        return text if text else ""
+        if text is None:
+            return ''
 
-    # Other methods would follow...
+        # Convert non-string values to string
+        if not isinstance(text, str):
+            text = str(text)
+
+        # Replace problematic characters
+        replacements = {
+            '\u2019': "'",  # Right single quotation mark
+            '\u201c': '"',  # Left double quotation mark
+            '\u201d': '"',  # Right double quotation mark
+            '\u2018': "'",  # Left single quotation mark
+            '\u2013': '-',  # En dash
+            '\u2014': '--', # Em dash
+            '\u00a0': ' ',  # Non-breaking space
+            '\r': '',       # Carriage return
+            '\u00AD': '',   # Soft hyphen
+            '\u2026': '...', # Ellipsis
+            '\u200b': '',   # Zero-width space
+            '\u200e': '',   # Left-to-right mark
+            '\u200f': '',   # Right-to-left mark
+            '\ufeff': '',   # Byte order mark
+        }
+
+        for char, replacement in replacements.items():
+            text = text.replace(char, replacement)
+
+        # Remove control characters except newlines and tabs
+        text = ''.join(ch for ch in text if (ch >= ' ' or ch in ['\n', '\t']))
+
+        # Normalize whitespace (consolidate multiple spaces but preserve paragraphs)
+        text = re.sub(r'[ \t]+', ' ', text)
+        text = re.sub(r'\n{3,}', '\n\n', text)
+
+        return text.strip()
+
+    # Export in json format
+    def export_json(self, data, filename):
+        """Export data as JSON with proper structure and reliable serialization"""
+        try:
+            # Prepare comprehensive export data structure with step-by-step approach
+            export_data = {
+                "metadata": {
+                    "report_type": "Contract Analysis Report",
+                    "generated_date": data.get('metadata', {}).get('generated_date', timezone.now().strftime('%Y-%m-%d %H:%M:%S')),
+                    "contract_title": data.get('metadata', {}).get('contract_title', 'Unknown Contract'),
+                    "file_name": data.get('metadata', {}).get('file_name', ''),
+                    "file_type": data.get('metadata', {}).get('file_type', ''),
+                    "status": data.get('metadata', {}).get('status', 'Unknown'),
+                    "completion_percentage": data.get('metadata', {}).get('completion_percentage', 0)
+                },
+                "step1": {
+                    "partner_info": {
+                        "company_name": data.get('partner_info', {}).get('company_name', 'Not specified'),
+                        "address": data.get('partner_info', {}).get('address', 'Not specified'),
+                        "phone": data.get('partner_info', {}).get('phone', 'Not specified'),
+                        "email": data.get('partner_info', {}).get('email', 'Not specified')
+                    },
+                    "deliverables": [],
+                    "clauses": {
+                        "standard": [],
+                        "advanced": []
+                    }
+                },
+                "step2": {
+                    "summary_sections": {},
+                    "extracted_terms": {},
+                    "statistics": {
+                        "risk_distribution": {
+                            "HIGH": 0,
+                            "MEDIUM": 0, 
+                            "LOW": 0
+                        },
+                        "compliance_distribution": {
+                            "COMPLIANT": 0,
+                            "NON_COMPLIANT": 0
+                        },
+                        "total_terms": 0
+                    }
+                },
+                "processing_metadata": {
+                    "last_analyzed": data.get('processing_metadata', {}).get('last_analyzed', 'N/A'),
+                    "processing_duration": data.get('processing_metadata', {}).get('processing_duration', 'N/A'),
+                    "model_name": data.get('processing_metadata', {}).get('model_name', 'N/A'),
+                    "model_version": data.get('processing_metadata', {}).get('model_version', 'N/A')
+                }
+            }
+
+            # Process deliverables with validation - Step 1
+            deliverables = data.get('deliverables', [])
+            if isinstance(deliverables, list):
+                for deliverable in deliverables:
+                    if isinstance(deliverable, dict):
+                        clean_deliverable = {
+                            "title": deliverable.get('title', 'Untitled'),
+                            "description": deliverable.get('description', ''),
+                            "timeline": deliverable.get('timeline', 'Not specified'),
+                            "status": deliverable.get('status', 'Pending')
+                        }
+                        export_data["step1"]["deliverables"].append(clean_deliverable)
+
+            # Process standard clauses - Step 1
+            standard_clauses = data.get('clauses', {}).get('standard', [])
+            if isinstance(standard_clauses, list):
+                for clause in standard_clauses:
+                    if isinstance(clause, dict):
+                        clean_clause = {
+                            "title": clause.get('title', 'Untitled'),
+                            "content": clause.get('content', ''),
+                            "payment_term": self.serialize_value(clause.get('payment_term')),
+                            "start_date": self.serialize_date(clause.get('start_date')),
+                            "end_date": self.serialize_date(clause.get('end_date')),
+                            "contractual_parties": self.serialize_value(clause.get('contractual_parties'))
+                        }
+                        export_data["step1"]["clauses"]["standard"].append(clean_clause)
+
+            # Process advanced clauses - Step 1
+            advanced_clauses = data.get('clauses', {}).get('advanced', [])
+            if isinstance(advanced_clauses, list):
+                for clause in advanced_clauses:
+                    if isinstance(clause, dict):
+                        clean_clause = {
+                            "title": clause.get('title', 'Untitled'),
+                            "content": clause.get('content', ''),
+                            "minimum_commitment": self.serialize_value(clause.get('minimum_commitment')),
+                            "volume_discounts": self.serialize_value(clause.get('volume_discounts')),
+                            "governing_law": self.serialize_value(clause.get('governing_law'))
+                        }
+                        export_data["step1"]["clauses"]["advanced"].append(clean_clause)
+
+            # Process summary sections - Step 2
+            summary_sections = data.get('summary_sections', {})
+            if isinstance(summary_sections, dict):
+                for section_key, section in summary_sections.items():
+                    if isinstance(section, dict):
+                        export_data["step2"]["summary_sections"][section_key] = {
+                            "title": section.get('title', section_key.replace('_', ' ').title()),
+                            "content": section.get('content', '')
+                        }
+
+            # Process extracted terms - Step 2
+            categorized_terms = data.get('categorized_terms', {})
+            if isinstance(categorized_terms, dict):
+                for category, terms in categorized_terms.items():
+                    if isinstance(terms, list):
+                        export_data["step2"]["extracted_terms"][category] = []
+                        for term in terms:
+                            if isinstance(term, dict):
+                                clean_term = {
+                                    "term": term.get('term', 'Untitled Term'),
+                                    "description": term.get('description', ''),
+                                    "risk": term.get('risk', 'UNKNOWN'),
+                                    "compliance": term.get('compliance', 'UNKNOWN')
+                                }
+                                export_data["step2"]["extracted_terms"][category].append(clean_term)
+
+            # Process statistics - Step 2
+            stats = data.get('statistics', {})
+            if isinstance(stats, dict):
+                if 'risk_distribution' in stats and isinstance(stats['risk_distribution'], dict):
+                    export_data["step2"]["statistics"]["risk_distribution"] = {
+                        "HIGH": stats['risk_distribution'].get('HIGH', 0),
+                        "MEDIUM": stats['risk_distribution'].get('MEDIUM', 0),
+                        "LOW": stats['risk_distribution'].get('LOW', 0)
+                    }
+
+                if 'compliance_distribution' in stats and isinstance(stats['compliance_distribution'], dict):
+                    export_data["step2"]["statistics"]["compliance_distribution"] = {
+                        "COMPLIANT": stats['compliance_distribution'].get('COMPLIANT', 0),
+                        "NON_COMPLIANT": stats['compliance_distribution'].get('NON_COMPLIANT', 0)
+                    }
+
+                export_data["step2"]["statistics"]["total_terms"] = stats.get('total_terms', 0)
+
+            # Create improved custom JSON encoder for reliable serialization    
+            class CustomJSONEncoder(json.JSONEncoder):
+                def default(self, obj):
+                    if isinstance(obj, (datetime, date)):
+                        return obj.isoformat()
+                    if isinstance(obj, Decimal):
+                        return float(obj)
+                    if isinstance(obj, uuid.UUID):
+                        return str(obj)
+                    if hasattr(obj, 'isoformat'):
+                        return obj.isoformat()
+                    if obj is None:
+                        return None
+
+                    try:
+                        return super().default(obj)
+                    except TypeError:
+                        return str(obj)
+
+            # Create response with proper encoding
+            json_str = json.dumps(export_data, cls=CustomJSONEncoder, indent=2, ensure_ascii=False)
+            response = HttpResponse(json_str, content_type='application/json; charset=utf-8')
+            response['Content-Disposition'] = f'attachment; filename="{filename}_analysis.json"'
+            return response
+
+        except Exception as e:
+            logger.error(f"JSON export error: {str(e)}", exc_info=True)
+
+            # Return a valid JSON error response
+            error_data = {
+                "error": True,
+                "message": str(e),
+                "timestamp": str(timezone.now())
+            }
+
+            response = HttpResponse(
+                json.dumps(error_data, indent=2, ensure_ascii=False),
+                content_type='application/json; charset=utf-8'
+            )
+            response['Content-Disposition'] = f'attachment; filename="{filename}_error.json"'
+            return response
+
+
+    def serialize_date(self, date_value):
+        """Safely serialize date values with improved type checking"""
+        if date_value is None:
+            return None
+
+        try:
+            if isinstance(date_value, (datetime, date)):
+                return date_value.isoformat()
+            elif isinstance(date_value, str):
+                # Try to parse as date if it looks like a date
+                if re.match(r'\d{4}-\d{2}-\d{2}', date_value):
+                    try:
+                        parsed_date = datetime.fromisoformat(date_value.replace('Z', '+00:00'))
+                        return parsed_date.isoformat()
+                    except (ValueError, TypeError):
+                        pass
+                return date_value
+            return str(date_value)
+        except Exception:
+            return str(date_value) if date_value else None
+    
+
+    def serialize_value(self, value):
+        """Safely serialize any value with improved type handling"""
+        if value is None:
+            return None
+
+        try:
+            if isinstance(value, (str, int, float, bool)):
+                return value
+            elif isinstance(value, (dict, list)):
+                # Test if JSON serializable
+                json.dumps(value)
+                return value
+            elif hasattr(value, 'isoformat'):  # For datetime, date, etc.
+                return value.isoformat()
+            else:
+                return str(value)
+        except Exception:
+            # Fall back to string representation
+            return str(value)
+    
+
+    def format_summary_section(self, section):
+        """Helper method to format summary sections"""
+        if not section:
+            return {'title': '', 'content': ''}
+
+        return {
+            'title': section.get('title', ''),
+            'content': section.get('content', ''),
+            'metadata': {
+                'last_updated': self.format_date(section.get('last_updated')),
+                'version': section.get('version', '1.0'),
+                'status': section.get('status', 'active')
+            }
+        }
+
+    def format_key_deliverables(self, deliverables):
+        """Helper method to format key deliverables"""
+        if not deliverables:
+            return {'items': []}
+
+        if isinstance(deliverables, dict):
+            return {
+                'items': [
+                    {
+                        'content': item.get('content', ''),
+                        'status': item.get('status', 'pending'),
+                        'due_date': self.format_date(item.get('due_date')),
+                        'dependencies': item.get('dependencies', []),
+                        'acceptance_criteria': item.get('acceptance_criteria', [])
+                    }
+                    for item in deliverables.get('items', [])
+                ],
+                'completion_status': deliverables.get('completion_status', 0),
+                'last_updated': self.format_date(deliverables.get('last_updated'))
+            }
+        return {'items': []}
+
+    def format_date(self, date_value):
+        """Helper method to format dates"""
+        if not date_value:
+            return None
+        try:
+            if isinstance(date_value, str):
+                return date_value
+            return date_value.isoformat() if hasattr(date_value, 'isoformat') else str(date_value)
+        except Exception:
+            return None
+
+    def json_serializer(self, obj):
+        """Custom JSON serializer for handling special types"""
+        try:
+            if isinstance(obj, (datetime, date)):
+                return obj.isoformat()
+            if isinstance(obj, Decimal):
+                return float(obj)
+            if isinstance(obj, uuid.UUID):
+                return str(obj)
+            if obj is None:
+                return ''
+            return str(obj)
+        except Exception as e:
+            logger.error(f"Error in JSON serialization: {str(e)}")
+            return ''
+    
+
+    def export_csv(self, data, filename):
+        """Export data as CSV with all sections"""
+        try:
+            response = HttpResponse(content_type='text/csv')
+            response['Content-Disposition'] = f'attachment; filename="{filename}_analysis.csv"'
+            writer = csv.writer(response)
+            
+            # Write metadata
+            writer.writerow(['CONTRACT ANALYSIS REPORT'])
+            writer.writerow(['Generated Date', data['metadata']['generated_date']])
+            writer.writerow(['Contract Title', data['metadata']['contract_title']])
+            writer.writerow(['Status', data['metadata']['status']])
+            writer.writerow([])
+            
+            # Write summary sections
+            writer.writerow(['ANALYSIS SUMMARY'])
+            for section, content in data['summary_sections'].items():
+                if isinstance(content, dict) and 'content' in content:
+                    writer.writerow([section.replace('_', ' ').title()])
+                    writer.writerow([content['content']])
+                    writer.writerow([])
+            
+            # Write deliverables
+            writer.writerow(['KEY DELIVERABLES'])
+            writer.writerow(['Title', 'Description', 'Timeline'])
+            for deliverable in data['deliverables']:
+                writer.writerow([
+                    deliverable['title'],
+                    deliverable['description'],
+                    deliverable.get('timeline', 'Not specified')
+                ])
+            writer.writerow([])
+            
+            # Write extracted terms
+            writer.writerow(['EXTRACTED TERMS'])
+            for category, terms in data['extracted_terms'].items():
+                writer.writerow([category.replace('_', ' ').title()])
+                writer.writerow(['Term', 'Description', 'Risk', 'Compliance'])
+                for term in terms:
+                    writer.writerow([
+                        term['term'],
+                        term['description'],
+                        term['risk'],
+                        term['compliance']
+                    ])
+                writer.writerow([])
+            
+            # Write statistics
+            writer.writerow(['STATISTICS'])
+            writer.writerow(['Risk Distribution'])
+            risk_stats = data['statistics']['risk_distribution']
+            for risk_level, count in risk_stats.items():
+                writer.writerow([f'{risk_level} Risk', count])
+            writer.writerow([])
+            
+            writer.writerow(['Compliance Distribution'])
+            compliance_stats = data['statistics']['compliance_distribution']
+            for status, count in compliance_stats.items():
+                writer.writerow([status, count])
+            
+            return response
+            
+        except Exception as e:
+            logger.error(f"Error creating CSV export: {str(e)}")
+            raise Exception(f"Failed to create CSV export: {str(e)}")
+
+    
+    def export_pdf(self, data, filename):
+        """Export data as PDF with complete formatting"""
+        buffer = BytesIO()
+        doc = SimpleDocTemplate(buffer, pagesize=letter)
+        story = []
+        styles = getSampleStyleSheet()
+        
+        try:
+            # Add title
+            title = Paragraph("Contract Analysis Report", styles['Title'])
+            story.append(title)
+            story.append(Spacer(1, 12))
+            
+            # Add metadata
+            story.append(Paragraph(f"Generated on: {data['metadata']['generated_date']}", styles['Normal']))
+            story.append(Paragraph(f"Contract: {data['metadata']['contract_title']}", styles['Normal']))
+            story.append(Spacer(1, 12))
+            
+            # Add summary sections
+            for section_name, content in data['summary_sections'].items():
+                if isinstance(content, dict) and 'content' in content:
+                    story.append(Paragraph(
+                        section_name.replace('_', ' ').title(),
+                        styles['Heading1']
+                    ))
+                    story.append(Paragraph(content['content'], styles['Normal']))
+                    story.append(Spacer(1, 12))
+            
+            # Add deliverables section
+            story.append(Paragraph("Key Deliverables", styles['Heading1']))
+            for deliverable in data['deliverables']:
+                story.append(Paragraph(deliverable['title'], styles['Heading2']))
+                story.append(Paragraph(f"Description: {deliverable['description']}", styles['Normal']))
+                if 'timeline' in deliverable:
+                    story.append(Paragraph(f"Timeline: {deliverable['timeline']}", styles['Normal']))
+                story.append(Spacer(1, 12))
+
+            # Add contract clauses
+            story.append(Paragraph("Contract Clauses", styles['Heading1']))
+            
+            # Standard clauses
+            story.append(Paragraph("Standard Clauses", styles['Heading2']))
+            for clause in data['clauses']['standard']:
+                story.append(Paragraph(clause['title'], styles['Heading3']))
+                story.append(Paragraph(clause['content'], styles['Normal']))
+                if clause.get('payment_term'):
+                    story.append(Paragraph(f"Payment Terms: {clause['payment_term']}", styles['Normal']))
+                if clause.get('start_date'):
+                    story.append(Paragraph(f"Start Date: {clause['start_date']}", styles['Normal']))
+                if clause.get('end_date'):
+                    story.append(Paragraph(f"End Date: {clause['end_date']}", styles['Normal']))
+                story.append(Spacer(1, 12))
+
+            # Advanced clauses
+            story.append(Paragraph("Advanced Clauses", styles['Heading2']))
+            for clause in data['clauses']['advanced']:
+                story.append(Paragraph(clause['title'], styles['Heading3']))
+                story.append(Paragraph(clause['content'], styles['Normal']))
+                if clause.get('minimum_commitment'):
+                    story.append(Paragraph(f"Minimum Commitment: {clause['minimum_commitment']}", styles['Normal']))
+                if clause.get('volume_discounts'):
+                    story.append(Paragraph(f"Volume Discounts: {clause['volume_discounts']}", styles['Normal']))
+                story.append(Spacer(1, 12))
+
+            # Add extracted terms
+            story.append(Paragraph("Extracted Terms Analysis", styles['Heading1']))
+            for category, terms in data['extracted_terms'].items():
+                story.append(Paragraph(
+                    category.replace('_', ' ').title(),
+                    styles['Heading2']
+                ))
+                
+                # Create table for terms
+                term_data = [[
+                    Paragraph("Term", styles['Heading4']),
+                    Paragraph("Description", styles['Heading4']),
+                    Paragraph("Risk", styles['Heading4']),
+                    Paragraph("Compliance", styles['Heading4'])
+                ]]
+                
+                for term in terms:
+                    term_data.append([
+                        Paragraph(term['term'], styles['Normal']),
+                        Paragraph(term['description'], styles['Normal']),
+                        Paragraph(term['risk'], styles['Normal']),
+                        Paragraph(term['compliance'], styles['Normal'])
+                    ])
+                
+                table = Table(term_data, colWidths=[100, 200, 80, 100])
+                table.setStyle(TableStyle([
+                    ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+                    ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+                    ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+                    ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                    ('FONTSIZE', (0, 0), (-1, 0), 12),
+                    ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+                    ('BACKGROUND', (0, 1), (-1, -1), colors.white),
+                    ('TEXTCOLOR', (0, 1), (-1, -1), colors.black),
+                    ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
+                    ('FONTSIZE', (0, 1), (-1, -1), 10),
+                    ('GRID', (0, 0), (-1, -1), 1, colors.black),
+                    ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+                    ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+                ]))
+                story.append(table)
+                story.append(Spacer(1, 12))
+
+            # Add statistics
+            story.append(Paragraph("Analytics", styles['Heading1']))
+            
+            # Risk distribution table
+            story.append(Paragraph("Risk Distribution", styles['Heading2']))
+            risk_data = [
+                ['Risk Level', 'Count'],
+                ['High', data['statistics']['risk_distribution']['HIGH']],
+                ['Medium', data['statistics']['risk_distribution']['MEDIUM']],
+                ['Low', data['statistics']['risk_distribution']['LOW']]
+            ]
+            risk_table = Table(risk_data)
+            risk_table.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+                ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+                ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+                ('GRID', (0, 0), (-1, -1), 1, colors.black)
+            ]))
+            story.append(risk_table)
+            story.append(Spacer(1, 12))
+
+            # Compliance distribution table
+            story.append(Paragraph("Compliance Distribution", styles['Heading2']))
+            compliance_data = [
+                ['Status', 'Count'],
+                ['Compliant', data['statistics']['compliance_distribution']['COMPLIANT']],
+                ['Non-Compliant', data['statistics']['compliance_distribution']['NON_COMPLIANT']]
+            ]
+            compliance_table = Table(compliance_data)
+            compliance_table.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+                ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+                ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+                ('GRID', (0, 0), (-1, -1), 1, colors.black)
+            ]))
+            story.append(compliance_table)
+            story.append(Spacer(1, 12))
+
+            # Add processing metadata
+            story.append(Paragraph("Processing Information", styles['Heading1']))
+            metadata = data['processing_metadata']
+            story.append(Paragraph(f"Last Analyzed: {metadata['last_analyzed']}", styles['Normal']))
+            story.append(Paragraph(f"Processing Duration: {metadata['processing_duration']}", styles['Normal']))
+            story.append(Paragraph(f"Model Name: {metadata['model_name']}", styles['Normal']))
+            story.append(Paragraph(f"Model Version: {metadata['model_version']}", styles['Normal']))
+            story.append(Paragraph(f"Completion Percentage: {data['metadata']['completion_percentage']}%", styles['Normal']))
+
+            # Build PDF
+            doc.build(story)
+            pdf_value = buffer.getvalue()
+            buffer.close()
+
+            # Create response
+            response = HttpResponse(content_type='application/pdf')
+            response['Content-Disposition'] = f'attachment; filename="{filename}_analysis.pdf"'
+            response.write(pdf_value)
+            return response
+
+        except Exception as e:
+            logger.error(f"Error creating PDF export: {str(e)}")
+            raise Exception(f"Failed to create PDF export: {str(e)}")
 
 
 class ShareExportView(View):
+    def combine_inputs(self, contract):
+        """Combines file content, text message, and voice transcript."""
+        combined_parts = []
+    
+        if contract.file:
+            try:
+                logger.info(f"Processing contract file: {contract.file.name}")
+                file_text = self.extract_file_content(contract.file.path)
+                if file_text:
+                    logger.info(f"Successfully extracted text: {len(file_text)} characters")
+                    combined_parts.append(("DOCUMENT CONTENT:", "<content>"+file_text+"</content>"))
+                else:
+                    logger.error("No text extracted from file")
+            except Exception as e:
+                logger.error(f"Error extracting file content: {str(e)}")
+    
+        # Add text message if exists
+        if contract.text_message:
+            logger.info("Processing text message")
+            combined_parts.append(("TEXT MESSAGE:", "<content>"+contract.text_message+"</content>"))
+    
+        # Add voice transcript if exists
+        if contract.voice_message:
+            try:
+                logger.info("Processing voice message")
+                # Convert voice message to text using OpenAI Whisper
+                voice_file_path = contract.voice_message.path
+                with open(voice_file_path, 'rb') as audio_file:
+                    transcript = client.audio.transcriptions.create(
+                        model="whisper-1",
+                        file=audio_file,
+                        response_format="text"
+                    )
+                    if transcript:
+                        logger.info("Successfully transcribed voice message")
+                        combined_parts.append(("VOICE MESSAGE TRANSCRIPT:", transcript))
+                        # Store transcript in contract
+                        contract.voice_transcript = transcript
+                        contract.save()
+            except Exception as e:
+                logger.error(f"Error processing voice message: {str(e)}")
+    
+        # Combine all parts with clear separation
+        combined_text = f"\n\n".join([f"{header}\n{content}" for header, content in combined_parts])
+        
+        if not combined_text:
+            raise ValueError("No content could be extracted from any source")
+        
+        logger.info(f"Final combined text length: {len(combined_text)}")
+        return combined_text
+    
+    def extract_file_content(self, file_path):
+        """Extract text from PDF or DOCX files"""
+        try:
+            if file_path.lower().endswith('.pdf'):
+                return self.extract_from_pdf(file_path)
+            elif file_path.lower().endswith('.docx'):
+                return self.extract_from_docx(file_path)
+            raise ValueError("Unsupported file format")
+        except Exception as e:
+            logger.error(f"File extraction error: {str(e)}")
+            raise Exception(f"Error extracting file content: {str(e)}")
+    
+    def extract_from_pdf(self, file_path):
+        """Extract text from PDF using PyPDF2"""
+        try:
+            text_content = []
+            with open(file_path, 'rb') as file:
+                # Create PDF reader object
+                pdf = PdfReader(file)
+                
+                # Extract text from each page
+                for page in pdf.pages:
+                    text = page.extract_text()
+                    if text:
+                        text_content.append(text)
+                    
+            return f"\n\n".join(text_content)
+        
+        except Exception as e:
+            logger.error(f"PDF extraction error: {str(e)}")
+            raise Exception(f"Error extracting PDF content: {str(e)}")
+    
+    def extract_from_docx(self, file_path):
+        """Extract text from DOCX"""
+        try:
+            doc = DocxDocument(file_path)
+            return f"\n\n".join([paragraph.text for paragraph in doc.paragraphs])
+        
+        except Exception as e:
+            logger.error(f"DOCX extraction error: {str(e)}")
+            raise Exception(f"Error extracting DOCX content: {str(e)}")
+
+    
     def post(self, request, contract_id):
         try:
             contract = get_object_or_404(Contract, id=contract_id)
@@ -459,73 +1830,106 @@ class ShareExportView(View):
             )
 
             # Generate file based on format using ExportDataView's methods
-            try:
-                if export_format == 'docx':
-                    response = export_view.export_docx(data, contract.file_name)
-                elif export_format == 'csv':
-                    response = export_view.export_csv(data, contract.file_name)
-                elif export_format == 'pdf':
-                    response = export_view.export_pdf(data, contract.file_name)
-                else:
-                    response = export_view.export_json(data, contract.file_name)
-            except Exception as export_error:
-                logger.error(f"Error generating export: {str(export_error)}")
-                raise
+            if export_format == 'docx':
+                response = export_view.export_docx(data, contract.file_name)
+            elif export_format == 'pdf':
+                response = export_view.export_pdf(data, contract.file_name)
+            elif export_format == 'csv':
+                response = export_view.export_csv(data, contract.file_name)
+            else:
+                response = export_view.export_json(data, contract.file_name)
 
             # Save file to exported document
             file_name = f"{contract.file_name}_analysis.{export_format}"
             export_doc.file.save(file_name, ContentFile(response.content))
+            
+            # Generate shared URL with the correct token
+            shared_url = request.build_absolute_uri(
+                reverse('pages:download_export', kwargs={
+                    'pk': export_doc.pk,
+                    'token': export_doc.download_token
+                })
+            )
+            
+            # Save the URL to the record
+            export_doc.shared_url = shared_url
+            export_doc.save()
+
+            print(f"Created export document: {export_doc.id}, format: {export_doc.format}")
+            print(f"Shared URL: {export_doc.shared_url}")
 
             # Send email
-            self.send_share_email(request, export_doc, recipient_email)
-
-            return JsonResponse({
-                'status': 'success',
-                'message': 'Export shared successfully'
-            })
+            logger.info(f"Sending share email to {recipient_email} for contract {contract_id}")
+            success = self.send_share_email(request, export_doc, recipient_email)
+            
+            if success:
+                logger.info(f"Email sent successfully to {recipient_email}")
+                return JsonResponse({
+                    'status': 'success',
+                    'message': 'Export shared successfully',
+                    'download_url': shared_url
+                })
+            else:
+                logger.error(f"Failed to send email to {recipient_email}")
+                return JsonResponse({
+                    'status': 'warning',
+                    'message': 'Export created but email delivery failed. You can resend it from your Shared Links page.',
+                    'download_url': shared_url
+                })
 
         except Exception as e:
-            logger.error(f"Error sharing export: {str(e)}")
+            logger.error(f"Error sharing export: {str(e)}", exc_info=True)
             return JsonResponse({
                 'status': 'error',
                 'message': str(e)
             }, status=500)
 
     def send_share_email(self, request, export_doc, recipient_email):
-        """Send share email with download link"""
+        """Send share email with download link and improved error handling"""
         try:
+            print(f"Preparing email to {recipient_email}")
+            logger.info(f"Preparing email to {recipient_email}")
+
+            # Set up context with correct data
             context = {
                 'contract_title': export_doc.contract.title or export_doc.contract.file_name,
                 'expiry_date': export_doc.expiry_date,
-                'download_url': request.build_absolute_uri(
-                    reverse('pages:download_export', kwargs={
-                        'pk': export_doc.pk,
-                        'token': export_doc.download_token
-                    })
-                ),
-                'format': export_doc.format.upper()
+                'download_url': export_doc.shared_url,
+                'format': export_doc.format.upper(),
+                'hours_remaining': int((export_doc.expiry_date - timezone.now()).total_seconds() / 3600)
             }
 
+            print(f"Email context: {context}")
+            logger.info(f"Email context: {context}")
+
+            # Render email templates
             html_content = render_to_string('emails/export_share.html', context)
             text_content = strip_tags(html_content)
 
-            from django.core.mail import EmailMultiAlternatives
-            from django.conf import settings
-
+            # Create email message
             email = EmailMultiAlternatives(
                 subject=f'Contract Analysis Export - {export_doc.contract.title or export_doc.contract.file_name}',
                 body=text_content,
-                from_email=settings.DEFAULT_FROM_EMAIL,
+                from_email=settings.DEFAULT_FROM_EMAIL,   
                 to=[recipient_email]
             )
+
+            # Attach HTML alternative
             email.attach_alternative(html_content, "text/html")
-            email.send()
 
+            # Send the email
+            print("Sending email...")
+            logger.info("Sending email...")
+            result = email.send()
+            print(f"Email sent result: {result}")
+            logger.info(f"Email sent successfully with result: {result}")
+
+            return True
         except Exception as e:
-            logger.error(f"Error sending share email: {str(e)}")
-            raise
-
-
+            print(f"Error sending share email: {str(e)}")
+            logger.error(f"Error sending share email: {str(e)}", exc_info=True)
+            return False
+    
 class DownloadExportView(View):
     """Handle secure download of shared exports"""
 

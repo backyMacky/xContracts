@@ -1006,17 +1006,16 @@
 
     // Perplexity AI Integration
     document.addEventListener('DOMContentLoaded', function() {
-        // Initialize Perplexity AI integration
+        console.log('Initializing Perplexity AI integration');
         initializePerplexityAI();
     });
     
     // Function to initialize Perplexity AI integration
     function initializePerplexityAI() {
-        console.log('Initializing Perplexity AI');
         // Check if we have a company name to work with
         const companyName = "{{ partner_info.company_name|default:'' }}".trim();
         
-        console.log('Company name from template', { 
+        console.log('Company name for Perplexity integration', { 
             name: companyName, 
             isEmpty: !companyName,
             isNotProvided: companyName === 'Not provided'
@@ -1027,7 +1026,6 @@
             companyName !== 'Not provided' && 
             companyName !== '[name]' && 
             companyName !== 'N/A' && 
-            companyName !== '[name not provided]' &&
             companyName !== 'None') {
             const perplexityCard = document.getElementById('perplexity-card');
             
@@ -1038,7 +1036,21 @@
                 // Fetch company info
                 fetchCompanyInfo(companyName);
             } else {
-                console.error('Perplexity card element not found');
+                console.log('Perplexity card not found, creating it dynamically');
+                // Create perplexity card dynamically
+                const newPerplexityCard = createPerplexityCard();
+                
+                // Find where to insert the card - after partner info card
+                const partnerInfoCard = document.querySelector('.card.shadow.mb-4');
+                if (partnerInfoCard && partnerInfoCard.parentNode) {
+                    partnerInfoCard.parentNode.insertBefore(newPerplexityCard, partnerInfoCard.nextSibling);
+                    console.log('Created and inserted Perplexity card');
+                    
+                    // Fetch company info
+                    fetchCompanyInfo(companyName);
+                } else {
+                    console.error('Could not find partner info card to insert Perplexity card');
+                }
             }
         } else {
             console.log('No valid company name available for Perplexity AI');
@@ -1048,7 +1060,7 @@
                 perplexityCard.style.display = 'none';
             }
         }
-    }
+    }    
 
     // Helper function to show Perplexity errors
     function showPerplexityError(message) {
@@ -1065,8 +1077,58 @@
             errorElement.style.display = 'block';
         }
     }
+
+    // Function to create perplexity card dynamically
+function createPerplexityCard() {
+    const card = document.createElement('div');
+    card.className = 'card shadow mb-4';
+    card.id = 'perplexity-card';
     
+    card.innerHTML = `
+        <div class="card-header bg-gradient-primary py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-center text-white">
+                <i class="fas fa-info-circle me-2"></i>Company Insights
+            </h6>
+            <span class="badge bg-white text-primary">Powered by Perplexity AI</span>
+        </div>
+        <div class="card-body">
+            <div id="perplexity-loading" class="text-center py-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2 text-muted">Gathering company insights...</p>
+            </div>
+            <div id="perplexity-error" class="alert alert-danger" style="display: none;">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <span id="perplexity-error-message">Unable to retrieve company information</span>
+            </div>
+            <div id="perplexity-content" style="display: none;">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="30%">Information Type</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="perplexity-table-body">
+                            <!-- Table content will be populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="perplexity-sources" class="mt-3">
+                    <h6 class="text-primary mb-2">Sources:</h6>
+                    <div id="perplexity-sources-list" class="d-flex flex-wrap gap-2">
+                        <!-- Sources will be populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
     
+    return card;
+}
+
     // Logger utility for compatibility
     const Logger = {
         info: function(category, message, data) {
@@ -1899,74 +1961,81 @@ function getToastIcon(type) {
     
     // Fix Perplexity API call
     function fetchCompanyInfo(companyName) {
-        ContractDebug.log('API', 'Fetching company information', { companyName });
-        performance.mark('perplexity-fetch-start');
-        
-        // Check if name is valid
-        if (!companyName || companyName.length < 2) {
-            ContractDebug.error('API', 'Invalid company name for Perplexity API', { companyName });
-            showPerplexityError('Invalid company name');
+        if (!companyName || companyName === 'Not provided' || companyName === 'N/A') {
+            console.log('Invalid company name, skipping Perplexity API call');
+            showPerplexityError('No valid company name provided');
             return;
         }
         
-        try {
-            ContractDebug.log('API', 'Making Perplexity API request');
-            const options = {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
-                },
-                body: JSON.stringify({
-                    company_name: companyName
-                })
-            };
-            
-            ContractDebug.log('API', 'Sending request to Perplexity API');
-            
-            // Send request to our backend endpoint which handles the Perplexity API call
-            fetch(`/pages/contracts/${window.CONTRACT_ID}/status/`, options)
-                .then(response => {
-                    if (!response.ok) {
-                        return response.text().then(text => {
-                            throw new Error(`Perplexity API error: ${response.status} - ${text}`);
-                        });
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    ContractDebug.log('API', 'Perplexity API responded successfully');
-                    displayCompanyInfo(data);
-                })
-                .catch(error => {
-                    ContractDebug.error('API', 'Error fetching company information', error);
-                    showPerplexityError(error.message || 'Failed to retrieve company information');
-                })
-                .finally(() => {
-                    performance.mark('perplexity-fetch-end');
-                    performance.measure('perplexity-fetch', 'perplexity-fetch-start', 'perplexity-fetch-end');
-                    
-                    const measure = performance.getEntriesByName('perplexity-fetch')[0];
-                    ContractDebug.log('PERFORMANCE', 'Perplexity API fetch complete', { 
-                        duration: `${measure.duration.toFixed(2)}ms` 
-                    });
-                });
-        } catch (error) {
-            ContractDebug.error('API', 'Error in fetch operation', error);
-            showPerplexityError('Error starting API request');
+        console.log('Fetching company information for:', companyName);
+        
+        // Show loading state
+        const loadingElement = document.getElementById('perplexity-loading');
+        const errorElement = document.getElementById('perplexity-error');
+        const contentElement = document.getElementById('perplexity-content');
+        
+        if (loadingElement) loadingElement.style.display = 'block';
+        if (errorElement) errorElement.style.display = 'none';
+        if (contentElement) contentElement.style.display = 'none';
+        
+        // Get contract ID from various sources
+        const contractId = window.CONTRACT_ID || 
+                           document.getElementById('contract-id-field')?.value || 
+                           localStorage.getItem('current_contract_id');
+        
+        if (!contractId) {
+            console.error('No valid contract ID found for Perplexity API call');
+            showPerplexityError('Contract ID not found');
+            return;
         }
+        
+        // Make API request to backend endpoint
+        fetch(`/pages/contracts/${contractId}/status/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            },
+            body: JSON.stringify({ company_name: companyName })
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`Server responded with ${response.status}: ${response.statusText}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Perplexity API response:', data);
+            displayCompanyInfo(data);
+            
+            // Show the company insights card if it was previously hidden
+            const perplexityCard = document.getElementById('perplexity-card');
+            if (perplexityCard) {
+                perplexityCard.style.display = 'block';
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching company information:', error);
+            showPerplexityError(error.message || 'Failed to retrieve company information');
+        });
     }
-    
+
     // Add the missing displayCompanyInfo function
     function displayCompanyInfo(data) {
-        ContractDebug.log('API', 'Displaying company information');
-        
         // Get the content from the Perplexity API response
-        const content = data.response || (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content);
+        const content = data.response || 
+                       (data.choices && data.choices[0] && data.choices[0].message && 
+                        data.choices[0].message.content);
+        
+        if (!content) {
+            showPerplexityError('Received empty response from API');
+            return;
+        }
         
         // Get references if they exist
         const sourceLinks = [];
-        if (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.context && data.choices[0].message.context.documents) {
+        if (data.choices && data.choices[0] && data.choices[0].message && 
+            data.choices[0].message.context && data.choices[0].message.context.documents) {
             sourceLinks.push(...data.choices[0].message.context.documents);
         }
         
@@ -1982,14 +2051,16 @@ function getToastIcon(type) {
         const sourcesContainer = document.getElementById('perplexity-sources-list');
         
         if (!contentElement || !tableBody) {
-            ContractDebug.error('API', 'Missing DOM elements for displaying company info');
+            console.error('Missing DOM elements for displaying company info');
             showPerplexityError('Unable to display company information');
             return;
         }
         
         try {
-            // Extract structured information from the content
-            // Identify sections by looking for common headers/patterns
+            // Clear existing content
+            tableBody.innerHTML = '';
+            
+            // Define sections we want to extract
             const sections = [
                 { name: 'Company Overview', pattern: /company overview|about the company|overview/i },
                 { name: 'Financial Information', pattern: /financial|revenue|profit|income|earnings/i },
@@ -1999,16 +2070,14 @@ function getToastIcon(type) {
                 { name: 'Recent News', pattern: /news|recent|developments|announced/i }
             ];
             
-            // Clear existing content
-            tableBody.innerHTML = '';
-            
             // Split content by paragraphs
             const paragraphs = content.split('\n\n').filter(p => p.trim().length > 0);
             
-            // Create rows for the table
+            // Process each paragraph
             paragraphs.forEach(paragraph => {
                 // Skip if it's just a reference or very short
-                if (paragraph.trim().length < 15 || paragraph.startsWith('Source') || paragraph.startsWith('Reference')) {
+                if (paragraph.trim().length < 15 || paragraph.startsWith('Source') || 
+                    paragraph.startsWith('Reference')) {
                     return;
                 }
                 
@@ -2081,11 +2150,11 @@ function getToastIcon(type) {
             }
             
         } catch (error) {
-            ContractDebug.error('API', 'Error processing company info data', error);
+            console.error('Error processing company info data:', error);
             showPerplexityError('Error processing company information data');
         }
     }
-
+    
     // Helper function to extract sections from unstructured AI response
     function extractSections(content) {
         const sections = {

@@ -467,6 +467,9 @@
                                     <li><a class="dropdown-item" href="{% url 'users:contract_history' %}">
                                         <i class="bi bi-clock-history me-2"></i>Contract History
                                     </a></li>
+                                    <li><a class="dropdown-item" href="{% url 'pages:shared_exports' %}">
+                                        <i class="bi bi-share me-2"></i>Shared Links
+                                    </a></li>
                                     
                                     {% if user.is_superuser %}
                                         <li><div class="dropdown-divider"></div></li>

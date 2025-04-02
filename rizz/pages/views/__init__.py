@@ -32,6 +32,12 @@ from .analytics import ContractAnalyticsView, ContractStatisticsView
 # Export cleanup
 from .export_cleanup import ExportCleanupView
 
+# New shared exports views
+from .shared_exports import (
+    SharedExportsListView, DeleteSharedExportView, 
+    ResendSharedExportView
+)
+
 # Make all views available at the top level
 __all__ = [
     # Utils
@@ -58,4 +64,7 @@ __all__ = [
     
     # Export cleanup
     'ExportCleanupView'
+
+ # Shared exports
+    'SharedExportsListView', 'DeleteSharedExportView', 'ResendSharedExportView',
 ]

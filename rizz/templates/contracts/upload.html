@@ -1080,6 +1080,7 @@
                                     return; // Exit early since we're handling redirect directly
                                 }
                                 
+                                // Regular progress animation
                                 const updateProgress = () => {
                                     if (progress < 90) {
                                         progress += 5;
@@ -1096,7 +1097,71 @@
                                 
                                 const progressInterval = setInterval(updateProgress, 500);
                                 
-                                // Check contract status periodically
+                                // FIXED: Singleton WebSocket Manager
+                                // This function initializes WebSocket only once and manages the connection properly
+                                function initializeWebSocketManager(contractId) {
+                                    // Skip if already initialized or invalid contract ID
+                                    if (window.wsManager || !contractId) {
+                                        console.log('WebSocket manager already exists or invalid contract ID:', 
+                                            { exists: !!window.wsManager, contractId: contractId });
+                                        return null;
+                                    }
+                                    
+                                    console.log('Initializing singleton WebSocket manager with CONTRACT_ID:', contractId);
+                                    
+                                    try {
+                                        // Create exactly one WebSocket manager instance
+                                        window.wsManager = new EnhancedWebSocketManager(contractId, {
+                                            autoConnect: true,
+                                            reconnectOnFailure: true,
+                                            heartbeatInterval: 30000,  // 30-second heartbeat
+                                            reconnectInterval: 3000,   // 3-second reconnect interval
+                                            maxReconnectAttempts: 5    // Stop after 5 attempts
+                                        });
+                                        
+                                        console.log('WebSocket manager created successfully');
+                                        
+                                        // Set up WebSocket event handlers - only once
+                                        window.wsManager.on('message', (data) => {
+                                            try {
+                                                console.log('WebSocket message received:', data);
+                                                
+                                                // Progress updates
+                                                if (data.type === 'progress' && data.progress) {
+                                                    progress = data.progress;
+                                                    progressBar.style.width = `${progress}%`;
+                                                    progressText.textContent = data.message || 'Processing contract...';
+                                                }
+                                                // Contract ready
+                                                else if (data.type === 'ready' || data.type === 'complete') {
+                                                    progressBar.style.width = '100%';
+                                                    progressText.textContent = 'Extraction complete! Redirecting...';
+                                                    
+                                                    // Trigger navigation (handled separately)
+                                                    completeProcessingAndRedirect();
+                                                }
+                                            } catch (error) {
+                                                console.error('Error handling WebSocket message:', error);
+                                            }
+                                        });
+                                        
+                                        // Error and close handlers
+                                        window.wsManager.on('error', (error) => {
+                                            console.error('WebSocket error:', error);
+                                        });
+                                        
+                                        window.wsManager.on('close', () => {
+                                            console.log('WebSocket connection closed');
+                                        });
+                                        
+                                        return window.wsManager;
+                                    } catch (error) {
+                                        console.error('Error initializing WebSocket:', error);
+                                        return null;
+                                    }
+                                }
+                                
+                                // Check contract status periodically with improved error handling
                                 const checkStatus = async () => {
                                     try {
                                         // Use the stored contract ID directly
@@ -1120,6 +1185,7 @@
                                         const statusData = await statusResponse.json();
                                         
                                         if (statusData.status === 'success' && statusData.ready_for_step1 === true) {
+                                            // Contract is ready - prepare for navigation
                                             clearInterval(progressInterval);
                                             clearInterval(statusCheckInterval);
                                             
@@ -1131,82 +1197,8 @@
                                             progressBar.style.width = '100%';
                                             progressText.textContent = 'Extraction complete! Redirecting to analysis...';
                                             
-                                            // Add a small delay to show completion state
-                                            setTimeout(() => {
-                                                // Create transition effect before redirect
-                                                document.body.style.opacity = '0';
-                                                document.body.style.transition = 'opacity 0.5s ease';
-                                                
-                                                // Clear status check interval
-                                                if (window.statusCheckInterval) {
-                                                    clearInterval(window.statusCheckInterval);
-                                                }
-                                                
-                                                // Close WebSocket before navigation
-                                                if (window.wsManager) {
-                                                    console.log('Manually closing WebSocket connection before navigation');
-                                                    try {
-                                                        window.wsManager.close();
-                                                        window.wsManager = null;
-                                                    } catch (e) {
-                                                        console.error('Error closing WebSocket:', e);
-                                                    }
-                                                }
-                                                
-                                                // CRITICAL: Persist contract ID in multiple storage options before navigation
-                                                if (window.CONTRACT_ID) {
-                                                    console.log('Persisting contract ID before navigation:', window.CONTRACT_ID);
-                                                    try {
-                                                        // Add to localStorage and sessionStorage
-                                                        localStorage.setItem('current_contract_id', window.CONTRACT_ID);
-                                                        sessionStorage.setItem('current_contract_id', window.CONTRACT_ID);
-                                                        
-                                                        // Create a hidden form to POST the contract ID to the next page
-                                                        const hiddenForm = document.createElement('form');
-                                                        hiddenForm.method = 'POST';
-                                                        hiddenForm.action = `/pages/contracts/${window.CONTRACT_ID}/extraction/?step=1`;
-                                                        
-                                                        // Add CSRF token
-                                                        const csrfInput = document.createElement('input');
-                                                        csrfInput.type = 'hidden';
-                                                        csrfInput.name = 'csrfmiddlewaretoken';
-                                                        csrfInput.value = document.querySelector('[name=csrfmiddlewaretoken]').value;
-                                                        hiddenForm.appendChild(csrfInput);
-                                                        
-                                                        // Add contract ID
-                                                        const contractInput = document.createElement('input');
-                                                        contractInput.type = 'hidden';
-                                                        contractInput.name = 'contract_id';
-                                                        contractInput.value = window.CONTRACT_ID;
-                                                        hiddenForm.appendChild(contractInput);
-                                                        
-                                                        // Submit the form if GET navigation fails (backup approach)
-                                                        setTimeout(() => {
-                                                            // If we're still on the same page after timeout, try form submission
-                                                            document.body.appendChild(hiddenForm);
-                                                            hiddenForm.submit();
-                                                        }, 2000);
-                                                    } catch (e) {
-                                                        console.error('Error persisting contract ID:', e);
-                                                    }
-                                                }
-                                                
-                                                // Handle direct redirect to extraction step1
-                                                setTimeout(() => {
-                                                    // If we have a redirect URL, use that
-                                                    if (statusData.redirect_url) {
-                                                        window.location.href = statusData.redirect_url;
-                                                    }
-                                                    // Otherwise if we have a contract ID from status update, use that
-                                                    else if (statusData.contract_id) {
-                                                        window.location.href = `/pages/contracts/${statusData.contract_id}/extraction/?step=1`;
-                                                    } 
-                                                    // Fall back to our stored contract ID
-                                                    else {
-                                                        window.location.href = `/pages/contracts/${window.CONTRACT_ID}/extraction/?step=1`;
-                                                    }
-                                                }, 500);
-                                            }, 500);
+                                            // Handle completion and navigation
+                                            completeProcessingAndRedirect(statusData);
                                         } else if (statusData.status === 'success') {
                                             // Update contract ID if server now provides it
                                             if (statusData.contract_id && statusData.contract_id !== window.CONTRACT_ID) {
@@ -1237,102 +1229,94 @@
                                                 }
                                             }
                                             
-                                            // Initialize WebSocket only when processing starts and we have a contract ID
+                                            // FIXED: Initialize WebSocket only once when processing starts
+                                            // Use our singleton function instead of direct initialization
                                             if (!window.wsManager && progress > 0 && window.CONTRACT_ID) {
-                                                try {
-                                                    console.log('Initializing WebSocket with CONTRACT_ID:', window.CONTRACT_ID);
-                                                    
-                                                    // Add a delay to ensure Daphne is ready
-                                                    setTimeout(() => {
-                                                        // Check if the EnhancedWebSocketManager class is available
-                                                        if (typeof EnhancedWebSocketManager === 'undefined') {
-                                                            console.warn('EnhancedWebSocketManager not defined. Using fallback.');
-                                                            // Skip WebSocket initialization but continue with status checks
-                                                        }
-                                                        
-                                                        window.wsManager = new EnhancedWebSocketManager(window.CONTRACT_ID, {
-                                                            heartbeatInterval: 60000,
-                                                            reconnectInterval: 3000,
-                                                            maxReconnectAttempts: 5
-                                                        });
-                                                        console.log('WebSocket manager created successfully');
-                                                        
-                                                        // Set up WebSocket event handlers
-                                                        window.wsManager.on('message', (event) => {
-                                                            try {
-                                                                // Check if event.data exists and is not undefined
-                                                                if (!event.data) {
-                                                                    console.log('Received empty WebSocket message');
-                                                                    return;
-                                                                }
-                                                                
-                                                                // Try to parse as JSON, but handle non-JSON messages gracefully
-                                                                let data;
-                                                                try {
-                                                                    data = JSON.parse(event.data);
-                                                                } catch (parseError) {
-                                                                    console.log('Received non-JSON WebSocket message:', event.data);
-                                                                    return;
-                                                                }
-                                                                
-                                                                console.log('WebSocket message received:', data);
-                                                                if (data.type === 'progress') {
-                                                                    progress = data.progress;
-                                                                    progressBar.style.width = `${progress}%`;
-                                                                    progressText.textContent = data.message || 'Processing contract...';
-                                                                }
-                                                            } catch (error) {
-                                                                console.error('Error handling WebSocket message:', error);
-                                                            }
-                                                        });
-                                                        
-                                                        window.wsManager.on('error', (error) => {
-                                                            console.error('WebSocket error:', error);
-                                                            // Don't show error to user, just log it
-                                                        });
-                                                        
-                                                        window.wsManager.on('close', () => {
-                                                            // Clean up WebSocket when processing is complete
-                                                            if (window.wsManager) {
-                                                                window.wsManager.close();
-                                                                window.wsManager = null;
-                                                            }
-                                                        });
-                                                    }, 1000);
-                                                } catch (error) {
-                                                    console.error('Error initializing WebSocket:', error);
-                                                    
-                                                    // Check if we need to trigger a direct redirect if too many WebSocket errors
-                                                    if (!window.wsErrorCount) {
-                                                        window.wsErrorCount = 1;
-                                                    } else {
-                                                        window.wsErrorCount++;
-                                                    }
-                                                    
-                                                    // After 3 WebSocket errors, force direct redirect
-                                                    if (window.wsErrorCount >= 3) {
-                                                        console.log('Multiple WebSocket errors, triggering direct redirect');
-                                                        window.canDirectRedirect = true;
-                                                        
-                                                        // Clear intervals and redirect
-                                                        clearInterval(progressInterval);
-                                                        clearInterval(statusCheckInterval);
-                                                        
-                                                        progressBar.style.width = '100%';
-                                                        progressText.textContent = 'Complete! Redirecting...';
-                                                        
-                                                        // Delay redirect to show completion
-                                                        setTimeout(() => {
-                                                            window.location.href = `/pages/contracts/${window.CONTRACT_ID}/extraction/?step=1`;
-                                                        }, 1000);
-                                                    }
-                                                }
+                                                // Initialize with a short delay to ensure system is ready
+                                                setTimeout(() => {
+                                                    initializeWebSocketManager(window.CONTRACT_ID);
+                                                }, 500);
                                             }
                                         }
                                     } catch (error) {
                                         console.error("Status check error:", error);
                                     }
                                 };
+                                
+                                // FIXED: Centralized navigation function to avoid duplication
+                                function completeProcessingAndRedirect(statusData) {
+                                    // Create transition effect before redirect
+                                    document.body.style.opacity = '0';
+                                    document.body.style.transition = 'opacity 0.5s ease';
+                                    
+                                    // Close WebSocket before navigation
+                                    if (window.wsManager) {
+                                        console.log('Properly closing WebSocket connection before navigation');
+                                        try {
+                                            // Set navigation flag to prevent reconnection attempts
+                                            window.wsManager.isNavigating = true;
+                                            window.wsManager.close(true);
+                                            window.wsManager = null;
+                                        } catch (e) {
+                                            console.error('Error closing WebSocket:', e);
+                                        }
+                                    }
+                                    
+                                    // CRITICAL: Persist contract ID in multiple storage options before navigation
+                                    if (window.CONTRACT_ID) {
+                                        console.log('Persisting contract ID before navigation:', window.CONTRACT_ID);
+                                        try {
+                                            // Add to localStorage and sessionStorage
+                                            localStorage.setItem('current_contract_id', window.CONTRACT_ID);
+                                            sessionStorage.setItem('current_contract_id', window.CONTRACT_ID);
+                                            
+                                            // Create a hidden form to POST the contract ID to the next page
+                                            const hiddenForm = document.createElement('form');
+                                            hiddenForm.method = 'POST';
+                                            hiddenForm.action = `/pages/contracts/${window.CONTRACT_ID}/extraction/?step=1`;
+                                            
+                                            // Add CSRF token
+                                            const csrfInput = document.createElement('input');
+                                            csrfInput.type = 'hidden';
+                                            csrfInput.name = 'csrfmiddlewaretoken';
+                                            csrfInput.value = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                                            hiddenForm.appendChild(csrfInput);
+                                            
+                                            // Add contract ID
+                                            const contractInput = document.createElement('input');
+                                            contractInput.type = 'hidden';
+                                            contractInput.name = 'contract_id';
+                                            contractInput.value = window.CONTRACT_ID;
+                                            hiddenForm.appendChild(contractInput);
+                                            
+                                            // Submit the form if GET navigation fails (backup approach)
+                                            setTimeout(() => {
+                                                // If we're still on the same page after timeout, try form submission
+                                                document.body.appendChild(hiddenForm);
+                                                hiddenForm.submit();
+                                            }, 2000);
+                                        } catch (e) {
+                                            console.error('Error persisting contract ID:', e);
+                                        }
+                                    }
+                                    
+                                    // Handle direct redirect to extraction step1
+                                    setTimeout(() => {
+                                        let redirectUrl;
+                                        
+                                        // Determine redirect URL with fallbacks
+                                        if (statusData && statusData.redirect_url) {
+                                            redirectUrl = statusData.redirect_url;
+                                        } else if (statusData && statusData.contract_id) {
+                                            redirectUrl = `/pages/contracts/${statusData.contract_id}/extraction/?step=1`;
+                                        } else {
+                                            redirectUrl = `/pages/contracts/${window.CONTRACT_ID}/extraction/?step=1`;
+                                        }
+                                        
+                                        console.log('Redirecting to:', redirectUrl);
+                                        window.location.href = redirectUrl;
+                                    }, 500);
+                                }
                                 
                                 // Start the status checks only if we have a contract ID
                                 if (window.CONTRACT_ID) {

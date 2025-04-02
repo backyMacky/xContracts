@@ -5190,6 +5190,7 @@ class ExportDataView(View):
         except Exception as e:
             logger.error(f"Error creating PDF export: {str(e)}")
             raise Exception(f"Failed to create PDF export: {str(e)}")
+
 class ShareExportView(View):
     def combine_inputs(self, contract):
         """Combines file content, text message, and voice transcript."""

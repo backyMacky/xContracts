@@ -407,7 +407,7 @@
 
 /* Override Bootstrap's default dropdown styling */
 .dropdown-menu {
-  background-color: #f8f9fa;
+  background-color:rgb(21, 22, 22);
   border: 1px solid rgba(0, 0, 0, 0.1);
   box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
 }
@@ -418,7 +418,7 @@
 
 .dropdown-item:hover, .dropdown-item:focus {
   background-color: rgba(79, 70, 229, 0.1);
-  color: #4F46E5;
+  color:rgb(10, 10, 10);
 }
 
 /* Fix export button styling */
@@ -431,70 +431,35 @@
   background-color: #059669;
   border-color: #059669;
 }
-
-/* Ensure navigation consistency */
-.navbar {
-  background-color: #fff;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-}
-
-.navbar-light .navbar-nav .nav-link {
-  color: #1F2937;
-}
-
-.navbar-light .navbar-nav .nav-link:hover, 
-.navbar-light .navbar-nav .nav-link:focus {
-  color: #4F46E5;
-}
-
-.navbar-light .navbar-nav .active > .nav-link, 
-.navbar-light .navbar-nav .nav-link.active {
-  color: #4F46E5;
-  font-weight: 600;
-}
-
-/* Reset conflicts with text-light class */
-.text-light {
-  color: #F3F4F6 !important;
-}
-
-/* Fix any header/footer consistency issues */
-.footer, footer {
-  background-color: #1F2937;
-  color: #F3F4F6;
-}
-
+ 
+ 
 /* Override any conflicting badge styles */
 .badge {
   font-size: 0.85rem;
   padding: 0.5em 0.8em;
   border-radius: 4px;
 }
-
-/* Make sure buttons have consistent styling */
-.btn {
-  border-radius: 0.375rem;
-  padding: 0.5rem 1rem;
-  transition: all 0.3s ease;
-}
-
-/* Fix dropdown background and link colors */
-.dropdown-menu .dropdown-item small {
-  color: #4F46E5 !important;
-}
-
+ 
+ 
 </style>
 {% endblock %}
     {% block page_content %}
     <!-- Bootstrap CSS -->
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 
-<div class="container-fluid bg-light">
-    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+<!-- Main Header -->
+<div class="container-fluid py-4 pt-5 mb-4">
     <div class="row">
         <div class="col-12">
+            <h4 class="text-center mb-4">Contract Analysis step 2</h4>
+            <p class="text-center text-muted">
+                Analyze and review your contract details with AI-powered insights
+            </p>
+        </div>
+    </div>
+</div>
            <!-- Feedback Section & File Management -->
-<div class="container py-2">
+<div class="container py-2 ">
     <div class="row g-2">
         <!-- Feedback Section -->
         <div class="col-12">
@@ -518,27 +483,27 @@
     </div>
 
     <!-- File Management & Sharing -->
-    <div class="text-center my-3">
-        <h4>File Management & Sharing</h4>
-        <p class="text-muted">Manage and share extracted data effortlessly</p>
+<div class="text-center my-3">
+    <h4>File Management & Sharing</h4>
+    <p class="text-muted">Manage and share extracted data effortlessly</p>
+</div>
+
+<div class="row g-3 d-flex justify-content-center">
+    <!-- File Statistics Card -->
+    <div class="col-12 col-md-6 col-lg-4">
+        <div class="card shadow-sm p-3">
+            <i class="fas fa-file-alt fa-2x text-primary mb-2"></i>
+            <h5 class="mb-2">File Statistics</h5>
+            <p class="text-muted small">View details of extracted items, including file name and count of extracted data.</p>
+            <button class="btn btn-primary btn-sm mt-2 w-100" data-bs-toggle="modal" data-bs-target="#statsModal">
+                <i class="fas fa-chart-bar me-1"></i> View Statistics
+            </button>
+        </div>
     </div>
 
-    <div class="row g-3 d-flex justify-content-center">
-        <!-- File Statistics Card -->
-        <div class="col-md-6 col-md-4 text-center">
-            <div class="card shadow-sm p-4">
-                <i class="fas fa-file-alt fa-3x text-primary mb-3"></i>
-                <h5>File Statistics</h5>
-                <p class="text-muted">View details of extracted items, including file name and count of extracted data.</p>
-                <button class="btn btn-primary mt-3" data-bs-toggle="modal" data-bs-target="#statsModal">
-                    <i class="fas fa-chart-bar me-2"></i>View Statistics
-                </button>
-            </div>
-        </div>
-
-<!-- Statistics Modal -->
+    <!-- Statistics Modal -->
 <div class="modal fade" id="statsModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Contract Analysis Statistics</h5>
@@ -546,14 +511,14 @@
             </div>
             <div class="modal-body">
                 <!-- File Info -->
-                <div class="mb-4">
+                <div class="mb-3">
                     <h6 class="border-bottom pb-2">File Information</h6>
                     <div class="row">
-                        <div class="col-md-6">
+                        <div class="col-6">
                             <p><strong>File Name:</strong> {{ contract.file_name }}</p>
                             <p><strong>File Size:</strong> {{ contract.file_size|filesizeformat }}</p>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-6">
                             <p><strong>Upload Date:</strong> {{ contract.uploaded_at|date:"F j, Y" }}</p>
                             <p><strong>Status:</strong> {{ contract.status|title }}</p>
                         </div>
@@ -561,14 +526,14 @@
                 </div>
 
                 <!-- AI Model Stats -->
-                <div class="mb-4">
+                <div class="mb-3">
                     <h6 class="border-bottom pb-2">AI Model Usage</h6>
                     <div class="row">
-                        <div class="col-md-6">
+                        <div class="col-6">
                             <p><strong>Model:</strong> {{ ai_stats.model }}</p>
                             <p><strong>Version:</strong> {{ ai_stats.version }}</p>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-6">
                             <p><strong>Total Tokens:</strong> {{ ai_stats.total_tokens|default:0|floatformat:0 }}</p>
                             <p><strong>API Requests:</strong> {{ ai_stats.total_requests }}</p>
                         </div>
@@ -578,29 +543,29 @@
                 <!-- Extraction Stats -->
                 <div>
                     <h6 class="border-bottom pb-2">Extraction Statistics</h6>
-                    <div class="row">
-                        <div class="col-md-4 text-center">
-                            <div class="p-3 border rounded">
-                                <h3>{{ extraction_stats.total_items }}</h3>
-                                <p class="mb-0">Total Items</p>
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="p-2 border rounded">
+                                <h4>{{ extraction_stats.total_items }}</h4>
+                                <p class="small">Total Items</p>
                             </div>
                         </div>
-                        <div class="col-md-4 text-center">
-                            <div class="p-3 border rounded">
-                                <h3>{{ extraction_stats.categories_count }}</h3>
-                                <p class="mb-0">Categories</p>
+                        <div class="col-4">
+                            <div class="p-2 border rounded">
+                                <h4>{{ extraction_stats.categories_count }}</h4>
+                                <p class="small">Categories</p>
                             </div>
                         </div>
-                        <div class="col-md-4 text-center">
-                            <div class="p-3 border rounded">
-                                <h3>{{ contract.completion_percentage|floatformat:1 }}%</h3>
-                                <p class="mb-0">Completion</p>
+                        <div class="col-4">
+                            <div class="p-2 border rounded">
+                                <h4>{{ contract.completion_percentage|floatformat:1 }}%</h4>
+                                <p class="small">Completion</p>
                             </div>
                         </div>
                     </div>
 
                     <!-- Category Distribution -->
-                    <div class="mt-4">
+                    <div class="mt-3">
                         <h6>Items per Category</h6>
                         <div class="table-responsive">
                             <table class="table table-sm">
@@ -627,47 +592,47 @@
     </div>
 </div>
 
-<div class="col-6 col-md-4">
-    <div class="card shadow-sm p-3 text-center section-card h-100">
-        <i class="fas fa-share-square fa-2x text-primary mb-2"></i>
-        <div class="export-content">
-            <div class="share-section">
-                <!-- Format Selection -->
-                <h5 class="text-center mb-4">Select Export Format</h5>
+    <!-- Export/Share Card -->
+    <div class="col-12 col-md-6 col-lg-4 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body text-center p-4">
+                <i class="fas fa-share-square fa-3x text-primary mb-3"></i>
+                <h5 class="mb-4">Select Export Format</h5>
+                
                 <div class="format-selector">
-                    <button type="button" class="format-option selected" data-format="docx" tabindex="0">
+                    <button type="button" class="format-option selected" data-format="docx">
                         <i class="fas fa-file-word"></i>
                         <span>DOCX</span>
                     </button> 
-                    <button type="button" class="format-option" data-format="json" tabindex="0">
+                    <button type="button" class="format-option" data-format="json">
                         <i class="fas fa-file-code"></i>
                         <span>JSON</span>
                     </button>
                 </div>
+                
                 <form id="shareForm" class="mt-4">
                     {% csrf_token %}
-                    <div class="email-input">
-                        <i class="fas fa-envelope"></i>
-                        <input type="email" 
-                               id="emailInput" 
-                               name="email" 
-                               placeholder="Enter recipient's email address" 
-                               required 
-                               autocomplete="off">
+                    <div class="input-group mb-3">
+                        <span class="input-group-text">
+                            <i class="fas fa-envelope"></i>
+                        </span>
+                        <input type="email" id="emailInput" name="email" class="form-control"
+                               placeholder="Recipient's email" required>
                     </div>
-                    <button type="submit" class="btn btn-share">
+                    <button type="submit" class="btn btn-primary w-100">
                         <i class="fas fa-paper-plane me-2"></i>Share Export
                     </button>
                 </form>
-                <!-- Add a helpful message -->
+                
                 <div class="text-muted small mt-2">
                     <i class="fas fa-info-circle me-1"></i>
-                    Enter the email address of the person you want to share this export with.
+                    Enter email to share this export.
                 </div>
             </div>
         </div>
     </div>
 </div>
+
             <!-- Analysis Section -->
             <div class="container py-5">
                 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -962,35 +927,45 @@
 </div>
     
   
-        <!-- Navigation & Export Section -->
+<!-- Navigation & Export Section -->
 <div class="container py-4">
-    <div class="d-flex justify-content-between">
-        <a href="" class="btn btn-secondary">
-            <i class="fas fa-arrow-left"></i> Previous
-        </a>
-        <div class="dropdown"> <!-- Changed to div with dropdown -->
-            <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="fas fa-file-export me-2"></i>Export As
-            </button>
-            <ul class="dropdown-menu">
-                <li><a class="dropdown-item" href="{% url 'pages:export_data' contract.id 'docx' %}" data-format="docx">
-                    <i class="fas fa-file-word me-2"></i>DOCX</a>
-                </li>
-                <li><a class="dropdown-item" href="{% url 'pages:export_data' contract.id 'json' %}">
-                    <i class="fas fa-file-code me-2"></i>Export as JSON
-                    <small class="d-block text-muted">Machine-readable format with statistics</small>
-                </a>
-                </li>
-            </ul>
+    <div class="row align-items-center">
+        <!-- Back Button (Centered on small screens, left-aligned on large screens) -->
+        <div class="col-12 col-md-6 mb-2 mb-md-0 text-center text-md-start">
+            <a href="" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Previous
+            </a>
+        </div>
+        
+        <!-- Export Dropdown (Centered on small screens, right-aligned on large screens) -->
+        <div class="col-12 col-md-6 text-center text-md-end">
+            <div class="dropdown">
+                <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-file-export me-2"></i> Export As
+                </button>
+                <ul class="dropdown-menu">
+                    <li>
+                        <a class="dropdown-item" href="{% url 'pages:export_data' contract.id 'docx' %}">
+                            <i class="fas fa-file-word me-2"></i> DOCX
+                            <small class="d-block text-muted">DOCX format</small>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="{% url 'pages:export_data' contract.id 'json' %}">
+                            <i class="fas fa-file-code me-2"></i> JSON
+                            <small class="d-block text-muted">JSON format</small>
+                        </a>
+                    </li>
+                </ul>
+            </div>
         </div>
     </div>
-    </div>
 </div>
+
 </div>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
 {% endblock %}
-
 
 {% block extra_js %}
 <script>
@@ -1593,7 +1568,7 @@ function updateTermRow(row, termData) {
     function handleRedoAllTerms() {
         const button = document.getElementById('redoAllTermsBtn');
         if (!button) return;
-    
+        
         const spinner = button.querySelector('.spinner-border');
         
         button.addEventListener('click', async function(e) {
@@ -1606,7 +1581,7 @@ function updateTermRow(row, termData) {
                 // Show loading state
                 this.disabled = true;
                 if (spinner) spinner.classList.remove('d-none');
-    
+                
                 Logger.info('Contract', `Redoing all terms for contract: ${CONTRACT_ID}`);
                 
                 const response = await fetch(`/pages/contracts/${CONTRACT_ID}/terms/redo-all/`, {
@@ -1620,11 +1595,11 @@ function updateTermRow(row, termData) {
                         'update_database': 'true'
                     })
                 });
-    
+                
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
-    
+                
                 const data = await response.json();
                 
                 if (data.status === 'success') {

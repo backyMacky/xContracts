@@ -141,11 +141,19 @@ class EnhancedWebSocketManager {
      * @returns {string} The WebSocket URL
      */
     buildSocketUrl() {
-        this.url = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}/ws/metadata/${this.contractId}/`;
+        // Ensure contractId is valid before building URL
+        if (!this.contractId || this.contractId === "default" || this.contractId === "undefined") {
+            console.error(`[WebSocket] Invalid contract ID for URL building: ${this.contractId}`);
+            this.url = null;
+            return null;
+        }
+        
+        // Use the same format across all files to ensure consistency
+        this.url = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}/ws/pages/${this.contractId}/`;
+        
         console.log(`[WebSocket] Built WebSocket URL: ${this.url}`);
         return this.url;
     }
-
     /**
      * Connect to the WebSocket server
      */

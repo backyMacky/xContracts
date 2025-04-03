@@ -15,7 +15,7 @@ client = OpenAI(api_key=settings.OPENAI_API_KEY)
 
 class MetadataConsumer(AsyncWebsocketConsumer):
     async def connect(self):
-        self.contract_id = self.scope['url_route']['kwargs']['contract_id']
+        self.contract_id = self.scope['url_route']['kwargs'].get('contract_id', 'default')
         self.room_group_name = f'contract_{self.contract_id}'
 
         # Join room group
@@ -24,6 +24,9 @@ class MetadataConsumer(AsyncWebsocketConsumer):
             self.channel_name
         )
 
+        # Log connection attempt
+        print(f"WebSocket connection attempt for contract {self.contract_id}")
+        
         await self.accept()
         
         # Send connection confirmation
@@ -32,7 +35,7 @@ class MetadataConsumer(AsyncWebsocketConsumer):
             'contract_id': self.contract_id
         }))
         
-        logger.info(f"WebSocket connection established for contract {self.contract_id}")
+        print(f"WebSocket connection established for contract {self.contract_id}")
 
     async def disconnect(self, close_code):
         # Leave room group
@@ -132,7 +135,6 @@ class MetadataConsumer(AsyncWebsocketConsumer):
                 'error_type': 'processing_error',
                 'message': f'Error processing your message: {str(e)}'
             }))
-
 
     async def handle_heartbeat(self):
         """Handle heartbeat message"""
@@ -364,6 +366,9 @@ class PageConsumer(AsyncWebsocketConsumer):
                         'data': update_data
                     }
                 )
+            
+            elif message_type == 'chat_message':
+                await self.handle_chat_message(data)
             
             elif message_type == 'heartbeat':
                 # Handle heartbeat

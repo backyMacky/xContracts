@@ -547,6 +547,59 @@
 <script type="module" src="{% static 'assets/js/websocket.js' %}"></script>
 <script type="module" src="{% static 'assets/js/ext_websocket.js' %}"></script>
 <script type="module" src="{% static 'assets/js/contract_status.js' %}"></script>
+<script>
+    // CRITICAL FIX: Ensure contractId is available BEFORE any scripts load
+    (function() {
+        // First check for POST data with contract_id
+        const postData = {};
+        const formData = new FormData(document.querySelector('form'));
+        if (formData) {
+            for (const [key, value] of formData.entries()) {
+                postData[key] = value;
+            }
+        }
+        
+        // Check form POST data first, then try URL path
+        if (postData.contract_id) {
+            window.CONTRACT_ID = postData.contract_id;
+            console.log('[PRE-LOAD] Found contract ID in POST data:', window.CONTRACT_ID);
+        } else {
+            // Extract from URL path immediately
+            const urlPath = window.location.pathname;
+            const contractIdMatch = urlPath.match(/\/pages\/contracts\/(\d+)/) || urlPath.match(/\/contracts\/(\d+)/);
+            if (contractIdMatch && contractIdMatch[1]) {
+                // Set as a global variable immediately
+                window.CONTRACT_ID = contractIdMatch[1];
+                console.log("[PRE-LOAD] Extracted contract ID from URL path:", window.CONTRACT_ID);
+            } else {
+                console.warn("[PRE-LOAD] No contract ID in URL path");
+                
+                // Final fallback: check storage
+                window.CONTRACT_ID = localStorage.getItem('current_contract_id') || 
+                                   sessionStorage.getItem('current_contract_id');
+                                   
+                if (window.CONTRACT_ID) {
+                    console.log("[PRE-LOAD] Retrieved contract ID from storage:", window.CONTRACT_ID);
+                }
+            }
+        }
+        
+        // Create ChatConfig immediately
+        if (window.CONTRACT_ID) {
+            window.ChatConfig = {
+                contractId: window.CONTRACT_ID
+            };
+            
+            // Store in storage for other scripts and pages
+            try {
+                localStorage.setItem('current_contract_id', window.CONTRACT_ID);
+                sessionStorage.setItem('current_contract_id', window.CONTRACT_ID);
+            } catch(e) {
+                console.error("[PRE-LOAD] Error saving contract ID:", e);
+            }
+        }
+    })();
+</script>
 
 <script>
     // Add global error handling for WebSocket JSON parse errors
@@ -998,19 +1051,47 @@
                         
                         // Explicitly trigger processing start via a separate request
                         if (window.CONTRACT_ID) {
+                            console.log("Attempting to trigger processing for contract ID:", window.CONTRACT_ID);
+                            
+                            // Create a simple data structure to send
+                            const data = { 
+                                start_processing: true,
+                                contract_id: window.CONTRACT_ID
+                            };
+                            
+                            console.log("POST data being sent:", data);
+                            
+                            // Send with better error handling
                             fetch(`/pages/contracts/${window.CONTRACT_ID}/status/`, {
-                                method: 'POST',  // Use POST to signal processing should start
+                                method: 'POST',
                                 headers: {
                                     'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
                                     'Content-Type': 'application/json',
-                                    'X-Start-Processing': 'true'  // Signal to start processing
+                                    'X-Requested-With': 'XMLHttpRequest'
                                 },
-                                body: JSON.stringify({ start_processing: true })
+                                body: JSON.stringify(data)
                             })
-                            .then(procResponse => procResponse.json())
-                            .catch(err => console.error('Error triggering processing:', err));
+                            .then(response => {
+                                console.log("POST response status:", response.status);
+                                
+                                if (!response.ok) {
+                                    return response.text().then(text => {
+                                        console.error(`POST error (${response.status}):`, text);
+                                        throw new Error(`Server responded with ${response.status}: ${text}`);
+                                    });
+                                }
+                                
+                                return response.json();
+                            })
+                            .then(data => {
+                                console.log("POST success response:", data);
+                            })
+                            .catch(err => {
+                                console.error("POST error:", err.message);
+                                // Continue with normal flow despite error
+                            });
                         }
-                        
+
                         // Show single success message with Swal
                         Swal.fire({
                             title: 'Upload Successful!',
@@ -1096,8 +1177,7 @@
                                 };
                                 
                                 const progressInterval = setInterval(updateProgress, 500);
-                                
-                                // FIXED: Singleton WebSocket Manager
+
                                 // This function initializes WebSocket only once and manages the connection properly
                                 function initializeWebSocketManager(contractId) {
                                     // Skip if already initialized or invalid contract ID
@@ -1116,42 +1196,21 @@
                                             reconnectOnFailure: true,
                                             heartbeatInterval: 30000,  // 30-second heartbeat
                                             reconnectInterval: 3000,   // 3-second reconnect interval
-                                            maxReconnectAttempts: 5    // Stop after 5 attempts
+                                            maxReconnectAttempts: 5,   // Stop after 5 attempts
+                                            urlFormat: window.WEBSOCKET_URL_FORMAT || 'pages' // Use pages format
                                         });
                                         
                                         console.log('WebSocket manager created successfully');
                                         
-                                        // Set up WebSocket event handlers - only once
-                                        window.wsManager.on('message', (data) => {
-                                            try {
-                                                console.log('WebSocket message received:', data);
-                                                
-                                                // Progress updates
-                                                if (data.type === 'progress' && data.progress) {
-                                                    progress = data.progress;
-                                                    progressBar.style.width = `${progress}%`;
-                                                    progressText.textContent = data.message || 'Processing contract...';
-                                                }
-                                                // Contract ready
-                                                else if (data.type === 'ready' || data.type === 'complete') {
-                                                    progressBar.style.width = '100%';
-                                                    progressText.textContent = 'Extraction complete! Redirecting...';
-                                                    
-                                                    // Trigger navigation (handled separately)
-                                                    completeProcessingAndRedirect();
-                                                }
-                                            } catch (error) {
-                                                console.error('Error handling WebSocket message:', error);
-                                            }
+                                        // Add connection status log for debugging
+                                        window.wsManager.on('connected', () => {
+                                            console.log(`[WebSocket] Successfully connected to ${window.wsManager.url}`);
                                         });
                                         
-                                        // Error and close handlers
                                         window.wsManager.on('error', (error) => {
-                                            console.error('WebSocket error:', error);
-                                        });
-                                        
-                                        window.wsManager.on('close', () => {
-                                            console.log('WebSocket connection closed');
+                                            console.error('[WebSocket] Connection error:', error);
+                                            // Fall back to polling if WebSocket fails
+                                            console.log('[WebSocket] Falling back to polling status API');
                                         });
                                         
                                         return window.wsManager;
@@ -1160,7 +1219,7 @@
                                         return null;
                                     }
                                 }
-                                
+
                                 // Check contract status periodically with improved error handling
                                 const checkStatus = async () => {
                                     try {

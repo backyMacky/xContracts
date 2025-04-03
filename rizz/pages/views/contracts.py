@@ -200,38 +200,92 @@ class ContractStatusView(View):
     def post(self, request, contract_id):
         """
         Handle POST requests for contract status
-        This method handles company information requests from the Perplexity API
         """
         try:
-            # Get the company name from the request
-            try:
-                data = json.loads(request.body)
-                company_name = data.get('company_name')
-            except json.JSONDecodeError:
-                # Fallback to form data
+            # Log request details for debugging
+            logger.info(f"POST request to /contracts/{contract_id}/status/")
+            logger.debug(f"Content-Type: {request.content_type}")
+            logger.debug(f"Request headers: {dict(request.headers)}")
+
+            # Parse the request data based on content type
+            if request.content_type and 'application/json' in request.content_type:
+                try:
+                    data = json.loads(request.body)
+                    # Log parsed data
+                    logger.debug(f"Parsed JSON data: {data}")
+
+                    # Handle start_processing request
+                    if data.get('start_processing'):
+                        contract = get_object_or_404(Contract, id=contract_id)
+                        # Update contract status to processing
+                        contract.status = 'processing'
+                        contract.save()
+                        return JsonResponse({
+                            'status': 'success',
+                            'message': 'Contract processing started',
+                            'contract_id': contract_id
+                        })
+
+                    # Handle company_name request for Perplexity API
+                    company_name = data.get('company_name')
+                    if company_name:
+                        logger.info(f"Calling Perplexity API for company: {company_name}")
+                        perplexity_response = self.call_perplexity_api(company_name)
+                        logger.debug(f"Perplexity API response keys: {list(perplexity_response.keys())}")
+
+                        # Return response
+                        return JsonResponse({
+                            'status': 'success',
+                            'choices': perplexity_response.get('choices', []),
+                            'response': perplexity_response.get('choices', [{}])[0].get('message', {}).get('content', '')
+                        })
+
+                    return JsonResponse({
+                        'status': 'error',
+                        'message': 'Missing required parameters'
+                    }, status=400)
+
+                except json.JSONDecodeError:
+                    logger.error(f"JSON decode error")
+                    return JsonResponse({
+                        'status': 'error',
+                        'message': 'Invalid JSON data'
+                    }, status=400)
+            else:
+                # Handle form data
+                if request.POST.get('start_processing'):
+                    contract = get_object_or_404(Contract, id=contract_id)
+                    contract.status = 'processing'
+                    contract.save()
+                    return JsonResponse({
+                        'status': 'success',
+                        'message': 'Contract processing started',
+                        'contract_id': contract_id
+                    })
+
                 company_name = request.POST.get('company_name')
-            
-            if not company_name:
+                if company_name:
+                    logger.info(f"Calling Perplexity API for company (form): {company_name}")
+                    perplexity_response = self.call_perplexity_api(company_name)
+
+                    return JsonResponse({
+                        'status': 'success',
+                        'choices': perplexity_response.get('choices', []),
+                        'response': perplexity_response.get('choices', [{}])[0].get('message', {}).get('content', '')
+                    })
+
                 return JsonResponse({
                     'status': 'error',
-                    'message': 'Company name is required'
+                    'message': 'Missing required parameters'
                 }, status=400)
-            
-            # Call the Perplexity API
-            perplexity_response = self.call_perplexity_api(company_name)
-            
-            return JsonResponse({
-                'status': 'success',
-                'choices': perplexity_response.get('choices', []),
-                'response': perplexity_response.get('choices', [{}])[0].get('message', {}).get('content', '')
-            })
-            
+
         except Exception as e:
-            logger.error(f"Error in company info request: {str(e)}")
+            logger.error(f"Error in company info request: {str(e)}", exc_info=True)
             return JsonResponse({
                 'status': 'error',
                 'message': str(e)
             }, status=500)
+    
     
     def call_perplexity_api(self, company_name):
         """Call the Perplexity AI API to get company information."""
@@ -239,43 +293,65 @@ class ContractStatusView(View):
         url = "https://api.perplexity.ai/chat/completions"
         
         payload = {
-            "temperature": 0.2,
-            "top_p": 0.9,
-            "return_images": False,
-            "return_related_questions": False,
-            "top_k": 0,
-            "stream": False,
-            "presence_penalty": 0,
-            "frequency_penalty": 1,
             "model": "sonar",
             "messages": [
                 {
-                    "content": f"Compile information about company: {company_name}",
-                    "role": "user"
+                    "role": "system",
+                    "content": "You're a financial research assistant providing detailed information about companies. Format your response as factual statements organized by categories: Company Overview, Financial Information, Key Leadership, Industry Position, and Recent Developments."
                 },
                 {
-                    "role": "system",
-                    "content": "you're c-suite researcher paid to obtain financial and other information about the mentioned company - financial, dates, important persons, stock info - for procurement and C-suite"
+                    "role": "user",
+                    "content": f"Provide comprehensive company information about {company_name}. Include founding date, headquarters, business model, products/services, revenue/profit figures, market position, competitive landscape, and recent news."
                 }
-            ]
+            ],
+            "temperature": 0.2,
+            "max_tokens": 1000,
+            "top_p": 0.9,
+            "stream": False
         }
         
         headers = {
             "Authorization": "Bearer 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",
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "Accept": "application/json"
         }
         
         try:
-            response = requests.post(url, json=payload, headers=headers)
+            response = requests.post(url, json=payload, headers=headers, timeout=15)
             
             # Check for successful response
             if response.status_code == 200:
                 return response.json()
             else:
-                raise Exception(f"Perplexity API error: {response.status_code} - {response.text}")
+                error_msg = f"Perplexity API error: {response.status_code}"
+                if response.text:
+                    try:
+                        error_data = response.json()
+                        error_msg += f" - {json.dumps(error_data)}"
+                    except:
+                        error_msg += f" - {response.text}"
+                
+                return {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": f"Error fetching company information: {error_msg}"
+                            }
+                        }
+                    ]
+                }
         except Exception as e:
             logger.error(f"Perplexity API error: {str(e)}")
-            return {"choices": [{"message": {"content": f"Error fetching company information: {str(e)}"}}]}
+            return {
+                "choices": [
+                    {
+                        "message": {
+                            "content": f"Error fetching company information: {str(e)}"
+                        }
+                    }
+                ]
+            }
+    
     
     def _calculate_processing_percentage(self, contract):
         """

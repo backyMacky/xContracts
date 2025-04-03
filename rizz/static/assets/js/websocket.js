@@ -48,7 +48,9 @@ class WebSocketManager {
             return null;
         }
         
-        this.url = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}/ws/metadata/${this.contractId}/`;
+        // Use the correct format matching your URL pattern
+        this.url = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}/ws/pages/${this.contractId}/`;
+        
         console.log(`[WebSocket] Built WebSocket URL: ${this.url}`);
         return this.url;
     }

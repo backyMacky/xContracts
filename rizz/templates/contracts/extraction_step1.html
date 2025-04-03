@@ -620,7 +620,7 @@
 {% if partner_info.company_name and partner_info.company_name != "Not provided" %}
 <div class="card shadow mb-4" id="perplexity-card" style="display: none;">
     <div class="card-header bg-gradient-primary py-3 d-flex justify-content-between align-items-center">
-        <h6 class="m-0 font-weight-bold text-center text-white"><i class="fas fa-info-circle me-2"></i>Company Insights</h6>
+        <h6 class="m-0 font-weight-bold text-center"><i class="fas fa-info-circle me-2"></i>Company Insights</h6>
         <span class="badge bg-white text-primary">Powered by Perplexity AI</span>
     </div>
     <div class="card-body">
@@ -1012,8 +1012,12 @@
     
     // Function to initialize Perplexity AI integration
     function initializePerplexityAI() {
+        console.log('Initializing Perplexity AI integration');
+        
         // Check if we have a company name to work with
-        const companyName = "{{ partner_info.company_name|default:'' }}".trim();
+        const companyName = document.querySelector('.info-item .text-info')?.textContent || 
+                           document.querySelector('[data-company-name]')?.dataset.companyName || 
+                           "{{ partner_info.company_name|default:'' }}".trim();
         
         console.log('Company name for Perplexity integration', { 
             name: companyName, 
@@ -1060,7 +1064,7 @@
                 perplexityCard.style.display = 'none';
             }
         }
-    }    
+    }
 
     // Helper function to show Perplexity errors
     function showPerplexityError(message) {
@@ -1075,6 +1079,24 @@
         if (errorElement && errorMessageElement) {
             errorMessageElement.textContent = message;
             errorElement.style.display = 'block';
+        } else {
+            // Fallback if error elements don't exist
+            console.error('Perplexity API Error:', message);
+            // Create the error element if it doesn't exist
+            const perplexityCard = document.getElementById('perplexity-card');
+            if (perplexityCard && !errorElement) {
+                const cardBody = perplexityCard.querySelector('.card-body');
+                if (cardBody) {
+                    const newErrorElement = document.createElement('div');
+                    newErrorElement.id = 'perplexity-error';
+                    newErrorElement.className = 'alert alert-danger';
+                    newErrorElement.innerHTML = `
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <span id="perplexity-error-message">${message}</span>
+                    `;
+                    cardBody.appendChild(newErrorElement);
+                }
+            }
         }
     }
 
@@ -1086,7 +1108,7 @@ function createPerplexityCard() {
     
     card.innerHTML = `
         <div class="card-header bg-gradient-primary py-3 d-flex justify-content-between align-items-center">
-            <h6 class="m-0 font-weight-bold text-center text-white">
+            <h6 class="m-0 font-weight-bold text-center">
                 <i class="fas fa-info-circle me-2"></i>Company Insights
             </h6>
             <span class="badge bg-white text-primary">Powered by Perplexity AI</span>
@@ -1144,22 +1166,27 @@ function createPerplexityCard() {
     
     // MULTI-SOURCE CONTRACT ID RESOLUTION
     function resolveContractId() {
-        ContractDebug.log('ID-RESOLUTION', 'Resolving contract ID from multiple sources');
+        console.log('Resolving contract ID from multiple sources');
         
         // Try all possible sources for contract ID
         const hiddenField = document.getElementById('contract-id-field')?.value;
         const templateVar = "{{ contract.id }}";
         const windowVar = window.CONTRACT_ID;
-        const urlParam = new URLSearchParams(window.location.search).get('contract_id') || ContractDebug.extractContractIdFromUrl();
+        const urlParam = new URLSearchParams(window.location.search).get('contract_id');
+        const urlPath = window.location.pathname;
+        const urlMatch = urlPath.match(/\/contracts\/(\d+)/);
+        const pathContractId = urlMatch ? urlMatch[1] : null;
         const localStorageValue = localStorage.getItem('current_contract_id');
         const sessionStorageValue = sessionStorage.getItem('current_contract_id');
         
-        ContractDebug.log('ID-RESOLUTION', 'Available sources', {
-            hiddenField, templateVar, windowVar, urlParam, localStorageValue, sessionStorageValue
+        console.log('Available sources', {
+            hiddenField, templateVar, windowVar, urlParam, pathContractId, 
+            localStorageValue, sessionStorageValue
         });
         
         // Prioritize in this order
         const resolvedId = hiddenField || 
+                         pathContractId || 
                          urlParam || 
                          windowVar || 
                          localStorageValue || 
@@ -1167,12 +1194,12 @@ function createPerplexityCard() {
                          templateVar;
         
         if (!resolvedId || resolvedId === "undefined" || resolvedId === "") {
-            ContractDebug.error('ID-RESOLUTION', 'Failed to resolve valid contract ID from any source');
+            console.error('Failed to resolve valid contract ID from any source');
             return null;
         }
         
         // Success - store in all available storage mechanisms for redundancy
-        ContractDebug.log('ID-RESOLUTION', 'Successfully resolved contract ID', resolvedId);
+        console.log('Successfully resolved contract ID', resolvedId);
         
         // Store in window variable
         window.CONTRACT_ID = resolvedId;
@@ -1181,14 +1208,14 @@ function createPerplexityCard() {
         try {
             localStorage.setItem('current_contract_id', resolvedId);
         } catch (e) {
-            ContractDebug.error('STORAGE', 'Failed to save contract ID to localStorage', e);
+            console.error('Failed to save contract ID to localStorage', e);
         }
         
         // Store in session storage for current session persistence
         try {
             sessionStorage.setItem('current_contract_id', resolvedId);
         } catch (e) {
-            ContractDebug.error('STORAGE', 'Failed to save contract ID to sessionStorage', e);
+            console.error('Failed to save contract ID to sessionStorage', e);
         }
         
         // Update hidden field if it's empty or different
@@ -1196,7 +1223,7 @@ function createPerplexityCard() {
             const field = document.getElementById('contract-id-field');
             if (field) {
                 field.value = resolvedId;
-                ContractDebug.log('UPDATE', 'Updated hidden input field with resolved contract ID', resolvedId);
+                console.log('Updated hidden input field with resolved contract ID', resolvedId);
             }
         }
         
@@ -1205,8 +1232,8 @@ function createPerplexityCard() {
     
     // First ensure CONTRACT_ID is available globally - use our multi-source resolution
     window.CONTRACT_ID = resolveContractId();
-    ContractDebug.log('INIT', 'Initialized CONTRACT_ID', window.CONTRACT_ID);
-    
+    console.log('Initialized CONTRACT_ID', window.CONTRACT_ID);
+
     // Try to retrieve unique view link from localStorage if available
     try {
         window.UNIQUE_VIEW_LINK = localStorage.getItem(`contract_view_link_${window.CONTRACT_ID}`);
@@ -1594,49 +1621,44 @@ function getToastIcon(type) {
   }
 }
     // Initialize WebSocket only once with proper connection handling
-    document.addEventListener('DOMContentLoaded', function() {
-        // Initialize WebSocket Manager
-        if (!window.wsManager) {
-            const contractId = window.CONTRACT_ID;
-            if (!contractId) {
-                console.error('Contract ID not found');
-                return;
-            }
-
-            // Create WebSocket URL based on current protocol (ws:// or wss://)
-            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-            const wsHost = window.location.host;
-            const wsUrl = `${wsProtocol}//${wsHost}/ws/metadata/${contractId}/`;
-
-            // Create Enhanced WebSocket manager
-            window.wsManager = new EnhancedWebSocketManager(contractId, {
-                autoConnect: true,
-                reconnectOnFailure: true,
-                reconnectInterval: 3000,
-                maxReconnectAttempts: 5,
-                heartbeatInterval: 120000 // 120 seconds
-            });
-
-            // Set up event handlers
-            window.wsManager.on('connected', function() {
-                console.log('WebSocket connected successfully');
-                // Enable the chat form once connected
-                const submitButton = document.querySelector('#context-form button[type="submit"]');
-                if (submitButton) submitButton.disabled = false;
-            });
-
-            window.wsManager.on('disconnected', function() {
-                console.log('WebSocket disconnected');
-                // Disable the chat form when disconnected
-                const submitButton = document.querySelector('#context-form button[type="submit"]');
-                if (submitButton) submitButton.disabled = true;
-            });
-
-            window.wsManager.on('error', function(error) {
-                console.error('WebSocket error:', error);
-                addMessageToChat('Connection error. Please try again in a moment.', 'ai', true);
-            });
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize WebSocket Manager using the singleton pattern
+    if (!window.wsManager) {
+        const contractId = window.CONTRACT_ID;
+        if (!contractId) {
+            console.error('Contract ID not found');
+            return;
         }
+
+        // Get or create the singleton instance of WebSocketManager
+        window.wsManager = EnhancedWebSocketManager.getInstance(contractId, {
+            autoConnect: true,
+            reconnectOnFailure: true,
+            reconnectInterval: 3000,
+            maxReconnectAttempts: 5,
+            heartbeatInterval: 120000 // 120 seconds
+        });
+
+        // Set up event handlers
+        window.wsManager.on('connected', function() {
+            console.log('WebSocket connected successfully');
+            // Enable the chat form once connected
+            const submitButton = document.querySelector('#context-form button[type="submit"]');
+            if (submitButton) submitButton.disabled = false;
+        });
+
+        window.wsManager.on('disconnected', function() {
+            console.log('WebSocket disconnected');
+            // Disable the chat form when disconnected
+            const submitButton = document.querySelector('#context-form button[type="submit"]');
+            if (submitButton) submitButton.disabled = true;
+        });
+
+        window.wsManager.on('error', function(error) {
+            console.error('WebSocket error:', error);
+            addMessageToChat('Connection error. Please try again in a moment.', 'ai', true);
+        });
+    }
 
         // Initialize chat form handling
         const chatForm = document.getElementById('context-form');
@@ -1989,6 +2011,14 @@ function getToastIcon(type) {
             return;
         }
         
+        // Function to get CSRF token
+        function getCsrfToken() {
+            return document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
+                   document.cookie.split('; ')
+                    .find(row => row.startsWith('csrftoken='))
+                    ?.split('=')[1];
+        }
+        
         // Make API request to backend endpoint
         fetch(`/pages/contracts/${contractId}/status/`, {
             method: 'POST',
@@ -2006,6 +2036,12 @@ function getToastIcon(type) {
         })
         .then(data => {
             console.log('Perplexity API response:', data);
+            
+            // Check if the response contains an error message
+            if (data.status === 'error') {
+                throw new Error(data.message || 'Unknown error');
+            }
+            
             displayCompanyInfo(data);
             
             // Show the company insights card if it was previously hidden
@@ -2019,7 +2055,6 @@ function getToastIcon(type) {
             showPerplexityError(error.message || 'Failed to retrieve company information');
         });
     }
-
     // Add the missing displayCompanyInfo function
     function displayCompanyInfo(data) {
         // Get the content from the Perplexity API response
@@ -2090,8 +2125,10 @@ function getToastIcon(type) {
                     }
                 }
                 
-                // Convert markdown to HTML
-                const htmlContent = markdownToHtml(paragraph);
+                // Convert markdown to HTML if function exists
+                const htmlContent = typeof markdownToHtml === 'function' ? 
+                                   markdownToHtml(paragraph) : 
+                                   paragraph;
                 
                 // Create table row
                 const row = document.createElement('tr');
@@ -2101,6 +2138,11 @@ function getToastIcon(type) {
                 `;
                 tableBody.appendChild(row);
             });
+            
+            // If no data was added, show an error message
+            if (tableBody.children.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="2" class="text-center text-muted">No company information available</td></tr>`;
+            }
             
             // Show the content
             contentElement.style.display = 'block';

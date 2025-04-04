@@ -156,34 +156,124 @@ class ContractExtractionView(View):
                 'contract': contract,
                 'CONTRACT_ID': contract_id  
             }
-            combined_text = self.combine_inputs(contract)
-            if not combined_text:
-                raise Exception("No text could be extracted from the contract")
-    
+            
+            # For both steps, first check if we already have processed data in the database
             if step == '1':
-                # Extract partner information from the actual contract text
+                # Check if we already have partner info and deliverables in the database
+                partner_info_clause = ContractClause.objects.filter(
+                    contract=contract,
+                    title='Partner Information'
+                ).first()
+                
+                deliverables = ContractClause.objects.filter(
+                    contract=contract,
+                    key_deliverables__isnull=False
+                )
+                
+                standard_clauses = ContractClause.objects.filter(
+                    contract=contract,
+                    clause_type='standard'
+                ).exclude(title='Partner Information').exclude(key_deliverables__isnull=False)
+                
+                advanced_clauses = ContractClause.objects.filter(
+                    contract=contract,
+                    clause_type='advanced'
+                )
+                
+                # If we have all the needed data, use it instead of re-extracting
+                if partner_info_clause and deliverables.exists() and standard_clauses.exists():
+                    # Extract partner info from the clause
+                    try:
+                        partner_info = json.loads(partner_info_clause.content)
+                    except (json.JSONDecodeError, TypeError):
+                        partner_info = {
+                            'company_name': partner_info_clause.contractual_parties or 'Not specified',
+                            'address': 'Not specified',
+                            'phone': 'Not specified',
+                            'email': 'Not specified'
+                        }
+                    
+                    # Process deliverables
+                    deliverables_data = []
+                    for deliv in deliverables:
+                        if isinstance(deliv.key_deliverables, dict) and 'items' in deliv.key_deliverables:
+                            for item in deliv.key_deliverables['items']:
+                                if isinstance(item, dict):
+                                    deliverables_data.append({
+                                        'title': item.get('title', deliv.title),
+                                        'description': item.get('description', deliv.content),
+                                        'timeline': item.get('timeline', 'Not specified'),
+                                        'status': item.get('status', 'pending')
+                                    })
+                        else:
+                            deliverables_data.append({
+                                'title': deliv.title,
+                                'description': deliv.content,
+                                'timeline': 'Not specified',
+                                'status': 'pending'
+                            })
+                    
+                    # Process standard clauses
+                    standard_clauses_data = []
+                    for clause in standard_clauses:
+                        standard_clauses_data.append({
+                            'title': clause.title,
+                            'content': clause.content,
+                            'payment_term': clause.payment_term,
+                            'start_date': clause.start_date,
+                            'end_date': clause.end_date,
+                            'contractual_parties': clause.contractual_parties
+                        })
+                    
+                    # Process advanced clauses
+                    advanced_clauses_data = []
+                    for clause in advanced_clauses:
+                        advanced_clauses_data.append({
+                            'title': clause.title,
+                            'content': clause.content,
+                            'minimum_commitment': clause.minimum_commitment,
+                            'volume_discounts': clause.volume_discounts,
+                            'governing_law': clause.governing_law
+                        })
+                    
+                    # Store in session for compatibility with existing code
+                    request.session[f'partner_info_{contract_id}'] = self.serialize_for_session(partner_info)
+                    request.session[f'deliverables_{contract_id}'] = self.serialize_for_session(deliverables_data)
+                    request.session[f'standard_clauses_{contract_id}'] = self.serialize_for_session(standard_clauses_data)
+                    request.session[f'advanced_clauses_{contract_id}'] = self.serialize_for_session(advanced_clauses_data)
+                    
+                    # Update context
+                    context.update({
+                        'partner_info': partner_info,
+                        'deliverables': deliverables_data,
+                        'standard_clauses': standard_clauses_data,
+                        'advanced_clauses': advanced_clauses_data
+                    })
+                    
+                    logger.info(f"Using existing Step 1 data from database for contract {contract_id}")
+                    return render(request, self.template_name_step1, context)
+                
+                # If we don't have the data, extract it from the contract text
+                combined_text = self.combine_inputs(contract)
+                if not combined_text:
+                    raise Exception("No text could be extracted from the contract")
+                
+                # Extract partner information
                 partner_info = self.extract_partner_info(combined_text)
                 context.update({'partner_info': partner_info})
     
-                # Store partner info in session with serialization
+                # Store partner info
                 request.session[f'partner_info_{contract_id}'] = self.serialize_for_session(partner_info)
-                
-                # Also save to database for persistence across steps
                 self.save_partner_info_to_db(contract, partner_info)
     
-                # Extract deliverables with enhanced focus
+                # Extract deliverables
                 deliverables = self.extract_deliverables(combined_text, contract_id)
-                
-                # Store deliverables in session with serialization
                 request.session[f'deliverables_{contract_id}'] = self.serialize_for_session(deliverables)
-                
-                # Also save deliverables to database
                 self.save_deliverables_to_db(contract, deliverables)
     
-                # Extract standard clauses without duplication
+                # Extract standard clauses
                 standard_clauses = []
                 payment_term_added = False
-    
                 raw_clauses = self.extract_standard_clauses(combined_text)
     
                 for clause in raw_clauses:
@@ -198,11 +288,9 @@ class ContractExtractionView(View):
                 # Extract advanced clauses
                 advanced_clauses = self.extract_advanced_clauses(combined_text)
     
-                # Store clauses in session with serialization
+                # Store clauses
                 request.session[f'standard_clauses_{contract_id}'] = self.serialize_for_session(standard_clauses)
                 request.session[f'advanced_clauses_{contract_id}'] = self.serialize_for_session(advanced_clauses)
-                
-                # Also save both types of clauses to database
                 self.save_clauses_to_db(contract, standard_clauses, advanced_clauses)
     
                 context.update({
@@ -213,13 +301,13 @@ class ContractExtractionView(View):
                 })
     
                 return render(request, self.template_name_step1, context)
-        
+            
             # Step 2: Generate or Fetch Summary and Extracted Data
             elif step == '2':
                 try:
                     # First check if we have any extracted data
                     extracted_data = ExtractedData.objects.filter(contract=contract)
-
+                    
                     # Get or create file statistics
                     file_stats, created = FileStatistics.objects.get_or_create(
                         contract=contract,
@@ -229,10 +317,10 @@ class ContractExtractionView(View):
                             'status': contract.status
                         }
                     )
-
+    
                     # Update file statistics
                     file_stats.update_completion_stats()
-
+    
                     # Get AI model stats from analytics
                     analytics = ContractAnalytics.objects.filter(contract=contract).first()
                     ai_stats = {}
@@ -244,48 +332,20 @@ class ContractExtractionView(View):
                             'total_requests': analytics.total_requests,
                             'average_response_time': analytics.average_response_time
                         }
-
-                    # Calculate extraction statistics
+    
+                    # Calculate statistics from existing database data
                     total_items = extracted_data.count()
-                    categories_count = extracted_data.values('category').distinct().count()
                     
-                    # Get items per category with proper formatting
-                    items_per_category = []
-                    for category, _ in CATEGORY_CHOICES:
-                        count = extracted_data.filter(category=category).count()
-                        if count > 0:
-                            items_per_category.append({
-                                'category': category.replace('_', ' '),
-                                'count': count
-                            })
-
-                    # Calculate completion stats
-                    extracted_data = ExtractedData.objects.filter(contract=contract)
-                    total_items = extracted_data.count()
-                    completed_items = extracted_data.filter(
-                        Q(risk__isnull=False) & 
-                        Q(compliance__isnull=False) & 
-                        Q(description__isnull=False)
-                    ).count()
-
-                    completion_percentage = (completed_items / total_items * 100) if total_items > 0 else 0        
-
-                    # Update extraction stats
-                    extraction_stats = {
-                        'total_items': total_items,
-                        'categories_count': extracted_data.values('category').distinct().count(),
-                        'items_per_category': items_per_category,
-                        'successful_extractions': completed_items,
-                        'failed_extractions': total_items - completed_items,
-                        'extraction_duration': file_stats.extraction_duration,
-                        'completion_percentage': completion_percentage
-                    }
-
-                    # If no extracted data exists, extract and save it
+                    # Check if data needs to be extracted
                     if not extracted_data.exists():
+                        # Only in this case do we need to extract data
+                        combined_text = self.combine_inputs(contract)
+                        if not combined_text:
+                            raise Exception("No text could be extracted from the contract")
+                            
                         # Extract data using existing extract_and_assess method
                         analysis_result = self.extract_and_assess(combined_text, contract.id)
-
+    
                         # Store the extracted terms
                         if 'terms' in analysis_result:
                             for term_data in analysis_result['terms']:
@@ -297,47 +357,64 @@ class ContractExtractionView(View):
                                     compliance=term_data.get('compliance', 'COMPLIANT'),
                                     category=term_data.get('category', 'document_identification')
                                 )
-
-                        # Update statistics after extraction
-                        total_items = extracted_data.count()
-                        categories_count = extracted_data.values('category').distinct().count()
                         
-                        # Recalculate items per category
-                        items_per_category = []
-                        for category, _ in CATEGORY_CHOICES:
-                            count = extracted_data.filter(category=category).count()
-                            if count > 0:
-                                items_per_category.append({
-                                    'category': category.replace('_', ' '),
-                                    'count': count
-                                })
-
-                        extraction_stats.update({
-                            'total_items': total_items,
-                            'categories_count': categories_count,
-                            'items_per_category': items_per_category
-                        })
-
-                    # Get or generate summary
-                    if step == '2':
-                         
-                        summary = cache.get(f'contract_summary_{contract_id}')
+                        # Recalculate total_items after extraction
+                        extracted_data = ExtractedData.objects.filter(contract=contract)
+                        total_items = extracted_data.count()
+                        
+                        logger.info(f"Extracted data for contract {contract_id}")
+                    else:
+                        logger.info(f"Using existing extracted data for contract {contract_id}")
+    
+                    # Get items per category with proper formatting
+                    items_per_category = []
+                    for category, _ in CATEGORY_CHOICES:
+                        count = extracted_data.filter(category=category).count()
+                        if count > 0:
+                            items_per_category.append({
+                                'category': category.replace('_', ' '),
+                                'count': count
+                            })
+    
+                    # Calculate completion stats
+                    completed_items = extracted_data.filter(
+                        Q(risk__isnull=False) & 
+                        Q(compliance__isnull=False) & 
+                        Q(description__isnull=False)
+                    ).count()
+    
+                    completion_percentage = (completed_items / total_items * 100) if total_items > 0 else 0        
+    
+                    # Update extraction stats
+                    extraction_stats = {
+                        'total_items': total_items,
+                        'categories_count': extracted_data.values('category').distinct().count(),
+                        'items_per_category': items_per_category,
+                        'successful_extractions': completed_items,
+                        'failed_extractions': total_items - completed_items,
+                        'extraction_duration': file_stats.extraction_duration,
+                        'completion_percentage': completion_percentage
+                    }
+    
+                    # Get or generate summary - first check database or cache/session
+                    summary = cache.get(f'contract_summary_{contract_id}')
+                    if not summary:
+                        summary = request.session.get(f'summary_{contract_id}')
                         if not summary:
-                            summary = request.session.get(f'summary_{contract_id}')
-                            if not summary:
-                                combined_text = self.combine_inputs(contract)
-                                summary = self.generate_initial_summary(combined_text)
-                                if summary:
-                                    cache.set(f'contract_summary_{contract_id}', summary, timeout=3600)
-                                    request.session[f'summary_{contract_id}'] = summary
-
+                            # Only if we don't have summary, generate it
+                            combined_text = self.combine_inputs(contract)
+                            summary = self.generate_initial_summary(combined_text)
+                            if summary:
+                                cache.set(f'contract_summary_{contract_id}', summary, timeout=3600)
+                                request.session[f'summary_{contract_id}'] = summary
+    
                     # Get the categorized terms
                     categorized_terms = self.organize_terms_by_category(
                         extracted_data.values(
                             'id', 'term', 'description', 'risk', 'compliance', 'category'
                         )
                     )
-
+    
                     # Update context with all data including statistics
                     context.update({
                         'summary_sections': {
@@ -371,26 +448,27 @@ class ContractExtractionView(View):
                         # Add deliverables
                         'deliverables': ContractClause.objects.filter(contract=contract, key_deliverables__isnull=False)
                     })
-
-                    # Update contract status
-                    contract.status = 'completed'
-                    contract.save()
-
+    
+                    # Update contract status if it's not already completed
+                    if contract.status != 'completed':
+                        contract.status = 'completed'
+                        contract.save()
+    
                     # Log the data for debugging
                     logger.info(f"Contract {contract_id} processing completed")
                     logger.info(f"Total terms extracted: {total_items}")
                     logger.info(f"Categories populated: {list(categorized_terms.keys())}")
-
+    
                     return render(request, self.template_name_step2, context)
-
+    
                 except Exception as e:
                     logger.error(f"Error in step 2 processing: {str(e)}", exc_info=True)
                     raise
-
+                
         except Exception as e:
             logger.error(f"Error in contract extraction: {str(e)}", exc_info=True)
             return render(request, 'contracts/error.html', {'error': str(e)})
-        
+
     def combine_inputs(self, contract):
         """Combines file content, text message, and voice transcript."""
         combined_parts = []
@@ -514,28 +592,28 @@ class ContractExtractionView(View):
                 section_key = request.POST.get('section_key')
                 content = request.POST.get('content')
                 category = request.POST.get('category')
-    
+
             logger.info(f"Processing action: {action} for contract: {contract_id}")
-    
+
             with transaction.atomic():
                 # Handle regenerate and extract actions
                 if action in ['extract', 'regenerate']:
                     combined_text = self.combine_inputs(contract)
                     if not combined_text:
                         return JsonResponse({'status': 'error', 'message': "No text extracted"}, status=400)
-    
+
                     # Generate summary first
                     summary = self.generate_initial_summary(combined_text)
                     if not summary:
                         return JsonResponse({'status': 'error', 'message': "Failed to generate summary"}, status=400)
-    
+
                     extracted_data = self.extract_and_assess(combined_text, contract_id)
                     deliverables = self.extract_deliverables(combined_text, contract_id)
-    
+
                     # Clear existing data with checks
                     ExtractedData.objects.filter(contract=contract).delete()
                     ContractClause.objects.filter(contract=contract).delete()
-    
+
                     # Store summary sections
                     formatted_summary = {
                         'executive_summary': {'title': 'Executive Summary', 'content': summary.get('executive_summary', '')},
@@ -546,11 +624,11 @@ class ContractExtractionView(View):
                         'important_deadlines': {'title': 'Important Deadlines', 'content': summary.get('important_deadlines', '')},
                         'recommendations': {'title': 'Recommendations', 'content': summary.get('recommendations', '')}
                     }
-    
+
                     # Store in both cache and session
                     cache.set(f'contract_summary_{contract_id}', formatted_summary, timeout=3600)
                     request.session[f'summary_{contract_id}'] = formatted_summary
-    
+
                     # Store extracted terms with better validation
                     if 'terms' in extracted_data and isinstance(extracted_data['terms'], (list, tuple)):
                         for term in extracted_data['terms']:
@@ -573,7 +651,7 @@ class ContractExtractionView(View):
                                 except Exception as e:
                                     logger.error(f"Error creating term: {str(e)}")
                                     continue
-                                
+
                     # Store deliverables with validation
                     if deliverables and isinstance(deliverables, (list, tuple)):
                         for deliverable in deliverables:
@@ -585,31 +663,31 @@ class ContractExtractionView(View):
                                     content=deliverable.get('description', ''),
                                     key_deliverables={'items': [deliverable]}
                                 )
-    
+
                     # Update contract status
                     contract.status = 'completed'
                     contract.save()
-    
+
                     # Store in session with validation - FIX: Serialize datetime objects
                     if isinstance(extracted_data, dict) and 'terms' in extracted_data:
                         # Ensure all data is JSON serializable
                         serializable_terms = self.serialize_for_session(extracted_data['terms'])
                         request.session[f'extracted_items_{contract_id}'] = serializable_terms
-    
+
                     return JsonResponse({'status': 'success', 'message': 'Extraction completed'})
-    
+
                 # Handle redo all terms action with improved error handling
                 elif action == 'redo_all_terms':
                     logger.info(f"Processing redo_all_terms for contract: {contract_id}")
                     terms = ExtractedData.objects.filter(contract=contract)
                     combined_text = self.combine_inputs(contract)
-    
+
                     if not terms.exists():
                         return JsonResponse({'status': 'error', 'message': 'No terms found to redo'}, status=404)
-    
+
                     if not combined_text:
                         return JsonResponse({'status': 'error', 'message': 'Failed to extract contract text'}, status=400)
-    
+
                     updated_terms = []
                     for term in terms:
                         try:
@@ -630,7 +708,7 @@ class ContractExtractionView(View):
                         except Exception as e:
                             logger.error(f"Error processing term {term.id}: {str(e)}")
                             continue
-                        
+
                     return JsonResponse({
                         'status': 'success',
                         'message': 'All terms regenerated successfully',
@@ -643,27 +721,27 @@ class ContractExtractionView(View):
                     try:
                         if not term_id:
                             return JsonResponse({'status': 'error', 'message': 'Term ID is required'}, status=400)
-    
+
                         term = ExtractedData.objects.get(id=term_id, contract=contract)
                         combined_text = self.combine_inputs(contract)
-    
+
                         if not combined_text:
                             return JsonResponse({'status': 'error', 'message': 'Failed to extract contract text'}, status=400)
-    
+
                         prompt = f"""
                         Regenerate analysis for this term:
                         Term: {term.term}
                         Category: {term.category}
-    
+
                         Provide:
                         1. Brief description (2-3 sentences)
                         2. Risk assessment (HIGH/MEDIUM/LOW)
                         3. Compliance status (COMPLIANT/NON-COMPLIANT)
-    
+
                         Contract Text:
                         <contract_text>{combined_text[:2000]}</contract_text>
                         """
-    
+
                         response = client.chat.completions.create(
                             model="gpt-4o-mini",
                             messages=[
@@ -673,17 +751,17 @@ class ContractExtractionView(View):
                             max_tokens=800,
                             temperature=0.2
                         )
-    
+
                         new_content = response.choices[0].message.content
                         if not new_content:
                             return JsonResponse({'status': 'error', 'message': 'Failed to generate new content'}, status=500)
-    
+
                         # Update term with new data and validation
                         term.description = self.extract_description(new_content) or term.description
                         term.risk = self.extract_risk_level(new_content) or term.risk
                         term.compliance = self.extract_compliance_status(new_content) or term.compliance
                         term.save()
-    
+
                         # FIX: Ensure response is JSON serializable
                         term_dict = {
                             'id': term.id,
@@ -692,12 +770,12 @@ class ContractExtractionView(View):
                             'risk': term.risk,
                             'compliance': term.compliance
                         }
-    
+
                         return JsonResponse({
                             'status': 'success',
                             'term': term_dict
                         })
-    
+
                     except ExtractedData.DoesNotExist:
                         return JsonResponse({'status': 'error', 'message': 'Term not found'}, status=404)
                     except Exception as e:

@@ -1,4 +1,3 @@
-
 from django.urls import path
 from django.contrib.auth import views as auth_views
 from rizz.pages.views import ContractAnalyticsView
@@ -15,7 +14,7 @@ from rizz.users.views import (
     AdminProfileUpdateView, TrialSessionView, UserProfileView, UserSettingsView
 )
 
-#Name of the installed app
+# Name of the installed app
 app_name = 'users'
 
 urlpatterns = [
@@ -55,6 +54,9 @@ urlpatterns = [
     path('profile/<int:pk>/', UserDetailView.as_view(), name='user_detail'),
     path('profile/update/', ProfileUpdateView.as_view(), name='profile_update'),
      
+    # User settings
+    path('settings/', UserSettingsView.as_view(), name='user_settings'),
+    
     # Admin management
     path('admin/manage/', ManageAdminsView.as_view(), name='manage_admins'),
 
@@ -85,9 +87,8 @@ urlpatterns = [
 
     # Resources URLs
     path('sample-contracts/', SampleContractsView.as_view(), name='sample_contracts'),
-    path('settings/', UserSettingsView.as_view(), name='user_settings'),
+    
+    # Contract History
     path('contract-history/', ContractHistoryView.as_view(), name='contract_history'),
     path('analytics/', ContractAnalyticsView.as_view(), name='contract_analytics'),
-
 ]
-

@@ -1,3 +1,4 @@
+from datetime import timedelta
 from django.core.mail import EmailMessage
 from django.core.mail import send_mail
 from django.contrib.auth import views as auth_views
@@ -14,12 +15,18 @@ from django.views import View
 from django.views.generic import FormView, TemplateView
 from django.views.generic import CreateView, ListView, UpdateView, DeleteView, DetailView, RedirectView
 from django.utils.translation import gettext_lazy as _
-from rizz.users.models import ContactRequest, ContractRating, FreeTrialUser, Subscription, User, Profile,  AdminProfile, Subscription
-from rizz.users.forms import ContactRequestForm, CustomAuthenticationForm, CustomUserCreationForm, FreeTrialForm, ProfileForm, AdminProfileForm, SubscriptionForm
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.admin.views.decorators import staff_member_required
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
+from django.utils import timezone
+from django.utils.timezone import now
+from django.db import transaction
+from django.db.models import Q, Count
+
+from rizz.users.models import ContactRequest, ContractRating, FreeTrialUser, Subscription, User, Profile, AdminProfile
+from rizz.users.forms import ContactRequestForm, CustomAuthenticationForm, CustomUserCreationForm, FreeTrialForm, ProfileForm, AdminProfileForm, SubscriptionForm
+from rizz.pages.models import Contract, ExtractedData
  
  
 # Handle the base of the landing page  
@@ -60,10 +67,13 @@ class SubscribeNewsletterView(View):
         
         # Basic validation
         if not email or '@' not in email:
-            return JsonResponse({
-                'success': False,
-                'message': 'Please enter a valid email address.'
-            })
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Please enter a valid email address.'
+                })
+            messages.error(request, 'Please enter a valid email address.')
+            return redirect('home')
         
         try:
             # Check if this email is already subscribed
@@ -72,31 +82,58 @@ class SubscribeNewsletterView(View):
             if existing:
                 if existing.is_active:
                     # Already subscribed
-                    return JsonResponse({
-                        'success': True,
-                        'message': 'You are already subscribed to our newsletter!'
-                    })
+                    message = 'You are already subscribed to our newsletter!'
+                    success = True
                 else:
                     # Reactivate subscription
                     existing.is_active = True
                     existing.save()
-                    return JsonResponse({
-                        'success': True,
-                        'message': 'Your subscription has been reactivated!'
-                    })
+                    message = 'Your subscription has been reactivated!'
+                    success = True
             else:
                 # Create new subscription
                 Subscription.objects.create(email=email, is_active=True)
+                message = f'Thank you for subscribing to our newsletter! A confirmation has been sent to {email}.'
+                success = True
+                
+                # Send email notification to subscriber
+                subject = "Welcome to Our Newsletter!"
+                email_message = "Thank you for subscribing to our newsletter. You'll receive updates on our latest features and offerings."
+                from_email = settings.DEFAULT_FROM_EMAIL
+                send_mail(subject, email_message, from_email, [email], fail_silently=False)
+                
+                # Send email notification to admin
+                admin_subject = "New Newsletter Subscription"
+                admin_message = f"Someone with the email {email} has subscribed to the newsletter."
+                admin_email = "nsungi180@gmail.com"  # Replace with actual admin email
+                send_mail(admin_subject, admin_message, from_email, [admin_email], fail_silently=False)
+            
+            # Handle AJAX request
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
                 return JsonResponse({
-                    'success': True,
-                    'message': 'Thank you for subscribing to our newsletter!'
+                    'success': success,
+                    'message': message
                 })
+            
+            # Handle regular form submission
+            if success:
+                messages.success(request, message)
+            else:
+                messages.error(request, message)
+            return redirect('home')
+            
         except Exception as e:
             # Handle any errors
-            return JsonResponse({
-                'success': False,
-                'message': 'An error occurred. Please try again later.'
-            })
+            error_message = f'An error occurred: {str(e)}. Please try again later.'
+            
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                return JsonResponse({
+                    'success': False,
+                    'message': error_message
+                })
+            
+            messages.error(request, error_message)
+            return redirect('home')
         
 
 class SubscribersListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
@@ -171,17 +208,146 @@ class UserRedirectView(LoginRequiredMixin, RedirectView):
     def get_redirect_url(self):
         return reverse_lazy("users:detail", kwargs={"pk": self.request.user.pk})
 
-class ProfileUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+# Profile
+class UserProfileView(LoginRequiredMixin, TemplateView):
+    """
+    View for user profile page with complete real data integration.
+    """
+    template_name = 'users/user_profile.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        context['user'] = user
+        
+        # Import models here to avoid circular imports
+        from rizz.pages.models import Contract, ExtractedData
+        
+        # Get all contracts for this user
+        all_contracts = Contract.objects.filter(user=user)
+        
+        # Get recent contracts for this user - limit to 5 for display
+        recent_contracts = all_contracts.order_by('-uploaded_at')[:5]
+        context['contracts'] = recent_contracts
+        
+        # Count total contracts
+        contract_count = all_contracts.count()
+        context['contract_count'] = contract_count
+        
+        # Count high risk contracts (using sensitivity_level)
+        high_risk_contracts = all_contracts.filter(
+            Q(sensitivity_level='high') | Q(sensitivity_level='critical')
+        ).count()
+        context['high_risk_contracts'] = high_risk_contracts
+        
+        # Count completed contracts
+        completed_contracts = all_contracts.filter(status='completed').count()
+        context['completed_contracts'] = completed_contracts
+        
+        # Count in-progress contracts
+        in_progress_contracts = all_contracts.filter(
+            Q(status='pending') | Q(status='processing')
+        ).count()
+        context['in_progress_contracts'] = in_progress_contracts
+        
+        # Count total extracted items
+        total_items = ExtractedData.objects.filter(contract__in=all_contracts).count()
+        context['total_extracted_items'] = total_items
+        
+        # Count risks detected (HIGH risk items)
+        risks_detected = ExtractedData.objects.filter(
+            contract__in=all_contracts,
+            risk='HIGH'
+        ).count()
+        context['risks_detected'] = risks_detected
+        
+        # Calculate hours saved - approximately 3 hours per contract
+        hours_saved = contract_count * 3
+        context['hours_saved'] = hours_saved
+        
+        # Get risk level distribution for all contracts
+        risk_distribution = {
+            'HIGH': all_contracts.filter(
+                Q(sensitivity_level='high') | Q(sensitivity_level='critical')
+            ).count(),
+            'MEDIUM': all_contracts.filter(sensitivity_level='medium').count(),
+            'LOW': all_contracts.filter(sensitivity_level='low').count()
+        }
+        context['risk_distribution'] = risk_distribution
+        
+        # Get status distribution
+        status_distribution = {
+            'COMPLETED': all_contracts.filter(status='completed').count(),
+            'IN_PROGRESS': all_contracts.filter(
+                Q(status='pending') | Q(status='processing')
+            ).count(),
+            'FAILED': all_contracts.filter(status='failed').count()
+        }
+        context['status_distribution'] = status_distribution
+        
+        # Get contract items by file size
+        contract_sizes = {}
+        for contract in all_contracts:
+            contract_sizes[contract.id] = {
+                'file_name': contract.file_name,
+                'file_size_mb': round(contract.file_size / (1024 * 1024), 2),
+                'file_size_kb': round(contract.file_size / 1024)
+            }
+        context['contract_sizes'] = contract_sizes
+        
+        # Add extracted items count for each contract
+        for contract in recent_contracts:
+            contract.extracted_items_count = ExtractedData.objects.filter(contract=contract).count()
+        
+        return context
+        
+class ProfileUpdateView(LoginRequiredMixin, UpdateView):
+    """
+    Enhanced view for updating user profile with AJAX support
+    """
     model = Profile
-    form_class = ProfileForm
+    fields = ['address', 'date_of_birth', 'profile_picture', 'bio', 'professional_title']
     template_name = 'users/profile_update.html'
-
-    def get_success_url(self):
-        return reverse_lazy('users:profile_detail', kwargs={'pk': self.request.user.pk})
-
+    success_url = reverse_lazy('users:user_profile')
+    
+    def get_object(self, queryset=None):
+        """Get or create profile for the current user"""
+        profile, created = Profile.objects.get_or_create(user=self.request.user)
+        return profile
+    
     def form_valid(self, form):
-        form.instance.user = self.request.user
-        return super().form_valid(form)
+        """Handle normal form submission and update user name if provided"""
+        response = super().form_valid(form)
+        
+        # Update user name if it's included in the request
+        name = self.request.POST.get('name')
+        if name:
+            user = self.request.user
+            user.name = name
+            user.save()
+            
+        messages.success(self.request, "Profile updated successfully!")
+        
+        # Return JSON response for AJAX requests
+        if self.request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({
+                'status': 'success',
+                'message': 'Profile updated successfully'
+            })
+            
+        return response
+    
+    def form_invalid(self, form):
+        """Handle form validation errors"""
+        if self.request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({
+                'status': 'error',
+                'message': 'Form validation failed',
+                'errors': form.errors
+            }, status=400)
+            
+        return super().form_invalid(form)
+    
 
 # Login and Logout views using Django's built-in views
 class CustomLoginView(View):
@@ -251,16 +417,25 @@ class StartFreeTrialView(View):
             email = form.cleaned_data['email']
             FreeTrialUser.objects.get_or_create(email=email)
 
-            # Send email notification
-            subject = "Welcome to Your Free Trial!"
-            message = "Thank you for starting a free trial. Enjoy exploring our AI-powered contract analysis platform!"
-            from_email = settings.DEFAULT_FROM_EMAIL  # Ensure this is configured in settings.py
-            recipient_list = [email]
+            # Send email notification to user
+            user_subject = "Welcome to Your Free Trial!"
+            user_message = "Thank you for starting a free trial. Enjoy exploring our AI-powered contract analysis platform!"
+            from_email = settings.DEFAULT_FROM_EMAIL
+            send_mail(user_subject, user_message, from_email, [email], fail_silently=False)
+            
+            # Send email notification to admin
+            admin_subject = "New Free Trial Registration"
+            admin_message = f"Someone with the email {email} has started a free trial."
+            admin_email = "nsungi180@gmail.com"  # Replace with actual admin email
+            send_mail(admin_subject, admin_message, from_email, [admin_email], fail_silently=False)
 
-            send_mail(subject, message, from_email, recipient_list, fail_silently=False)
-
-            messages.success(request, 'Free trial started successfully! Check your email for details.')
-            return redirect('pages:contract_upload')
+            # Add success message
+            messages.success(request, f'Free trial started successfully! Check your email ({email}) for details.')
+            
+            return redirect('users:landing_page')  # Redirect to landing page with success message
+        
+        # Form validation failed
+        messages.error(request, 'Please provide a valid email address.')
         return render(request, self.template_name, {'form': form})
     
 
@@ -522,35 +697,373 @@ class SampleContractsView(TemplateView):
     template_name = 'users/sample_contracts.html'
 
 # Account Management Views
-class UserProfileView(LoginRequiredMixin, TemplateView):
+class UserSettingsView(LoginRequiredMixin, TemplateView):
     """
-    View for user profile page.
+    View for user settings page with tabs for different setting categories.
     """
-    template_name = 'users/user_profile.html'
+    template_name = 'users/user_settings.html'
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['user'] = self.request.user
+        
+        # Get active tab from request
+        active_tab = self.request.GET.get('tab', 'security')
+        context['active_tab'] = active_tab
+        
+        # Add user data
+        user = self.request.user
+        context['user'] = user
+        
+        # Get user's profile or create it if it doesn't exist
+        profile, created = Profile.objects.get_or_create(user=user)
+        context['profile'] = profile
+        
+        # Get contract statistics
+        contracts = Contract.objects.filter(user=user)
+        context['contract_count'] = contracts.count()
+        context['completed_contracts'] = contracts.filter(status='completed').count()
+        
+        # Get the user's last login
+        context['last_login'] = user.last_login
+        
+        # Check if user has active subscription
+        # This could connect to a payment processor or subscription model in a real app
+        context['has_subscription'] = False
+        
+        # Calculate days remaining in trial
+        # In a real app this would come from a subscription model
+        if not context['has_subscription']:
+            # Simulate trial period - 14 days from account creation
+            days_since_creation = (timezone.now() - user.date_joined).days
+            days_remaining = max(0, 14 - days_since_creation)
+            
+            context['subscription'] = {
+                'plan': 'Free Trial',
+                'status': 'active' if days_remaining > 0 else 'expired',
+                'days_remaining': days_remaining,
+                'features': ['Up to 5 contract analyses', 'Basic risk analysis', 'PDF exports']
+            }
+        
+        # Add notification preferences
+        # In a real app, these would come from a user preferences model
+        context['notification_preferences'] = {
+            'contract_completed': True,
+            'high_risk_alerts': True,
+            'shared_contracts': True,
+            'marketing_updates': False,
+            'frequency': 'immediate'
+        }
+        
+        # Add connected services
+        # In a real app, these would come from an integration model
+        context['connected_services'] = {
+            'google_drive': False,
+            'dropbox': False,
+            'onedrive': False,
+            'third_party_apps': []
+        }
+        
+        # Add privacy settings
+        context['privacy_settings'] = {
+            'share_analytics': True,
+            'store_anonymized_data': True
+        }
+        
+        # Add security information
+        # Get active sessions (in a real app, this would come from a session store)
+        context['active_sessions'] = [{
+            'device': 'Current Device',
+            'os': self.get_client_os(),
+            'browser': self.get_client_browser(),
+            'location': 'Unknown',
+            'last_active': timezone.now(),
+            'is_current': True
+        }]
+        
+        # Check if 2FA is enabled (in a real app this would be in a user model)
+        context['two_fa_enabled'] = False
+        
         return context
-
-class UserSettingsView(LoginRequiredMixin, TemplateView):
-    """
-    View for user settings page.
-    """
-    template_name = 'users/user_settings.html'
+    
+    def get_client_os(self):
+        """Get client operating system from user agent"""
+        user_agent = self.request.META.get('HTTP_USER_AGENT', '').lower()
+        
+        if 'windows' in user_agent:
+            return 'Windows'
+        elif 'mac' in user_agent:
+            return 'MacOS'
+        elif 'iphone' in user_agent or 'ipad' in user_agent:
+            return 'iOS'
+        elif 'android' in user_agent:
+            return 'Android'
+        elif 'linux' in user_agent:
+            return 'Linux'
+        else:
+            return 'Unknown'
+    
+    def get_client_browser(self):
+        """Get client browser from user agent"""
+        user_agent = self.request.META.get('HTTP_USER_AGENT', '').lower()
+        
+        if 'chrome' in user_agent and 'edge' not in user_agent:
+            return 'Chrome'
+        elif 'firefox' in user_agent:
+            return 'Firefox'
+        elif 'safari' in user_agent and 'chrome' not in user_agent:
+            return 'Safari'
+        elif 'edge' in user_agent:
+            return 'Edge'
+        elif 'opera' in user_agent or 'opr' in user_agent:
+            return 'Opera'
+        else:
+            return 'Unknown'
+    
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+        """Handle AJAX settings updates"""
+        try:
+            # Get setting type from request
+            setting_type = request.POST.get('setting_type')
+            
+            if setting_type == 'password':
+                # Handle password change
+                current_password = request.POST.get('current_password')
+                new_password = request.POST.get('new_password')
+                confirm_password = request.POST.get('confirm_password')
+                
+                # Validate passwords match
+                if new_password != confirm_password:
+                    return JsonResponse({
+                        'status': 'error',
+                        'message': 'New passwords do not match'
+                    }, status=400)
+                
+                # Validate current password
+                if not request.user.check_password(current_password):
+                    return JsonResponse({
+                        'status': 'error',
+                        'message': 'Current password is incorrect'
+                    }, status=400)
+                
+                # Validate password strength
+                if len(new_password) < 8:
+                    return JsonResponse({
+                        'status': 'error',
+                        'message': 'Password must be at least 8 characters long'
+                    }, status=400)
+                
+                # Update password
+                request.user.set_password(new_password)
+                request.user.save()
+                
+                # Return success response
+                return JsonResponse({
+                    'status': 'success',
+                    'message': 'Password updated successfully'
+                })
+                
+            elif setting_type == 'notifications':
+                # Handle notification settings
+                # In a real app, you would update a user preferences model
+                contract_completed = request.POST.get('contract_completed') == 'on'
+                high_risk_alerts = request.POST.get('high_risk_alerts') == 'on'
+                shared_contracts = request.POST.get('shared_contracts') == 'on'
+                marketing_updates = request.POST.get('marketing_updates') == 'on'
+                frequency = request.POST.get('frequency', 'immediate')
+                
+                # Store these preferences (simulated here)
+                # In a real app, save to database
+                
+                return JsonResponse({
+                    'status': 'success',
+                    'message': 'Notification preferences updated'
+                })
+                
+            elif setting_type == 'privacy':
+                # Handle privacy settings
+                # In a real app, you would update a user preferences model
+                share_analytics = request.POST.get('share_analytics') == 'on'
+                store_anonymized_data = request.POST.get('store_anonymized_data') == 'on'
+                
+                # Store these preferences (simulated here)
+                # In a real app, save to database
+                
+                return JsonResponse({
+                    'status': 'success',
+                    'message': 'Privacy settings updated'
+                })
+                
+            elif setting_type == 'connections':
+                # Handle service connections
+                # In a real app, you would update integrations
+                service = request.POST.get('service')
+                action = request.POST.get('action', 'connect')
+                
+                if service not in ['google_drive', 'dropbox', 'onedrive']:
+                    return JsonResponse({
+                        'status': 'error',
+                        'message': 'Invalid service'
+                    }, status=400)
+                
+                # Simulate connection/disconnection
+                # In a real app, this would involve OAuth flow
+                
+                return JsonResponse({
+                    'status': 'success',
+                    'message': f'Service {service} {"connected" if action == "connect" else "disconnected"} successfully'
+                })
+                
+            elif setting_type == 'account':
+                # Handle account operations
+                action = request.POST.get('action')
+                
+                if action == 'delete':
+                    # Validate password before deletion
+                    password = request.POST.get('password')
+                    if not request.user.check_password(password):
+                        return JsonResponse({
+                            'status': 'error',
+                            'message': 'Incorrect password'
+                        }, status=400)
+                    
+                    # Mark user as inactive instead of deleting
+                    request.user.is_active = False
+                    request.user.save()
+                    
+                    # In a real app, you might want to schedule actual deletion
+                    # or anonymize user data
+                    
+                    return JsonResponse({
+                        'status': 'success',
+                        'message': 'Account deletion processed'
+                    })
+                
+                elif action == 'download_data':
+                    # In a real app, this would generate a data export
+                    
+                    return JsonResponse({
+                        'status': 'success',
+                        'message': 'Data export request received. You will be notified when ready.'
+                    })
+                    
+                else:
+                    return JsonResponse({
+                        'status': 'error',
+                        'message': 'Unknown account action'
+                    }, status=400)
+            
+            else:
+                # Unknown setting type
+                return JsonResponse({
+                    'status': 'error',
+                    'message': 'Unknown setting type'
+                }, status=400)
+                
+        except Exception as e:
+            # Log the error
+            print(f"Settings update error: {str(e)}")
+            # Return error response
+            return JsonResponse({
+                'status': 'error',
+                'message': f'Error updating settings: {str(e)}'
+            }, status=400)
+    
 
 class ContractHistoryView(LoginRequiredMixin, ListView):
     """
-    View for showing user's contract history.
+    View for showing complete user's contract history with all needed data.
     """
     template_name = 'users/contract_history.html'
     context_object_name = 'contracts'
+    paginate_by = 10
     
     def get_queryset(self):
-        # Assuming you have a Contract model with a user field
+        # Import here to avoid circular imports
         from rizz.pages.models import Contract
-        return Contract.objects.filter(user=self.request.user).order_by('-uploaded_at')
-
+        
+        # Apply filters if any
+        status_filter = self.request.GET.get('status')
+        risk_filter = self.request.GET.get('risk')
+        date_filter = self.request.GET.get('date')
+        search_query = self.request.GET.get('search')
+        
+        queryset = Contract.objects.filter(user=self.request.user)
+        
+        # Apply status filter
+        if status_filter and status_filter != 'all':
+            queryset = queryset.filter(status=status_filter)
+            
+        # Apply risk filter
+        if risk_filter and risk_filter != 'all':
+            queryset = queryset.filter(sensitivity_level=risk_filter)
+            
+        # Apply date filter
+        if date_filter:
+            today = now().date()
+            if date_filter == 'today':
+                queryset = queryset.filter(uploaded_at__date=today)
+            elif date_filter == 'week':
+                week_ago = today - timedelta(days=7)
+                queryset = queryset.filter(uploaded_at__date__gte=week_ago)
+            elif date_filter == 'month':
+                month_ago = today - timedelta(days=30)
+                queryset = queryset.filter(uploaded_at__date__gte=month_ago)
+            elif date_filter == 'year':
+                year_ago = today - timedelta(days=365)
+                queryset = queryset.filter(uploaded_at__date__gte=year_ago)
+        
+        # Apply search query
+        if search_query:
+            queryset = queryset.filter(
+                Q(file_name__icontains=search_query) | 
+                Q(title__icontains=search_query)
+            )
+        
+        # Order by most recent
+        return queryset.order_by('-uploaded_at')
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        from rizz.pages.models import Contract, ExtractedData
+        
+        # Get all contracts for this user
+        all_contracts = Contract.objects.filter(user=self.request.user)
+        
+        # Get contract statistics matching the UI in the screenshots
+        context['total_contracts'] = all_contracts.count()
+        
+        # High risk contracts
+        context['high_risk_contracts'] = all_contracts.filter(
+            Q(sensitivity_level='high') | Q(sensitivity_level='critical')
+        ).count()
+        
+        # Completed contracts
+        context['completed_contracts'] = all_contracts.filter(status='completed').count()
+        
+        # In progress contracts
+        context['in_progress_contracts'] = all_contracts.filter(
+            Q(status='pending') | Q(status='processing')
+        ).count()
+        
+        # Add extracted items count for each contract
+        for contract in context['contracts']:
+            contract.extracted_items_count = ExtractedData.objects.filter(contract=contract).count()
+            # Format file size
+            if contract.file_size >= 1024 * 1024:
+                contract.formatted_size = f"{round(contract.file_size / (1024 * 1024), 1)} MB"
+            else:
+                contract.formatted_size = f"{round(contract.file_size / 1024)} KB"
+        
+        # Pass filters to the template for maintaining state
+        context['current_status'] = self.request.GET.get('status', 'all')
+        context['current_risk'] = self.request.GET.get('risk', 'all')
+        context['current_date'] = self.request.GET.get('date', 'all')
+        context['search_query'] = self.request.GET.get('search', '')
+        
+        return context
+    
+    
 # Analytics View
 class ContractAnalyticsView(LoginRequiredMixin, TemplateView):
     """
@@ -619,5 +1132,15 @@ class TrialSessionView(View):
         
         # Redirect to contract upload page
         return redirect('pages:contract_upload')
+    
+    
+def subscribers_list(request):
+    # Check if user is admin/staff
+    if not request.user.is_staff:
+        messages.error(request, "You don't have permission to view this page.")
+        return redirect('users:landing_page')
+        
+    subscribers = Subscription.objects.all().order_by('-subscribed_at')
+    return render(request, 'users/subscribers_list.html', {'subscribers': subscribers})
     
     

@@ -38,10 +38,19 @@
 
 {% block page_content %}
 <!-- Profile Header -->
-<div class="profile-header w-100 text-white py-5 mb-4">
-    <div class="container py-3">
-        <h1 class="h3 mb-0">Your Profile</h1>
-        <p class="mb-0">Manage your account and contract history</p>
+<div class="profile-header w-100 text-white py-4 pt-5 mb-4">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h1 class="h3 mb-0">Your Profile</h1>
+                <p class="mb-0">Manage your account and contract history</p>
+            </div>
+            <div class="col-md-6 text-md-end mt-3 mt-md-0">
+                <a href="{% url 'pages:contract_upload' %}" class="btn btn-light">
+                    <i class="bi bi-upload me-2"></i>Upload New Contract
+                </a>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -163,7 +172,7 @@
                                 <div class="d-inline-block text-primary mb-2">
                                     <i class="bi bi-file-earmark-text fs-3"></i>
                                 </div>
-                                <h3 class="mb-1">{{ contract_count|default:"12" }}</h3>
+                                <h3 class="mb-1">{{ contract_count|default:"0" }}</h3>
                                 <p class="text-muted small mb-0">Contracts Analyzed</p>
                             </div>
                         </div>
@@ -173,7 +182,7 @@
                                 <div class="d-inline-block text-warning mb-2">
                                     <i class="bi bi-exclamation-triangle fs-3"></i>
                                 </div>
-                                <h3 class="mb-1">{{ risks_detected|default:"28" }}</h3>
+                                <h3 class="mb-1">{{ risks_detected|default:"0" }}</h3>
                                 <p class="text-muted small mb-0">Risks Detected</p>
                             </div>
                         </div>
@@ -183,7 +192,7 @@
                                 <div class="d-inline-block text-success mb-2">
                                     <i class="bi bi-clock-history fs-3"></i>
                                 </div>
-                                <h3 class="mb-1">{{ hours_saved|default:"45" }}h</h3>
+                                <h3 class="mb-1">{{ hours_saved|default:"0" }}h</h3>
                                 <p class="text-muted small mb-0">Hours Saved</p>
                             </div>
                         </div>
@@ -236,12 +245,20 @@
                                         </td>
                                         <td>{{ contract.uploaded_at|date:"M d, Y" }}</td>
                                         <td>
-                                            <span class="badge bg-success">{{ contract.status|title }}</span>
+                                            {% if contract.status == 'completed' %}
+                                                <span class="badge bg-success">Completed</span>
+                                            {% elif contract.status == 'processing' %}
+                                                <span class="badge bg-warning text-dark">Processing</span>
+                                            {% elif contract.status == 'failed' %}
+                                                <span class="badge bg-danger">Failed</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">Pending</span>
+                                            {% endif %}
                                         </td>
                                         <td>
-                                            {% if contract.risk_level == 'HIGH' %}
+                                            {% if contract.sensitivity_level == 'critical' or contract.sensitivity_level == 'high' %}
                                                 <span class="badge bg-danger">High</span>
-                                            {% elif contract.risk_level == 'MEDIUM' %}
+                                            {% elif contract.sensitivity_level == 'medium' %}
                                                 <span class="badge bg-warning text-dark">Medium</span>
                                             {% else %}
                                                 <span class="badge bg-success">Low</span>
@@ -249,108 +266,29 @@
                                         </td>
                                         <td>
                                             <div class="dropdown">
-                                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="dropdownMenu{{ contract.id }}" data-bs-toggle="dropdown" aria-expanded="false">
                                                     Actions
                                                 </button>
-                                                <ul class="dropdown-menu">
-                                                    <li><a class="dropdown-item" href="#"><i class="bi bi-eye me-2"></i>View</a></li>
-                                                    <li><a class="dropdown-item" href="#"><i class="bi bi-download me-2"></i>Download</a></li>
+                                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdownMenu{{ contract.id }}">
+                                                    <li><a class="dropdown-item" href="{% url 'pages:contract_extraction' contract_id=contract.id %}"><i class="bi bi-eye me-2"></i>View</a></li>
+                                                    <li><a class="dropdown-item" href="{% url 'pages:export_data' contract_id=contract.id export_format='docx' %}"><i class="bi bi-download me-2"></i>Download</a></li>
                                                     <li><hr class="dropdown-divider"></li>
-                                                    <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                                                    <li><a class="dropdown-item text-danger" href="#" onclick="deleteContract({{ contract.id }})"><i class="bi bi-trash me-2"></i>Delete</a></li>
                                                 </ul>
                                             </div>
                                         </td>
                                     </tr>
                                     {% endfor %}
                                 {% else %}
-                                    <!-- Sample data for display purposes -->
                                     <tr>
-                                        <td>
-                                            <div class="d-flex align-items-center">
-                                                <i class="bi bi-file-earmark-text text-primary me-2"></i>
-                                                <div>
-                                                    <span class="fw-medium">Service Agreement - TechCorp.pdf</span>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td>Mar 15, 2025</td>
-                                        <td>
-                                            <span class="badge bg-success">Completed</span>
-                                        </td>
-                                        <td>
-                                            <span class="badge bg-warning text-dark">Medium</span>
-                                        </td>
-                                        <td>
-                                            <div class="dropdown">
-                                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                                    Actions
-                                                </button>
-                                                <ul class="dropdown-menu">
-                                                    <li><a class="dropdown-item" href="#"><i class="bi bi-eye me-2"></i>View</a></li>
-                                                    <li><a class="dropdown-item" href="#"><i class="bi bi-download me-2"></i>Download</a></li>
-                                                    <li><hr class="dropdown-divider"></li>
-                                                    <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-trash me-2"></i>Delete</a></li>
-                                                </ul>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>
-                                            <div class="d-flex align-items-center">
-                                                <i class="bi bi-file-earmark-text text-primary me-2"></i>
-                                                <div>
-                                                    <span class="fw-medium">NDA - Global Partners.pdf</span>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td>Mar 12, 2025</td>
-                                        <td>
-                                            <span class="badge bg-success">Completed</span>
-                                        </td>
-                                        <td>
-                                            <span class="badge bg-success">Low</span>
-                                        </td>
-                                        <td>
-                                            <div class="dropdown">
-                                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                                    Actions
-                                                </button>
-                                                <ul class="dropdown-menu">
-                                                    <li><a class="dropdown-item" href="#"><i class="bi bi-eye me-2"></i>View</a></li>
-                                                    <li><a class="dropdown-item" href="#"><i class="bi bi-download me-2"></i>Download</a></li>
-                                                    <li><hr class="dropdown-divider"></li>
-                                                    <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-trash me-2"></i>Delete</a></li>
-                                                </ul>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>
-                                            <div class="d-flex align-items-center">
-                                                <i class="bi bi-file-earmark-text text-primary me-2"></i>
-                                                <div>
-                                                    <span class="fw-medium">Vendor Agreement - Supply Co.pdf</span>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td>Mar 10, 2025</td>
-                                        <td>
-                                            <span class="badge bg-success">Completed</span>
-                                        </td>
-                                        <td>
-                                            <span class="badge bg-danger">High</span>
-                                        </td>
-                                        <td>
-                                            <div class="dropdown">
-                                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                                    Actions
-                                                </button>
-                                                <ul class="dropdown-menu">
-                                                    <li><a class="dropdown-item" href="#"><i class="bi bi-eye me-2"></i>View</a></li>
-                                                    <li><a class="dropdown-item" href="#"><i class="bi bi-download me-2"></i>Download</a></li>
-                                                    <li><hr class="dropdown-divider"></li>
-                                                    <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-trash me-2"></i>Delete</a></li>
-                                                </ul>
+                                        <td colspan="5" class="text-center py-4">
+                                            <div class="py-3">
+                                                <i class="bi bi-file-earmark-text text-secondary fs-1 mb-3"></i>
+                                                <h5>No Contracts Yet</h5>
+                                                <p class="text-muted mb-3">Upload your first contract to see analysis here</p>
+                                                <a href="{% url 'pages:contract_upload' %}" class="btn btn-primary">
+                                                    <i class="bi bi-upload me-2"></i>Upload Contract
+                                                </a>
                                             </div>
                                         </td>
                                     </tr>
@@ -488,8 +426,21 @@
             saveProfileBtn.disabled = true;
             saveProfileBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
             
-            // Simulate API call with setTimeout (replace with actual fetch in production)
-            setTimeout(function() {
+            // Send data to server
+            fetch('{% url "users:profile_update" %}', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
                 // Hide modal
                 const modal = bootstrap.Modal.getInstance(document.getElementById('updateProfileModal'));
                 modal.hide();
@@ -497,28 +448,50 @@
                 // Show success message
                 showNotification('Profile updated successfully', 'success');
                 
+                // Reload page to show updated info
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1500);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('Error updating profile', 'error');
+            })
+            .finally(() => {
                 // Reset button state
                 saveProfileBtn.disabled = false;
                 saveProfileBtn.innerHTML = '<i class="bi bi-check2 me-1"></i>Save Changes';
-                
-                // In a real implementation, you would make an AJAX call here
-                // fetch('/api/profile/update', {
-                //     method: 'POST',
-                //     body: formData,
-                //     headers: {
-                //         'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                //     }
-                // })
-                // .then(response => response.json())
-                // .then(data => {
-                //     // Handle success
-                // })
-                // .catch(error => {
-                //     // Handle error
-                // });
-                
-            }, 1500);
+            });
         });
+        
+        // Delete contract function
+        window.deleteContract = function(contractId) {
+            if (confirm('Are you sure you want to delete this contract?')) {
+                fetch(`/api/contracts/${contractId}/delete/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    showNotification('Contract deleted successfully', 'success');
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1500);
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showNotification('Error deleting contract', 'error');
+                });
+            }
+        };
         
         // Function to show notifications
         function showNotification(message, type = 'success') {

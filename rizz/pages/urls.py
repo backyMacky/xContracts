@@ -5,7 +5,7 @@ from rizz.pages.views.utils import root_page_view, dynamic_pages_view
 from rizz.pages.views.upload import ContractUploadView, SuccessView
 from rizz.pages.views.extraction import ContractExtractionView
 from rizz.pages.views.contracts import (
-    ContractStatusView, ExportDataView, ShareExportView, 
+    ContractDeleteView, ContractStatusView, ExportDataView, ShareExportView, 
     DownloadExportView, ContractRatingView, RecentContractsView
 )
 from rizz.pages.views.section_views import (
@@ -29,6 +29,7 @@ urlpatterns = [
     path('contracts/upload/', ContractUploadView.as_view(), name='contract_upload'),
     path('contracts/success/<int:pk>/', SuccessView.as_view(), name='contract_success'),
     path('contracts/<int:contract_id>/extraction/', ContractExtractionView.as_view(), name='contract_extraction'),
+    path('api/contracts/<int:contract_id>/delete/', ContractDeleteView.as_view(), name='contract_delete_api'),
     
     # Contract Status Check Route
     path('contracts/<int:contract_id>/status/', ContractStatusView.as_view(), name='contract_status'),

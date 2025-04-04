@@ -79,6 +79,15 @@ function initializeChatSounds() {
         messageReceived: new Audio('/static/assets/sounds/message-received.mp3'),
         typing: new Audio('/static/assets/sounds/typing.mp3')
     };
+    
+    // Add error handlers to prevent console errors for missing files
+    Object.keys(chatSounds).forEach(key => {
+        chatSounds[key].addEventListener('error', (e) => {
+            console.log('Could not load sound file:', e.target.src);
+            // Replace with dummy function to prevent future errors
+            chatSounds[key] = { play: function() { return Promise.resolve(); } };
+        });
+    });
 }
 
 // Add haptic feedback for mobile devices
@@ -237,10 +246,26 @@ function addMessageReactions(messageDiv) {
 
 // Add WebSocket connection check function
 function isWebSocketReady() {
-    return window.wsManager && 
-           typeof window.wsManager.sendMessage === 'function' && 
-           window.wsManager.socket && 
-           window.wsManager.socket.readyState === WebSocket.OPEN;
+    // First check if wsManager exists
+    if (!window.wsManager) {
+        debug.log('CHAT', 'WebSocket manager does not exist');
+        return false;
+    }
+    
+    // If isConnected method exists, use it (preferred)
+    if (typeof window.wsManager.isConnected === 'function') {
+        const connected = window.wsManager.isConnected();
+        debug.log('CHAT', `WebSocket connection check using isConnected(): ${connected}`);
+        return connected;
+    }
+    
+    // Fall back to manual readyState check
+    const isReady = window.wsManager.socket && 
+                   window.wsManager.socket.readyState === WebSocket.OPEN && 
+                   typeof window.wsManager.sendMessage === 'function';
+    
+    debug.log('CHAT', `WebSocket connection check using manual method: ${isReady}`);
+    return isReady;
 }
 
 // Function to handle messages from WebSocket
@@ -320,18 +345,67 @@ function initializeChat() {
     initializeChatSounds();
     
     // Set up form submission handler with improved error handling
-    chatForm.addEventListener('submit', handleChatSubmit);
+    if (chatForm) {
+        chatForm.addEventListener('submit', handleChatSubmit);
+    }
     
     // Update WebSocket connection status display
     updateWebSocketStatus();
     
-    // Periodically check WebSocket status
-    setInterval(updateWebSocketStatus, 5000);
+    // IMPORTANT: Set up the WebSocket manager with the correct URL format
+    if (!window.wsManager) {
+        debug.log('CHAT', 'WebSocket manager not found, initializing');
+        
+        // Try to use WebSocketFactory if available (preferred method)
+        if (window.WebSocketFactory && typeof window.WebSocketFactory.getInstance === 'function') {
+            debug.log('CHAT', 'Using WebSocketFactory to initialize WebSocket');
+            window.wsManager = window.WebSocketFactory.getInstance(contractId, {
+                urlFormat: 'contracts', // Use contracts format to match server routing
+                autoConnect: true,
+                reconnectOnFailure: true
+            });
+        } 
+        // Fall back to EnhancedWebSocketManager if available
+        else if (window.EnhancedWebSocketManager && typeof window.EnhancedWebSocketManager.getInstance === 'function') {
+            debug.log('CHAT', 'Using EnhancedWebSocketManager to initialize WebSocket');
+            window.wsManager = window.EnhancedWebSocketManager.getInstance(contractId, {
+                urlFormat: 'contracts' // Use contracts format to match server routing
+            });
+        }
+        // Fall back to basic WebSocketManager
+        else if (window.WebSocketManager) {
+            debug.log('CHAT', 'Using basic WebSocketManager to initialize WebSocket');
+            window.wsManager = new window.WebSocketManager(contractId, {
+                urlFormat: 'contracts' // Use contracts format to match server routing
+            });
+        }
+        else {
+            debug.error('CHAT', 'No WebSocket manager implementation found');
+        }
+    } else {
+        debug.log('CHAT', 'Using existing WebSocket manager');
+        
+        // Ensure the existing manager has the correct contract ID
+        if (window.wsManager.contractId !== contractId && typeof window.wsManager.updateContractId === 'function') {
+            debug.log('CHAT', 'Updating existing WebSocket manager contract ID');
+            window.wsManager.updateContractId(contractId);
+        }
+    }
     
     // Set up WebSocket message listener
     if (window.wsManager) {
         debug.log('CHAT', 'Setting up WebSocket message listener');
-        window.wsManager.on('message', handleWebSocketMessage);
+        
+        // Remove any existing handlers to prevent duplicates
+        if (typeof window.wsManager.off === 'function' && window.chatMessageHandler) {
+            window.wsManager.off('message', window.chatMessageHandler);
+        }
+        
+        // Store handler reference for potential cleanup later
+        window.chatMessageHandler = handleWebSocketMessage;
+        
+        // Add the handler
+        window.wsManager.on('message', window.chatMessageHandler);
         
         // Set up connection event listeners
         window.wsManager.on('connected', function() {
@@ -347,6 +421,12 @@ function initializeChat() {
         debug.error('CHAT', 'WebSocket manager not available');
     }
     
+    // Periodically check WebSocket status
+    if (window.chatStatusInterval) {
+        clearInterval(window.chatStatusInterval);
+    }
+    window.chatStatusInterval = setInterval(updateWebSocketStatus, 5000);
+    
     // Mark chat as initialized
     window.chatInitialized = true;
     debug.log('CHAT', 'Chat initialized successfully');
@@ -354,71 +434,96 @@ function initializeChat() {
 
 // Add visual indicator for WebSocket status
 function addWebSocketStatusIndicator(container) {
-    if (!container) return;
+    if (!container) {
+        console.log('Cannot add WebSocket status indicator - container is null');
+        return;
+    }
     
-    const statusIndicator = document.createElement('div');
-    statusIndicator.id = 'ws-status';
-    statusIndicator.className = 'ws-status-indicator';
-    statusIndicator.innerHTML = '<span class="status-dot"></span><span class="status-text">Connecting...</span>';
-    statusIndicator.style.cssText = 'position: absolute; top: 10px; right: 10px; font-size: 12px; padding: 5px; border-radius: 4px; background: rgba(0,0,0,0.1); display: flex; align-items: center; gap: 5px;';
-    
-    const dot = statusIndicator.querySelector('.status-dot');
-    dot.style.cssText = 'width: 8px; height: 8px; border-radius: 50%; background: orange; display: inline-block;';
-    
-    // Add to parent container (with positioning)
-    const parentContainer = container.parentElement;
-    if (parentContainer) {
-        if (getComputedStyle(parentContainer).position === 'static') {
-            parentContainer.style.position = 'relative';
+    try {
+        // Check if indicator already exists to avoid duplicates
+        if (document.getElementById('ws-status')) {
+            return;
         }
-        parentContainer.appendChild(statusIndicator);
+        
+        const statusIndicator = document.createElement('div');
+        statusIndicator.id = 'ws-status';
+        statusIndicator.className = 'ws-status-indicator';
+        statusIndicator.innerHTML = '<span class="status-dot"></span><span class="status-text">Connecting...</span>';
+        statusIndicator.style.cssText = 'position: absolute; top: 10px; right: 10px; font-size: 12px; padding: 5px; border-radius: 4px; background: rgba(0,0,0,0.1); display: flex; align-items: center; gap: 5px;';
+        
+        const dot = statusIndicator.querySelector('.status-dot');
+        dot.style.cssText = 'width: 8px; height: 8px; border-radius: 50%; background: orange; display: inline-block;';
+        
+        // Add to parent container (with positioning)
+        const parentContainer = container.parentElement;
+        if (parentContainer) {
+            if (getComputedStyle(parentContainer).position === 'static') {
+                parentContainer.style.position = 'relative';
+            }
+            parentContainer.appendChild(statusIndicator);
+        }
+    } catch (error) {
+        console.error('Error adding WebSocket status indicator:', error);
     }
 }
 
-// Update WebSocket connection status display
-function updateWebSocketStatus() {
-    const statusIndicator = document.getElementById('ws-status');
-    if (!statusIndicator) return;
-    
-    const statusDot = statusIndicator.querySelector('.status-dot');
-    const statusText = statusIndicator.querySelector('.status-text');
-    
-    let isConnected = false;
-    let statusMessage = 'Disconnected';
-    let color = 'red';
-    
-    if (window.wsManager && window.wsManager.socket) {
-        switch(window.wsManager.socket.readyState) {
-            case WebSocket.CONNECTING:
-                statusMessage = 'Connecting...';
-                color = 'orange';
-                break;
-            case WebSocket.OPEN:
-                statusMessage = 'Connected';
-                color = 'green';
-                isConnected = true;
-                break;
-            case WebSocket.CLOSING:
-                statusMessage = 'Closing...';
-                color = 'orange';
-                break;
-            case WebSocket.CLOSED:
-                statusMessage = 'Disconnected';
-                color = 'red';
-                break;
+    // Update WebSocket connection status display
+    function updateWebSocketStatus() {
+        const statusIndicator = document.getElementById('ws-status');
+        
+        // Early return if element doesn't exist (prevents the error)
+        if (!statusIndicator) {
+            return;
+        }
+        
+        try {
+            const statusDot = statusIndicator.querySelector('.status-dot');
+            const statusText = statusIndicator.querySelector('.status-text');
+            
+            // Additional safety check for child elements
+            if (!statusDot || !statusText) {
+                return;
+            }
+            
+            let isConnected = false;
+            let statusMessage = 'Disconnected';
+            let color = 'red';
+            
+            if (window.wsManager && window.wsManager.socket) {
+                switch(window.wsManager.socket.readyState) {
+                    case WebSocket.CONNECTING:
+                        statusMessage = 'Connecting...';
+                        color = 'orange';
+                        break;
+                    case WebSocket.OPEN:
+                        statusMessage = 'Connected';
+                        color = 'green';
+                        isConnected = true;
+                        break;
+                    case WebSocket.CLOSING:
+                        statusMessage = 'Closing...';
+                        color = 'orange';
+                        break;
+                    case WebSocket.CLOSED:
+                        statusMessage = 'Disconnected';
+                        color = 'red';
+                        break;
+                }
+            }
+            
+            statusDot.style.background = color;
+            statusText.textContent = statusMessage;
+            
+            // Update form elements based on connection status
+            const submitButton = document.querySelector('#context-form button[type="submit"]');
+            if (submitButton) {
+                submitButton.disabled = !isConnected;
+                submitButton.title = isConnected ? 'Send message' : 'Connection unavailable';
+            }
+        } catch (error) {
+            console.error('Error updating WebSocket status:', error);
         }
     }
-    
-    statusDot.style.background = color;
-    statusText.textContent = statusMessage;
-    
-    // Update form elements based on connection status
-    const submitButton = document.querySelector('#context-form button[type="submit"]');
-    if (submitButton) {
-        submitButton.disabled = !isConnected;
-        submitButton.title = isConnected ? 'Send message' : 'Connection unavailable';
-    }
-}
 
 // Update the chat form submission handler
 function handleChatSubmit(e) {

@@ -550,54 +550,169 @@
 <script>
     // CRITICAL FIX: Ensure contractId is available BEFORE any scripts load
     (function() {
-        // First check for POST data with contract_id
-        const postData = {};
-        const formData = new FormData(document.querySelector('form'));
-        if (formData) {
-            for (const [key, value] of formData.entries()) {
-                postData[key] = value;
+        // Wait until DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log("[ROUTE-DETECTOR] Starting WebSocket route detection");
+            
+            // If we already have a working route, skip detection
+            if (window._workingWebSocketRoute) {
+                console.log(`[ROUTE-DETECTOR] Already have a working route: ${window._workingWebSocketRoute}`);
+                return;
             }
-        }
-        
-        // Check form POST data first, then try URL path
-        if (postData.contract_id) {
-            window.CONTRACT_ID = postData.contract_id;
-            console.log('[PRE-LOAD] Found contract ID in POST data:', window.CONTRACT_ID);
-        } else {
-            // Extract from URL path immediately
-            const urlPath = window.location.pathname;
-            const contractIdMatch = urlPath.match(/\/pages\/contracts\/(\d+)/) || urlPath.match(/\/contracts\/(\d+)/);
-            if (contractIdMatch && contractIdMatch[1]) {
-                // Set as a global variable immediately
-                window.CONTRACT_ID = contractIdMatch[1];
-                console.log("[PRE-LOAD] Extracted contract ID from URL path:", window.CONTRACT_ID);
-            } else {
-                console.warn("[PRE-LOAD] No contract ID in URL path");
+            
+            // Get the current contract ID
+            const contractId = window.CONTRACT_ID;
+            if (!contractId) {
+                console.warn("[ROUTE-DETECTOR] No contract ID found, can't test routes");
+                return;
+            }
+            
+            // Test routes in order of likelihood
+            const routesToTest = [
+                '/ws/pages',
+                '/ws/contracts',
+                '/ws',
+                '/ws/metadata'
+            ];
+            
+            // Store results
+            window._routeTestResults = {};
+            
+            // Function to test a specific route
+            function testRoute(route, index) {
+                return new Promise((resolve) => {
+                    console.log(`[ROUTE-DETECTOR] Testing route: ${route}`);
+                    
+                    // Build WebSocket URL
+                    const wsUrl = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}${route}/${contractId}/`;
+                    
+                    // Create test WebSocket
+                    let socket = null;
+                    try {
+                        socket = new WebSocket(wsUrl);
+                    } catch (e) {
+                        // Connection creation failed immediately
+                        console.warn(`[ROUTE-DETECTOR] Error creating WebSocket for ${route}:`, e);
+                        window._routeTestResults[route] = false;
+                        resolve(false);
+                        return;
+                    }
+                    
+                    // Set a timeout for the connection attempt
+                    const timeout = setTimeout(() => {
+                        // Connection timed out
+                        console.warn(`[ROUTE-DETECTOR] Connection timeout for ${route}`);
+                        if (socket && socket.readyState !== WebSocket.CLOSED) {
+                            socket.close();
+                        }
+                        window._routeTestResults[route] = false;
+                        resolve(false);
+                    }, 3000);
+                    
+                    // Handle successful connection
+                    socket.onopen = () => {
+                        clearTimeout(timeout);
+                        console.log(`[ROUTE-DETECTOR] Route ${route} works!`);
+                        
+                        // Store the working route
+                        window._workingWebSocketRoute = route;
+                        window._routeTestResults[route] = true;
+                        
+                        // Close the test socket
+                        socket.close();
+                        
+                        // Return success
+                        resolve(true);
+                    };
+                    
+                    // Handle connection error
+                    socket.onerror = (error) => {
+                        clearTimeout(timeout);
+                        console.warn(`[ROUTE-DETECTOR] Route ${route} failed:`, error);
+                        window._routeTestResults[route] = false;
+                        
+                        // Close the socket if open
+                        if (socket.readyState !== WebSocket.CLOSED) {
+                            socket.close();
+                        }
+                        
+                        resolve(false);
+                    };
+                    
+                    // Handle socket closing
+                    socket.onclose = () => {
+                        clearTimeout(timeout);
+                        if (!window._routeTestResults[route]) {
+                            // If we haven't already marked it as working or failed
+                            console.warn(`[ROUTE-DETECTOR] Route ${route} closed without opening`);
+                            window._routeTestResults[route] = false;
+                            resolve(false);
+                        }
+                    };
+                });
+            }
+            
+            // Test routes sequentially
+            async function testRoutes() {
+                for (let i = 0; i < routesToTest.length; i++) {
+                    const route = routesToTest[i];
+                    const success = await testRoute(route, i);
+                    
+                    if (success) {
+                        console.log(`[ROUTE-DETECTOR] Found working route: ${route}`);
+                        
+                        // Configure WebSocket managers to use this route
+                        if (window.EnhancedWebSocketManager && window.EnhancedWebSocketManager.instance) {
+                            console.log(`[ROUTE-DETECTOR] Updating EnhancedWebSocketManager with working route`);
+                            if (window.EnhancedWebSocketManager.instance.options) {
+                                window.EnhancedWebSocketManager.instance.options.urlFormat = 'custom';
+                                window.EnhancedWebSocketManager.instance.options.customRoute = route;
+                            }
+                            // Update URL and reconnect
+                            window.EnhancedWebSocketManager.instance.buildSocketUrl();
+                            if (typeof window.EnhancedWebSocketManager.instance.connect === 'function') {
+                                window.EnhancedWebSocketManager.instance.connect();
+                            }
+                        }
+                        
+                        // Also update basic WebSocketManager
+                        if (window._wsManagerInstance) {
+                            console.log(`[ROUTE-DETECTOR] Updating WebSocketManager with working route`);
+                            if (window._wsManagerInstance.options) {
+                                window._wsManagerInstance.options.urlFormat = 'custom';
+                                window._wsManagerInstance.options.customRoute = route;
+                            }
+                            window._wsManagerInstance.buildSocketUrl();
+                            if (typeof window._wsManagerInstance.connect === 'function') {
+                                window._wsManagerInstance.connect();
+                            }
+                        }
+                        
+                        break;
+                    }
+                }
                 
-                // Final fallback: check storage
-                window.CONTRACT_ID = localStorage.getItem('current_contract_id') || 
-                                   sessionStorage.getItem('current_contract_id');
-                                   
-                if (window.CONTRACT_ID) {
-                    console.log("[PRE-LOAD] Retrieved contract ID from storage:", window.CONTRACT_ID);
+                // If no routes worked, disable WebSockets completely
+                if (!window._workingWebSocketRoute) {
+                    console.warn("[ROUTE-DETECTOR] No working WebSocket routes found, disabling WebSockets");
+                    window._disableWebSockets = true;
+                    
+                    // Set up a simple polling mechanism for status updates
+                    if (contractId && !window.statusCheckInterval) {
+                        console.log("[ROUTE-DETECTOR] Setting up status polling instead");
+                        window.statusCheckInterval = setInterval(function() {
+                            fetch(`/pages/contracts/${contractId}/status/`)
+                                .then(response => response.json())
+                                .then(data => console.log(`[POLLING] Contract status:`, data))
+                                .catch(err => console.warn(`[POLLING] Error:`, err));
+                        }, 3000);
+                    }
                 }
             }
-        }
-        
-        // Create ChatConfig immediately
-        if (window.CONTRACT_ID) {
-            window.ChatConfig = {
-                contractId: window.CONTRACT_ID
-            };
             
-            // Store in storage for other scripts and pages
-            try {
-                localStorage.setItem('current_contract_id', window.CONTRACT_ID);
-                sessionStorage.setItem('current_contract_id', window.CONTRACT_ID);
-            } catch(e) {
-                console.error("[PRE-LOAD] Error saving contract ID:", e);
-            }
-        }
+            // Start testing after a short delay
+            setTimeout(testRoutes, 1000);
+        });
     })();
 </script>
 

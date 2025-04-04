@@ -18,6 +18,7 @@ from rizz.pages.views.export_cleanup import ExportCleanupView
 from rizz.pages.views.shared_exports import (
     SharedExportsListView, DeleteSharedExportView, ResendSharedExportView
 )
+from rizz.users.views import ContractHistoryView
 
 app_name = 'pages'
 
@@ -30,7 +31,7 @@ urlpatterns = [
     path('contracts/success/<int:pk>/', SuccessView.as_view(), name='contract_success'),
     path('contracts/<int:contract_id>/extraction/', ContractExtractionView.as_view(), name='contract_extraction'),
     path('api/contracts/<int:contract_id>/delete/', ContractDeleteView.as_view(), name='contract_delete_api'),
-    
+    path('contracts/history/', ContractHistoryView.as_view(), name='contract_history'),
     # Contract Status Check Route
     path('contracts/<int:contract_id>/status/', ContractStatusView.as_view(), name='contract_status'),
     

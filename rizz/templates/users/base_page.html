@@ -464,7 +464,7 @@
                                     <li><a class="dropdown-item" href="{% url 'users:user_settings' %}">
                                         <i class="bi bi-gear me-2"></i>Settings
                                     </a></li>
-                                    <li><a class="dropdown-item" href="{% url 'users:contract_history' %}">
+                                    <li><a class="dropdown-item" href="{% url 'pages:contract_history' %}">
                                         <i class="bi bi-clock-history me-2"></i>Contract History
                                     </a></li>
                                     <li><a class="dropdown-item" href="{% url 'pages:shared_exports' %}">
@@ -579,7 +579,7 @@
                 <h5 class="footer-heading mb-3">Stay Updated</h5>
                 <p class="text-white-50 mb-3 small">Subscribe for contract analysis tips and product updates.</p>
                 <div class="newsletter-form">
-                    <form id="subscribe-form">
+                    <form id="subscribe-form" method="post" action="{% url 'users:subscribe_newsletter' %}">
                         {% csrf_token %}
                         <div class="input-group mb-2">
                             <input type="email" id="subscribe-email" name="email" class="form-control bg-dark border-secondary text-white" placeholder="Your email address" aria-label="Email address" required>
@@ -859,118 +859,9 @@ function validateEmail(email) {
     const re = /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
     return re.test(String(email).toLowerCase());
 }
-
-// Handle newsletter subscription
-function handleSubscription() {
-    const subscribeForm = document.getElementById("subscribe-form");
-    const subscribeButton = document.getElementById("subscribe-btn");
-    const emailInput = document.getElementById("subscribe-email");
-    const feedbackDiv = document.getElementById("subscribe-feedback");
-    
-    if (subscribeForm && subscribeButton && emailInput) {
-        subscribeForm.addEventListener("submit", async function(event) {
-            event.preventDefault();
-            
-            // Get email value
-            const email = emailInput.value.trim();
-            
-            // Validate email format
-            if (!validateEmail(email)) {
-                // Show error with SweetAlert
-                Swal.fire({
-                    title: 'Invalid Email',
-                    text: 'Please enter a valid email address.',
-                    icon: 'error',
-                    confirmButtonColor: '#3b82f6'
-                });
-                return;
-            }
-            
-            // Show loading state
-            subscribeButton.disabled = true;
-            subscribeButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-            
-            try {
-                // Get CSRF token
-                const csrftoken = getCsrfToken();
-                
-                // Create form data
-                const formData = new FormData();
-                formData.append('email', email);
-                
-                // Send AJAX request
-                const response = await fetch('/users/subscribe/', {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': csrftoken
-                    },
-                    body: formData
-                });
-                
-                // Parse response
-                const data = await response.json();
-                
-                // Reset button
-                subscribeButton.disabled = false;
-                subscribeButton.innerHTML = '<i class="bi bi-arrow-right"></i>';
-                
-                if (response.ok) {
-                    // Show success message with SweetAlert
-                    Swal.fire({
-                        title: 'Success!',
-                        text: data.message || 'Thank you for subscribing to our newsletter!',
-                        icon: 'success',
-                        confirmButtonColor: '#3b82f6',
-                        timer: 3000,
-                        timerProgressBar: true
-                    });
-                    
-                    // Clear input
-                    emailInput.value = '';
-                    
-                    // Show success message in feedback div
-                    if (feedbackDiv) {
-                        feedbackDiv.innerHTML = `<span class="text-success">${data.message}</span>`;
-                        setTimeout(() => {
-                            feedbackDiv.innerHTML = '';
-                        }, 5000);
-                    }
-                } else {
-                    throw new Error(data.message || 'Subscription failed');
-                }
-            } catch (error) {
-                // Reset button
-                subscribeButton.disabled = false;
-                subscribeButton.innerHTML = '<i class="bi bi-arrow-right"></i>';
-                
-                // Show error with SweetAlert
-                Swal.fire({
-                    title: 'Subscription Failed',
-                    text: error.message || 'An error occurred while subscribing. Please try again.',
-                    icon: 'error',
-                    confirmButtonColor: '#3b82f6'
-                });
-                
-                // Show error in feedback div
-                if (feedbackDiv) {
-                    feedbackDiv.innerHTML = `<span class="text-danger">${error.message}</span>`;
-                    setTimeout(() => {
-                        feedbackDiv.innerHTML = '';
-                    }, 5000);
-                }
-            }
-        });
-    }
-}
-        // Handle window resize for responsive adjustments
-        window.addEventListener('resize', function() {
-            // Re-initialize features that are dependent on screen size
-            handleDropdownHover();
-        });
-
-         // Wait for document to be fully loaded
+    // Wait for document to be fully loaded
     document.addEventListener('DOMContentLoaded', function() {
-        // Get the subscription form
+        // Get the subscription form in the footer
         const subscribeForm = document.getElementById('subscribe-form');
         
         // Only proceed if the form exists
@@ -984,53 +875,75 @@ function handleSubscription() {
                 const email = document.getElementById('subscribe-email').value;
                 const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
                 
-                // Create a FormData object
-                const formData = new FormData();
-                formData.append('email', email);
-                
                 // Get the submit button
                 const submitBtn = document.getElementById('subscribe-btn');
+                const buttonText = submitBtn.querySelector('.button-text');
+                const spinner = submitBtn.querySelector('.spinner-border') || document.createElement('span');
+                
+                // If spinner doesn't exist yet, create it
+                if (!submitBtn.querySelector('.spinner-border')) {
+                    spinner.className = 'spinner-border spinner-border-sm ms-2';
+                    spinner.setAttribute('role', 'status');
+                    submitBtn.appendChild(spinner);
+                    spinner.style.display = 'none';
+                }
                 
                 // Show loading state
                 submitBtn.disabled = true;
-                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                if (buttonText) buttonText.textContent = 'Processing...';
+                spinner.style.display = 'inline-block';
                 
                 // Send AJAX request
                 fetch('/users/subscribe/', {
                     method: 'POST',
                     headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
                         'X-CSRFToken': csrfToken
                     },
-                    body: formData
+                    body: new URLSearchParams({
+                        'email': email
+                    })
                 })
-                .then(response => response.json())
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
                 .then(data => {
-                    // Reset button
+                    // Reset form
+                    subscribeForm.reset();
+                    
+                    // Reset button state
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<i class="bi bi-arrow-right"></i>';
+                    if (buttonText) buttonText.textContent = 'Subscribe';
+                    spinner.style.display = 'none';
                     
-                    // Show success popup
+                    // Show success popup with SweetAlert2 - exactly like free trial
                     Swal.fire({
-                        title: 'Success!',
-                        text: data.message || 'Thank you for subscribing!',
+                        title: 'Subscription Successful!',
+                        text: data.message || 'Your newsletter subscription has been activated successfully.',
                         icon: 'success',
-                        confirmButtonColor: '#3B82F6'
+                        confirmButtonText: 'Continue',
+                        confirmButtonColor: '#4F46E5',
+                        timer: 5000,
+                        timerProgressBar: true,
+                        allowOutsideClick: false
                     });
-                    
-                    // Clear the input
-                    document.getElementById('subscribe-email').value = '';
                 })
                 .catch(error => {
-                    // Reset button
+                    // Reset button state
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<i class="bi bi-arrow-right"></i>';
+                    if (buttonText) buttonText.textContent = 'Subscribe';
+                    spinner.style.display = 'none';
                     
                     // Show error popup
                     Swal.fire({
-                        title: 'Error',
-                        text: 'Something went wrong. Please try again.',
+                        title: 'Oops!',
+                        text: 'There was an error with your subscription. Please try again.',
                         icon: 'error',
-                        confirmButtonColor: '#3B82F6'
+                        confirmButtonText: 'Try Again',
+                        confirmButtonColor: '#4F46E5'
                     });
                     
                     console.error('Subscription error:', error);

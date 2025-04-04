@@ -21,6 +21,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.template.loader import render_to_string
 from django.utils.html import strip_tags
+from django.contrib import messages
 from django.core.files.base import ContentFile
 from django.core.cache import cache
 from django.db.models import Count, Q
@@ -2139,6 +2140,7 @@ class ShareExportView(View):
             print(f"Error sending share email: {str(e)}")
             logger.error(f"Error sending share email: {str(e)}", exc_info=True)
             return False
+
     
 class DownloadExportView(View):
     """Handle secure download of shared exports"""
@@ -2222,15 +2224,11 @@ class DownloadExportView(View):
                 status=500
             )
         
-
 class ContractDeleteView(LoginRequiredMixin, View):
-    """API view for deleting contracts"""
+    """API view for deleting contracts with improved redirection"""
     
     def post(self, request, contract_id):
         try:
-            # Import Contract model here to avoid circular imports
-            from rizz.pages.models import Contract
-            
             # Get the contract and verify ownership
             contract = get_object_or_404(Contract, id=contract_id)
             
@@ -2250,15 +2248,90 @@ class ContractDeleteView(LoginRequiredMixin, View):
             # Log the deletion
             logger.info(f"Contract {contract_id} ({contract_name}) deleted by user {request.user.email}")
             
-            # Return success response
-            return JsonResponse({
-                'status': 'success',
-                'message': 'Contract deleted successfully'
-            })
+            # Check if this is an AJAX request
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                # Return JSON response for AJAX requests
+                return JsonResponse({
+                    'status': 'success',
+                    'message': 'Contract deleted successfully',
+                    'redirect': reverse('pages:contract_history')
+                })
+            else:
+                # Add success message for normal requests
+                messages.success(request, f'Contract "{contract_name}" deleted successfully')
+                # Redirect to contract history page
+                return redirect('pages:contract_history')
             
         except Exception as e:
             logger.error(f"Error deleting contract {contract_id}: {str(e)}")
-            return JsonResponse({
-                'status': 'error',
-                'message': f'Error deleting contract: {str(e)}'
-            }, status=500)        
+            
+            # Check if this is an AJAX request
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({
+                    'status': 'error',
+                    'message': f'Error deleting contract: {str(e)}'
+                }, status=500)
+            else:
+                # Add error message for normal requests
+                messages.error(request, f'Error deleting contract: {str(e)}')
+                # Redirect to contract history page
+                return redirect('pages:contract_history')
+            
+class ContractHistoryView(LoginRequiredMixin, ListView):
+    """View for displaying contract history"""
+    model = Contract
+    template_name = 'contracts/contract_history.html'
+    context_object_name = 'contracts'
+    paginate_by = 10
+
+    def get_queryset(self):
+        """Filter contracts by the current user"""
+        user = self.request.user
+        if user.is_authenticated and not self.request.session.get('is_trial_session'):
+            return Contract.objects.filter(user=user).order_by('-uploaded_at')
+        return Contract.objects.none()
+
+    def get_context_data(self, **kwargs):
+        """Add additional context data"""
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        
+        if user.is_authenticated and not self.request.session.get('is_trial_session'):
+            # Get total contracts
+            total_contracts = Contract.objects.filter(user=user).count()
+            
+            # Get completed contracts
+            completed_contracts = Contract.objects.filter(
+                user=user, 
+                status='completed'
+            ).count()
+            
+            # Get in progress contracts
+            in_progress_contracts = Contract.objects.filter(
+                user=user, 
+                status='processing'
+            ).count()
+            
+            # Get high risk contracts - contracts with at least one HIGH risk item
+            high_risk_contracts = Contract.objects.filter(
+                user=user,
+                extracted_items__risk='HIGH'
+            ).distinct().count()
+            
+            # Add to context
+            context.update({
+                'total_contracts': total_contracts,
+                'completed_contracts': completed_contracts,
+                'in_progress_contracts': in_progress_contracts,
+                'high_risk_contracts': high_risk_contracts
+            })
+        else:
+            # Default zero values for unauthenticated users
+            context.update({
+                'total_contracts': 0,
+                'completed_contracts': 0,
+                'in_progress_contracts': 0,
+                'high_risk_contracts': 0
+            })
+            
+        return context              

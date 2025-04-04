@@ -5,7 +5,7 @@ from django.contrib.auth import views as auth_views
 from django.contrib.auth.mixins import AccessMixin, LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.http import JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect, render, get_object_or_404
 from django.urls import reverse_lazy
 from django.urls import reverse
 from django.contrib import messages
@@ -21,6 +21,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 from django.utils import timezone
 from django.utils.timezone import now
+import logging
 from django.db import transaction
 from django.db.models import Q, Count
 
@@ -28,7 +29,9 @@ from rizz.users.models import ContactRequest, ContractRating, FreeTrialUser, Sub
 from rizz.users.forms import ContactRequestForm, CustomAuthenticationForm, CustomUserCreationForm, FreeTrialForm, ProfileForm, AdminProfileForm, SubscriptionForm
 from rizz.pages.models import Contract, ExtractedData
  
- 
+# Configure logger
+logger = logging.getLogger(__name__)
+
 # Handle the base of the landing page  
 class BasePageView(View):
     template_name = 'users/base_page.html'
@@ -61,101 +64,105 @@ class BasePageView(View):
 
 # Subscribers
 class SubscribeNewsletterView(View):
-    def post(self, request, *args, **kwargs):
-        # Get the email from the form
-        email = request.POST.get('email', '').strip().lower()
-        
-        # Basic validation
-        if not email or '@' not in email:
-            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-                return JsonResponse({
-                    'success': False,
-                    'message': 'Please enter a valid email address.'
-                })
-            messages.error(request, 'Please enter a valid email address.')
-            return redirect('home')
-        
+    def post(self, request):
         try:
-            # Check if this email is already subscribed
-            existing = Subscription.objects.filter(email=email).first()
+            # Get email from POST data
+            email = request.POST.get('email')
             
-            if existing:
-                if existing.is_active:
-                    # Already subscribed
-                    message = 'You are already subscribed to our newsletter!'
-                    success = True
-                else:
-                    # Reactivate subscription
-                    existing.is_active = True
-                    existing.save()
-                    message = 'Your subscription has been reactivated!'
-                    success = True
-            else:
-                # Create new subscription
-                Subscription.objects.create(email=email, is_active=True)
-                message = f'Thank you for subscribing to our newsletter! A confirmation has been sent to {email}.'
-                success = True
-                
-                # Send email notification to subscriber
-                subject = "Welcome to Our Newsletter!"
-                email_message = "Thank you for subscribing to our newsletter. You'll receive updates on our latest features and offerings."
-                from_email = settings.DEFAULT_FROM_EMAIL
-                send_mail(subject, email_message, from_email, [email], fail_silently=False)
-                
-                # Send email notification to admin
-                admin_subject = "New Newsletter Subscription"
-                admin_message = f"Someone with the email {email} has subscribed to the newsletter."
-                admin_email = "nsungi180@gmail.com"  # Replace with actual admin email
-                send_mail(admin_subject, admin_message, from_email, [admin_email], fail_silently=False)
-            
-            # Handle AJAX request
-            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            if not email:
                 return JsonResponse({
-                    'success': success,
-                    'message': message
-                })
+                    'status': 'error', 
+                    'message': 'Please enter your email address.'
+                }, status=400)
             
-            # Handle regular form submission
-            if success:
-                messages.success(request, message)
+            # Check if this email is already subscribed
+            subscription, created = Subscription.objects.get_or_create(
+                email=email,
+                defaults={'is_active': True}
+            )
+            
+            if created:
+                # New subscription
+                message = "Thank you for subscribing to our newsletter!"
+                try:
+                    # Send notification email
+                    send_mail(
+                        'Welcome to Our Newsletter!',
+                        'Thank you for subscribing to our newsletter. We\'ll keep you updated with our latest news.',
+                        settings.DEFAULT_FROM_EMAIL,
+                        [email],
+                        fail_silently=True,
+                    )
+                except Exception as email_error:
+                    # Log email error but don't affect user experience
+                    print(f"Failed to send welcome email: {str(email_error)}")
             else:
-                messages.error(request, message)
-            return redirect('home')
+                # Already subscribed case
+                if subscription.is_active:
+                    message = "You are already subscribed to our newsletter!"
+                else:
+                    # Reactivate the subscription
+                    subscription.is_active = True
+                    subscription.save()
+                    message = "Your subscription has been reactivated!"
+            
+            # Always return a success response, even for "already subscribed"
+            return JsonResponse({'status': 'success', 'message': message})
             
         except Exception as e:
-            # Handle any errors
-            error_message = f'An error occurred: {str(e)}. Please try again later.'
-            
-            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-                return JsonResponse({
-                    'success': False,
-                    'message': error_message
-                })
-            
-            messages.error(request, error_message)
-            return redirect('home')
+            return JsonResponse({
+                'status': 'error', 
+                'message': 'An error occurred. Please try again later.'
+            }, status=500)
         
-
-class SubscribersListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
-    """
-    View for listing and managing newsletter subscribers.
-    Only accessible to superusers.
-    """
+class SubscribersListView(LoginRequiredMixin, ListView):
+    """View for listing and managing subscribers"""
     model = Subscription
     template_name = 'users/subscribers_list.html'
     context_object_name = 'subscribers'
-    ordering = ['-subscribed_at']  
+    paginate_by = 10
     
-    def test_func(self):
-        return self.request.user.is_superuser
+    def get_queryset(self):
+        queryset = Subscription.objects.all().order_by('-subscribed_at')
         
+        # Apply search filter if provided
+        search = self.request.GET.get('search')
+        if search:
+            queryset = queryset.filter(email__icontains=search)
+        
+        # Apply status filter if provided
+        status = self.request.GET.get('status')
+        if status == 'active':
+            queryset = queryset.filter(is_active=True)
+        elif status == 'inactive':
+            queryset = queryset.filter(is_active=False)
+        
+        return queryset
+    
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['active_subscribers'] = Subscription.objects.filter(is_active=True).count()
-        context['inactive_subscribers'] = Subscription.objects.filter(is_active=False).count()
-        context['total_subscribers'] = Subscription.objects.count()
+        context['total_count'] = Subscription.objects.count()
+        context['active_count'] = Subscription.objects.filter(is_active=True).count()
+        context['inactive_count'] = Subscription.objects.filter(is_active=False).count()
         return context
-
+        
+    def post(self, request):
+        subscriber_id = request.POST.get('subscriber_id')
+        action = request.POST.get('action')
+        
+        if subscriber_id and action:
+            subscriber = get_object_or_404(Subscription, id=subscriber_id)
+            
+            if action == 'activate':
+                subscriber.is_active = True
+                subscriber.save()
+                logger.info(f"Activated subscription for {subscriber.email}")
+            elif action == 'deactivate':
+                subscriber.is_active = False
+                subscriber.save()
+                logger.info(f"Deactivated subscription for {subscriber.email}")
+                
+        return redirect('users:subscribers_list')
 
 # Landing page
 class LandingPageView(AccessMixin, TemplateView):
@@ -432,7 +439,7 @@ class StartFreeTrialView(View):
             # Add success message
             messages.success(request, f'Free trial started successfully! Check your email ({email}) for details.')
             
-            return redirect('users:landing_page')  # Redirect to landing page with success message
+            return redirect('home')  # Redirect to landing page with success message
         
         # Form validation failed
         messages.error(request, 'Please provide a valid email address.')
@@ -450,7 +457,7 @@ class UpdateEmailView(UpdateView):
     model = FreeTrialUser
     form_class = FreeTrialForm
     template_name = 'users/update_email.html'
-    success_url = reverse_lazy('manage_emails')
+    success_url = reverse_lazy('users:manage_emails')
 
     def form_valid(self, form):
         messages.success(self.request, 'Email updated successfully.')
@@ -461,7 +468,7 @@ class UpdateEmailView(UpdateView):
 class DeleteEmailView(DeleteView):
     model = FreeTrialUser
     template_name = 'users/delete_email.html'
-    success_url = reverse_lazy('manage_emails')
+    success_url = reverse_lazy('users:manage_emails')
 
     def delete(self, request, *args, **kwargs):
         messages.success(request, 'Email deleted successfully.')
@@ -1138,7 +1145,7 @@ def subscribers_list(request):
     # Check if user is admin/staff
     if not request.user.is_staff:
         messages.error(request, "You don't have permission to view this page.")
-        return redirect('users:landing_page')
+        return redirect('users:home')
         
     subscribers = Subscription.objects.all().order_by('-subscribed_at')
     return render(request, 'users/subscribers_list.html', {'subscribers': subscribers})

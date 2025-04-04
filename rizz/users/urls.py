@@ -26,9 +26,6 @@ urlpatterns = [
     path('signup/', CustomSignUpView.as_view(), name='signup'),
     path('logout/', LogoutView.as_view(), name='logout'),
 
-    # Subscription URL
-    path('subscribe/', SubscribeNewsletterView.as_view(), name='subscribe_newsletter'), 
-    
     path('how-it-works/', HowItWorksView.as_view(), name='how_it_works'),
     path('features/', FeaturesView.as_view(), name='features'),
     path('about/', AboutPageView.as_view(), name='about'),

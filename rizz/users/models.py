@@ -18,6 +18,8 @@ class User(AbstractUser):
     def get_absolute_url(self):
         return reverse("users:detail", kwargs={"pk": self.pk})
 
+    class Meta:
+        app_label = 'users'
 class Profile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     address = models.CharField(max_length=255, blank=True, null=True)
@@ -29,7 +31,8 @@ class Profile(models.Model):
     def __str__(self):
         return f"{self.user.name}'s Profile"
 
-
+    class Meta:
+        app_label = 'users'
 
 
 class FreeTrialUser(models.Model):
@@ -38,6 +41,9 @@ class FreeTrialUser(models.Model):
 
     def __str__(self):
         return self.email
+    
+    class Meta:
+        app_label = 'users'
 
 
 #Admin picture
@@ -64,6 +70,9 @@ class AdminProfile(models.Model):
                 pass
         super().save(*args, **kwargs)
 
+    class Meta:
+        app_label = 'users'
+
     
   #Contact us section  
 class ContactRequest(models.Model):
@@ -76,6 +85,8 @@ class ContactRequest(models.Model):
     def __str__(self):
         return f"{self.full_name} - {self.subject}"
     
+    class Meta:
+        app_label = 'users'
     
 
 # Simple rating feedback
@@ -85,6 +96,7 @@ class ContractRating(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     
     class Meta:
+        app_label = 'users'
         ordering = ['-created_at']   
 
 
@@ -98,6 +110,6 @@ class Subscription(models.Model):
         return self.email
     
     class Meta:
-        ordering = ['-subscribed_at']    
-
+        app_label = 'users'
+        ordering = ['-subscribed_at']
 

@@ -1295,29 +1295,46 @@
 
                                 // This function initializes WebSocket only once and manages the connection properly
                                 function initializeWebSocketManager(contractId) {
-                                    // Skip if already initialized or invalid contract ID
-                                    if (window.wsManager || !contractId) {
-                                        console.log('WebSocket manager already exists or invalid contract ID:', 
+                                    // Skip if already initialized with same ID or invalid contract ID
+                                    if (window.wsManager && window.wsManager.contractId === contractId) {
+                                        console.log('WebSocket manager already exists with correct contract ID:', 
                                             { exists: !!window.wsManager, contractId: contractId });
+                                        return window.wsManager;
+                                    }
+                                    
+                                    if (!contractId) {
+                                        console.warn('Invalid contract ID for WebSocket initialization:', contractId);
                                         return null;
                                     }
                                     
-                                    console.log('Initializing singleton WebSocket manager with CONTRACT_ID:', contractId);
+                                    console.log('Initializing WebSocket manager with CONTRACT_ID:', contractId);
                                     
                                     try {
+                                        // If WebSocket already exists with different ID, close it first
+                                        if (window.wsManager) {
+                                            console.log('Closing existing WebSocket with different contract ID before creating new one');
+                                            try {
+                                                window.wsManager.close(true);
+                                                window.wsManager = null;
+                                            } catch (e) {
+                                                console.error('Error closing existing WebSocket:', e);
+                                            }
+                                        }
+                                        
                                         // Create exactly one WebSocket manager instance
                                         window.wsManager = new EnhancedWebSocketManager(contractId, {
-                                            autoConnect: true,
+                                            // Important: Do NOT auto-connect immediately
+                                            autoConnect: false,
                                             reconnectOnFailure: true,
                                             heartbeatInterval: 30000,  // 30-second heartbeat
                                             reconnectInterval: 3000,   // 3-second reconnect interval
                                             maxReconnectAttempts: 5,   // Stop after 5 attempts
-                                            urlFormat: window.WEBSOCKET_URL_FORMAT || 'pages' // Use pages format
+                                            urlFormat: window.WEBSOCKET_URL_FORMAT || 'contracts' // Use contracts format by default
                                         });
                                         
-                                        console.log('WebSocket manager created successfully');
+                                        console.log('WebSocket manager created successfully, but not yet connected');
                                         
-                                        // Add connection status log for debugging
+                                        // Register event handlers but don't connect yet
                                         window.wsManager.on('connected', () => {
                                             console.log(`[WebSocket] Successfully connected to ${window.wsManager.url}`);
                                         });
@@ -1335,16 +1352,21 @@
                                     }
                                 }
 
-                                // Check contract status periodically with improved error handling
-                                const checkStatus = async () => {
+                                // Connect WebSocket only when processing has started
+                                function connectWebSocketAfterProcessingStarted(contractId, progress) {
+                                    // Only connect WebSocket when processing has actually started (progress > 0)
+                                    if (progress > 0 && window.wsManager && !window.wsManager.isConnected()) {
+                                        console.log('Processing has started (progress: ' + progress + '%), connecting WebSocket now');
+                                        window.wsManager.connect();
+                                    }
+                                }
+                                // Check contract status with improved timing
+                                const checkContractStatus = async (contractId) => {
                                     try {
-                                        // Use the stored contract ID directly
-                                        const contractId = window.CONTRACT_ID;
+                                        // Use the stored contract ID
                                         if (!contractId) {
-                                            console.warn("No contract ID available yet. Skipping status check.", {
-                                                'element_value': document.getElementById('CONTRACT_ID')?.value || 'not found'
-                                            });
-                                            return;
+                                            console.warn("No contract ID available. Skipping status check.");
+                                            return null;
                                         }
                                         
                                         console.log('Checking status for contract ID:', contractId);
@@ -1352,68 +1374,28 @@
                                         const statusResponse = await fetch(`/pages/contracts/${contractId}/status/`, {
                                             method: 'GET',
                                             headers: {
-                                                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                                                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                                                'X-Requested-With': 'XMLHttpRequest'
                                             }
                                         });
                                         
                                         const statusData = await statusResponse.json();
                                         
-                                        if (statusData.status === 'success' && statusData.ready_for_step1 === true) {
-                                            // Contract is ready - prepare for navigation
-                                            clearInterval(progressInterval);
-                                            clearInterval(statusCheckInterval);
-                                            
-                                            // Clear the timeout since we're redirecting naturally
-                                            if (window.statusCheckTimeout) {
-                                                clearTimeout(window.statusCheckTimeout);
+                                        // IMPORTANT: Only initialize WebSocket if processing has started
+                                        if (statusData.status === 'success' && statusData.processing_percentage > 0) {
+                                            // Initialize WebSocket only once when processing starts
+                                            if (!window.wsManager) {
+                                                initializeWebSocketManager(contractId);
                                             }
                                             
-                                            progressBar.style.width = '100%';
-                                            progressText.textContent = 'Extraction complete! Redirecting to analysis...';
-                                            
-                                            // Handle completion and navigation
-                                            completeProcessingAndRedirect(statusData);
-                                        } else if (statusData.status === 'success') {
-                                            // Update contract ID if server now provides it
-                                            if (statusData.contract_id && statusData.contract_id !== window.CONTRACT_ID) {
-                                                console.log('Updating contract ID from status response:', statusData.contract_id);
-                                                window.CONTRACT_ID = statusData.contract_id;
-                                                
-                                                // Update hidden input
-                                                const contractIdInput = document.getElementById('CONTRACT_ID');
-                                                if (contractIdInput) {
-                                                    contractIdInput.value = statusData.contract_id;
-                                                }
-                                            }
-                                        
-                                            // Update progress based on server data
-                                            if (statusData.processing_percentage) {
-                                                progress = statusData.processing_percentage;
-                                                progressBar.style.width = `${progress}%`;
-                                                
-                                                // Update status message based on progress
-                                                if (progress < 30) {
-                                                    progressText.textContent = 'Analyzing document structure...';
-                                                } else if (progress < 60) {
-                                                    progressText.textContent = 'Extracting key information...';
-                                                } else if (progress < 90) {
-                                                    progressText.textContent = 'Finalizing extraction...';
-                                                } else {
-                                                    progressText.textContent = 'Almost ready...';
-                                                }
-                                            }
-                                            
-                                            // FIXED: Initialize WebSocket only once when processing starts
-                                            // Use our singleton function instead of direct initialization
-                                            if (!window.wsManager && progress > 0 && window.CONTRACT_ID) {
-                                                // Initialize with a short delay to ensure system is ready
-                                                setTimeout(() => {
-                                                    initializeWebSocketManager(window.CONTRACT_ID);
-                                                }, 500);
-                                            }
+                                            // Connect only when processing has started
+                                            connectWebSocketAfterProcessingStarted(contractId, statusData.processing_percentage);
                                         }
+                                        
+                                        return statusData;
                                     } catch (error) {
                                         console.error("Status check error:", error);
+                                        return null;
                                     }
                                 };
                                 

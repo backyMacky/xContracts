@@ -452,7 +452,9 @@ function addWebSocketStatusIndicator(container) {
         statusIndicator.style.cssText = 'position: absolute; top: 10px; right: 10px; font-size: 12px; padding: 5px; border-radius: 4px; background: rgba(0,0,0,0.1); display: flex; align-items: center; gap: 5px;';
         
         const dot = statusIndicator.querySelector('.status-dot');
-        dot.style.cssText = 'width: 8px; height: 8px; border-radius: 50%; background: orange; display: inline-block;';
+        if (dot) {
+            dot.style.cssText = 'width: 8px; height: 8px; border-radius: 50%; background: orange; display: inline-block;';
+        }
         
         // Add to parent container (with positioning)
         const parentContainer = container.parentElement;
@@ -467,63 +469,70 @@ function addWebSocketStatusIndicator(container) {
     }
 }
 
-    // Update WebSocket connection status display
-    function updateWebSocketStatus() {
-        const statusIndicator = document.getElementById('ws-status');
+// Update WebSocket connection status display
+function updateWebSocketStatus() {
+    const statusIndicator = document.getElementById('ws-status');
+    
+    // Early return if element doesn't exist, instead of throwing error
+    if (!statusIndicator) {
+        console.log('[CHAT] WebSocket status indicator not found - skipping update');
+        return;
+    }
+    
+    try {
+        const statusDot = statusIndicator.querySelector('.status-dot');
+        const statusText = statusIndicator.querySelector('.status-text');
         
-        // Early return if element doesn't exist (prevents the error)
-        if (!statusIndicator) {
+        // Additional safety check for child elements
+        if (!statusDot || !statusText) {
+            console.log('[CHAT] WebSocket status child elements not found');
             return;
         }
         
-        try {
-            const statusDot = statusIndicator.querySelector('.status-dot');
-            const statusText = statusIndicator.querySelector('.status-text');
-            
-            // Additional safety check for child elements
-            if (!statusDot || !statusText) {
-                return;
+        let isConnected = false;
+        let statusMessage = 'Disconnected';
+        let color = 'red';
+        
+        if (window.wsManager && window.wsManager.socket) {
+            switch(window.wsManager.socket.readyState) {
+                case WebSocket.CONNECTING:
+                    statusMessage = 'Connecting...';
+                    color = 'orange';
+                    break;
+                case WebSocket.OPEN:
+                    statusMessage = 'Connected';
+                    color = 'green';
+                    isConnected = true;
+                    break;
+                case WebSocket.CLOSING:
+                    statusMessage = 'Closing...';
+                    color = 'orange';
+                    break;
+                case WebSocket.CLOSED:
+                    statusMessage = 'Disconnected';
+                    color = 'red';
+                    break;
             }
-            
-            let isConnected = false;
-            let statusMessage = 'Disconnected';
-            let color = 'red';
-            
-            if (window.wsManager && window.wsManager.socket) {
-                switch(window.wsManager.socket.readyState) {
-                    case WebSocket.CONNECTING:
-                        statusMessage = 'Connecting...';
-                        color = 'orange';
-                        break;
-                    case WebSocket.OPEN:
-                        statusMessage = 'Connected';
-                        color = 'green';
-                        isConnected = true;
-                        break;
-                    case WebSocket.CLOSING:
-                        statusMessage = 'Closing...';
-                        color = 'orange';
-                        break;
-                    case WebSocket.CLOSED:
-                        statusMessage = 'Disconnected';
-                        color = 'red';
-                        break;
-                }
-            }
-            
-            statusDot.style.background = color;
-            statusText.textContent = statusMessage;
-            
-            // Update form elements based on connection status
-            const submitButton = document.querySelector('#context-form button[type="submit"]');
-            if (submitButton) {
-                submitButton.disabled = !isConnected;
-                submitButton.title = isConnected ? 'Send message' : 'Connection unavailable';
-            }
-        } catch (error) {
-            console.error('Error updating WebSocket status:', error);
         }
+        
+        // Only update DOM if elements exist and have style property
+        if (statusDot && typeof statusDot.style !== 'undefined') {
+            statusDot.style.background = color;
+        }
+        if (statusText) {
+            statusText.textContent = statusMessage;
+        }
+        
+        // Update form elements based on connection status
+        const submitButton = document.querySelector('#context-form button[type="submit"]');
+        if (submitButton) {
+            submitButton.disabled = !isConnected;
+            submitButton.title = isConnected ? 'Send message' : 'Connection unavailable';
+        }
+    } catch (error) {
+        console.error('[CHAT] Error updating WebSocket status', error);
     }
+}
 
 // Update the chat form submission handler
 function handleChatSubmit(e) {

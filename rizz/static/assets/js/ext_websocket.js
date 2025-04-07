@@ -1,4 +1,3 @@
-
 /**
  * Enhanced WebSocket Manager with singleton pattern, heartbeat and reconnection
  * Handles WebSocket connections for contract extraction with proper resource management
@@ -18,7 +17,7 @@ class EnhancedWebSocketManager {
             console.log(`[WebSocket] Creating new WebSocketManager instance for contract: ${contractId}`);
             EnhancedWebSocketManager.instance = new EnhancedWebSocketManager(contractId, options);
         } else if (contractId && contractId !== "default" && contractId !== "undefined" && 
-                   contractId !== EnhancedWebSocketManager.instance.contractId) {
+                  contractId !== EnhancedWebSocketManager.instance.contractId) {
             // If a different valid contract ID is provided, update the existing instance
             console.log(`[WebSocket] Updating existing instance from ${EnhancedWebSocketManager.instance.contractId} to ${contractId}`);
             EnhancedWebSocketManager.instance.updateContractId(contractId);
@@ -41,7 +40,7 @@ class EnhancedWebSocketManager {
             maxReconnectAttempts: options.maxReconnectAttempts || 20,
             heartbeatInterval: options.heartbeatInterval || 120000, // 120 seconds
             connectionTimeout: options.connectionTimeout || 120000, // 2 minutes
-            urlFormat: options.urlFormat || 'contracts' // Default to 'contracts', alternative is 'pages'
+            urlFormat: options.urlFormat || 'contracts' // Default to 'contracts'
         }, options);
         
         this.socket = null;
@@ -182,22 +181,25 @@ class EnhancedWebSocketManager {
             
             // Try different URL patterns to find one that works
             const candidateRoutes = [
-                '/ws/pages',           // Original route
-                '/ws/contracts',       // New route format
+                '/ws/contracts',       // Primary route format
+                '/ws/extraction',      // Extraction-specific route
+                '/ws/pages',           // Original route format
                 '/ws',                 // Simpler route
                 '/ws/metadata'         // Legacy route
             ];
             
             // First attempt: try the pattern specified in options
-            const urlFormat = this.options && this.options.urlFormat ? this.options.urlFormat : 'pages';
+            const urlFormat = this.options && this.options.urlFormat ? this.options.urlFormat : 'contracts';
             
             if (urlFormat === 'pages') {
                 this.url = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}/ws/pages/${this.contractId}/`;
             } else if (urlFormat === 'contracts') {
-                this.url = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}/ws/contracts/${this.contractId}/metadata/`;
+                this.url = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}/ws/contracts/${this.contractId}/`;
+            } else if (urlFormat === 'extraction') {
+                this.url = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}/ws/extraction/${this.contractId}/`;
             } else {
-                // If format is unrecognized, default to pages
-                this.url = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}/ws/pages/${this.contractId}/`;
+                // If format is unrecognized, default to contracts
+                this.url = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}/ws/contracts/${this.contractId}/`;
             }
             
             // Save this route to use for other connections
@@ -319,17 +321,13 @@ class EnhancedWebSocketManager {
                     }
                 }
                 
-                // Start heartbeat if available
-                if (typeof this.startHeartbeat === 'function') {
-                    this.startHeartbeat();
-                }
+                // Start heartbeat
+                this.startHeartbeat();
                 
                 this.triggerEvent("connected");
                 
                 // Update UI if available
-                if (typeof this.updateConnectionStatusUI === 'function') {
-                    this.updateConnectionStatusUI(true);
-                }
+                this.updateConnectionStatusUI(true);
                 
                 // Send handshake message
                 this.sendMessage({
@@ -367,17 +365,13 @@ class EnhancedWebSocketManager {
                     wasClean: event.wasClean
                 });
                 
-                // Stop heartbeat if available
-                if (typeof this.stopHeartbeat === 'function') {
-                    this.stopHeartbeat();
-                }
+                // Stop heartbeat
+                this.stopHeartbeat();
                 
                 this.triggerEvent("disconnected", event);
                 
                 // Update UI if available
-                if (typeof this.updateConnectionStatusUI === 'function') {
-                    this.updateConnectionStatusUI(false);
-                }
+                this.updateConnectionStatusUI(false);
                 
                 // Reconnect if appropriate
                 if (this.options.reconnectOnFailure && !this.isNavigating) {
@@ -402,9 +396,7 @@ class EnhancedWebSocketManager {
                 }
                 
                 // Update UI if available
-                if (typeof this.updateConnectionStatusUI === 'function') {
-                    this.updateConnectionStatusUI(false);
-                }
+                this.updateConnectionStatusUI(false);
             };
             
         } catch (e) {
@@ -413,9 +405,7 @@ class EnhancedWebSocketManager {
             this.triggerEvent("error", {message: e.message, url: this.url});
             
             // Update UI if available
-            if (typeof this.updateConnectionStatusUI === 'function') {
-                this.updateConnectionStatusUI(false);
-            }
+            this.updateConnectionStatusUI(false);
             
             // Attempt reconnect
             this.reconnect();
@@ -465,16 +455,30 @@ class EnhancedWebSocketManager {
             
             if (statusIndicator) {
                 // Update existing status indicator
-                statusIndicator.textContent = isConnected ? 'Connected' : 'Disconnected';
-                statusIndicator.className = isConnected ? 'text-success' : 'text-danger';
-            } else if (chatContainer) {
+                const statusDot = statusIndicator.querySelector('.status-dot');
+                const statusText = statusIndicator.querySelector('.status-text');
+                
+                // Check if elements exist before updating
+                if (statusDot && statusText) {
+                    statusDot.style.background = isConnected ? 'green' : 'red';
+                    statusText.textContent = isConnected ? 'Connected' : 'Disconnected';
+                }
+            } else if (chatContainer && chatContainer.parentElement) {
                 // Create status indicator if it doesn't exist
                 const indicator = document.createElement('div');
                 indicator.id = 'ws-status';
-                indicator.className = isConnected ? 'text-success' : 'text-danger';
-                indicator.textContent = isConnected ? 'Connected' : 'Disconnected';
-                indicator.style.cssText = 'position: absolute; top: 10px; right: 10px; font-size: 12px; z-index: 100;';
-                chatContainer.parentElement.style.position = 'relative';
+                indicator.className = 'ws-status-indicator';
+                indicator.innerHTML = `
+                    <span class="status-dot" style="width: 8px; height: 8px; border-radius: 50%; 
+                    background: ${isConnected ? 'green' : 'red'}; display: inline-block;"></span>
+                    <span class="status-text">${isConnected ? 'Connected' : 'Disconnected'}</span>
+                `;
+                indicator.style.cssText = 'position: absolute; top: 10px; right: 10px; font-size: 12px; padding: 5px; border-radius: 4px; background: rgba(0,0,0,0.1); display: flex; align-items: center; gap: 5px;';
+                
+                // Make sure parent has position for absolute positioning
+                if (getComputedStyle(chatContainer.parentElement).position === 'static') {
+                    chatContainer.parentElement.style.position = 'relative';
+                }
                 chatContainer.parentElement.appendChild(indicator);
             }
         } catch (e) {

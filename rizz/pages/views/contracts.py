@@ -54,21 +54,61 @@ from config.settings.base import OPENAI_API_KEY
 logger = logging.getLogger(__name__)
 
 class RecentContractsView(ListView):
+    """View for displaying recent contracts - accessible without authentication"""
     model = Contract
     template_name = 'contracts/recent_contracts.html'
-    context_object_name = 'contracts'
-    paginate_by = 10
+    context_object_name = 'recent_contracts'
+    paginate_by = 12  # Show 12 contracts per page
 
     def get_queryset(self):
-        if self.request.user.is_authenticated and not self.request.session.get('is_trial_session'):
-            return Contract.objects.filter(user=self.request.user).order_by('-uploaded_at')
-        return Contract.objects.none()
+        """Show recent completed contracts for public view"""
+        queryset = Contract.objects.filter(status='completed')
+        
+        # Apply search filter if provided
+        search_query = self.request.GET.get('search')
+        if search_query:
+            queryset = queryset.filter(
+                Q(title__icontains=search_query) | 
+                Q(file_name__icontains=search_query)
+            )
+        
+        # Apply status filter if provided
+        status_filter = self.request.GET.getlist('status')
+        if status_filter:
+            queryset = queryset.filter(status__in=status_filter)
+        
+        # Apply file type filter if provided
+        file_type_filter = self.request.GET.getlist('file_type')
+        if file_type_filter:
+            queryset = queryset.filter(file_type__in=file_type_filter)
+        
+        return queryset.order_by('-uploaded_at')
 
     def get_context_data(self, **kwargs):
+        """Add additional context data"""
         context = super().get_context_data(**kwargs)
-        if self.request.user.is_authenticated and not self.request.session.get('is_trial_session'):
-            context['total_contracts'] = Contract.objects.filter(user=self.request.user).count()
-            context['completed_count'] = Contract.objects.filter(user=self.request.user, status='completed').count()
+        
+        # Get counts for different statuses
+        context['total_contracts'] = Contract.objects.count()
+        context['completed_count'] = Contract.objects.filter(status='completed').count()
+        context['in_progress_contracts'] = Contract.objects.filter(status='processing').count()
+        
+        # Get count of contracts with high risk terms
+        context['high_risk_contracts'] = Contract.objects.filter(
+            extracted_items__risk='HIGH'
+        ).distinct().count()
+        
+        # Calculate last 7 days metrics
+        seven_days_ago = timezone.now() - timezone.timedelta(days=7)
+        context['recent_uploads'] = Contract.objects.filter(
+            uploaded_at__gte=seven_days_ago
+        ).count()
+        
+        # Include any search parameters in context
+        context['search_query'] = self.request.GET.get('search', '')
+        context['selected_statuses'] = self.request.GET.getlist('status')
+        context['selected_file_types'] = self.request.GET.getlist('file_type')
+        
         return context
 
 class ContractRatingView(View):
@@ -2018,28 +2058,28 @@ class ShareExportView(View):
             contract = get_object_or_404(Contract, id=contract_id)
             recipient_email = request.POST.get('email')
             export_format = request.POST.get('format', 'docx').lower()
-
+    
             if not recipient_email:
                 return JsonResponse({
                     'status': 'error',
                     'message': 'Recipient email address is required'
                 }, status=400)
-
+    
             # Create an instance of ExportDataView
             export_view = ExportDataView()
             export_view.request = request  # Pass the request object
-
+    
             # Get the contract data using ExportDataView's method
             data = export_view.gather_all_contract_data(contract)
-
-            # Create exported document record
+    
+            # Create exported document record with 48-hour expiration
             export_doc = ExportedDocument.objects.create(
                 contract=contract,
                 format=export_format,
-                expiry_date=timezone.now() + timedelta(hours=48),
+                expiry_date=timezone.now() + timedelta(hours=48),  # Updated to 48 hours
                 email_recipient=recipient_email
             )
-
+    
             # Generate file based on format using ExportDataView's methods
             if export_format == 'docx':
                 response = export_view.export_docx(data, contract.file_name)
@@ -2049,7 +2089,7 @@ class ShareExportView(View):
                 response = export_view.export_csv(data, contract.file_name)
             else:
                 response = export_view.export_json(data, contract.file_name)
-
+    
             # Save file to exported document
             file_name = f"{contract.file_name}_analysis.{export_format}"
             export_doc.file.save(file_name, ContentFile(response.content))
@@ -2065,10 +2105,7 @@ class ShareExportView(View):
             # Save the URL to the record
             export_doc.shared_url = shared_url
             export_doc.save()
-
-            print(f"Created export document: {export_doc.id}, format: {export_doc.format}")
-            print(f"Shared URL: {export_doc.shared_url}")
-
+    
             # Send email
             logger.info(f"Sending share email to {recipient_email} for contract {contract_id}")
             success = self.send_share_email(request, export_doc, recipient_email)
@@ -2087,7 +2124,7 @@ class ShareExportView(View):
                     'message': 'Export created but email delivery failed. You can resend it from your Shared Links page.',
                     'download_url': shared_url
                 })
-
+    
         except Exception as e:
             logger.error(f"Error sharing export: {str(e)}", exc_info=True)
             return JsonResponse({
@@ -2143,12 +2180,13 @@ class ShareExportView(View):
 
     
 class DownloadExportView(View):
-    """Handle secure download of shared exports"""
+    """Handle secure download of shared exports without requiring authentication"""
 
     def get_content_type(self, format):
         """Get the correct content type for the file format"""
         content_types = {
             'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'pdf': 'application/pdf',
             'csv': 'text/csv',
             'json': 'application/json'
         }
@@ -2156,6 +2194,7 @@ class DownloadExportView(View):
 
     def get(self, request, pk, token):
         try:
+            # Get the export using token-based security (no authentication needed)
             export = get_object_or_404(ExportedDocument, pk=pk, download_token=token)
             
             # Check if expired
@@ -2195,7 +2234,7 @@ class DownloadExportView(View):
                 filename = os.path.basename(export.file.name)
                 response['Content-Disposition'] = f'attachment; filename="{filename}"'
                 
-                # Set cache control headers
+                # Set cache control headers to prevent caching of sensitive files
                 response['Cache-Control'] = 'no-cache, no-store, must-revalidate'
                 response['Pragma'] = 'no-cache'
                 response['Expires'] = '0'

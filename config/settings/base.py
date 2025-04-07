@@ -129,14 +129,23 @@ LOCAL_APPS = [
 ASGI_APPLICATION = "config.asgi.application"
 
 
-# WebSocket channel layer using Redis
+# WebSocket channel layer using Redis and timeout
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {
-            "hosts": [("redis", 6379)],  # Use "redis" if running inside Docker
+            "hosts": [("redis", 6379)],
+            "capacity": 100,  # Increase capacity for better queue handling
+            "expiry": 120,    # Increase message expiry time
         },
     },
+}
+
+# Configure Daphne server settings (if using Daphne)
+ASGI_SERVER = {
+    "timeout": 120,  # Increase timeout for long-running requests
+    "graceful_shutdown_timeout": 30,  # Allow 30 seconds for graceful shutdown
+    "max_concurrent_requests": 100,  # Limit concurrent requests
 }
  
 
@@ -375,6 +384,12 @@ CELERY_TASK_ROUTES = {
 }
 
 CELERY_TASK_DEFAULT_QUEUE = 'default'
+
+CELERY_TASK_TIME_LIMIT = 1800  # 30 minutes max for any task
+CELERY_TASK_SOFT_TIME_LIMIT = 1500  # 25 minutes soft time limit
+CELERY_BROKER_TRANSPORT_OPTIONS = {
+    'visibility_timeout': 1800,  # 30 minutes
+}
 
 # In settings/base.py, add:
 # Email Configuration

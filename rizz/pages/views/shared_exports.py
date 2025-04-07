@@ -1,6 +1,4 @@
-
 from django.views.generic import ListView
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404, redirect
 from django.http import JsonResponse
 from django.urls import reverse
@@ -10,6 +8,7 @@ from django.contrib import messages
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.utils.html import strip_tags
+from django.db.models import Sum
 from django.conf import settings
 import logging
 
@@ -18,67 +17,151 @@ from rizz.pages.models import ExportedDocument
 # Set up logger
 logger = logging.getLogger(__name__)
 
-class SharedExportsListView(LoginRequiredMixin, ListView):
-    """View for listing all shared exports for a user"""
+class SharedExportsListView(ListView):
+    """View for listing all shared exports - accessible without authentication"""
     model = ExportedDocument
     template_name = 'contracts/shared_links.html'
     context_object_name = 'shared_exports'
     paginate_by = 10
     
     def get_queryset(self):
-        """Filter exports by the current user"""
-        queryset = ExportedDocument.objects.filter(
-            contract__user=self.request.user
-        ).select_related('contract').order_by('-created_at')
+        """Return all exports for public view"""
+        queryset = ExportedDocument.objects.all()
         
-        # Add expiring flag for styling
-        now = timezone.now()
-        for item in queryset:
-            item.is_expiring = not item.is_expired and item.expiry_date - now < timezone.timedelta(hours=24)
-            
-        return queryset
+        # Apply search filter if provided
+        search_query = self.request.GET.get('search')
+        if search_query:
+            queryset = queryset.filter(
+                contract__title__icontains=search_query
+            ) | queryset.filter(
+                contract__file_name__icontains=search_query
+            )
+        
+        return queryset.select_related('contract').order_by('-created_at')
     
     def get_context_data(self, **kwargs):
-        """Add additional context data"""
+        """Add additional context data with accurate counts"""
         context = super().get_context_data(**kwargs)
+        
+        # Get all exports for accurate counting (not just paginated ones)
+        all_exports = list(self.get_queryset())
+        
         now = timezone.now()
         
-        # Calculate active count
-        active_exports = [
-            export for export in context['shared_exports'] 
-            if not export.is_expired and export.expiry_date > now
-        ]
-        context['active_count'] = len(active_exports)
+        # Calculate total links (all exports)
+        context['total_links'] = len(all_exports)
+        
+        # Calculate counts
+        active_count = 0
+        expiring_count = 0
+        expired_count = 0
+        total_downloads = 0
+        
+        # Add flags for template
+        for export in context['shared_exports']:
+            # Add expiration info to each export object in the template context
+            export.is_expired = now >= export.expiry_date
+            export.is_expiring = not export.is_expired and (export.expiry_date - now < timezone.timedelta(hours=24))
+            export.export_id = export.id
+            
+            # Count downloads
+            total_downloads += export.download_count
+        
+        # Do the counting in a separate loop for all exports (not just paginated)
+        for export in all_exports:
+            is_expired = now >= export.expiry_date
+            is_expiring = not is_expired and (export.expiry_date - now < timezone.timedelta(hours=24))
+            
+            if is_expired:
+                expired_count += 1
+            else:
+                active_count += 1
+                if is_expiring:
+                    expiring_count += 1
+        
+        # Set context variables
+        context['active_count'] = active_count
+        context['expiring_count'] = expiring_count
+        context['expired_count'] = expired_count
+        context['total_downloads'] = total_downloads
         
         return context
-        
 
-class DeleteSharedExportView(LoginRequiredMixin, View):
-    """View for deleting a shared export"""
+class DeleteSharedExportView(View):
+    """View for deleting a single shared export"""
     
     def post(self, request, export_id):
-        """Delete a shared export"""
-        export = get_object_or_404(
-            ExportedDocument,
-            id=export_id,
-            contract__user=request.user
-        )
-        
-        # Get contract title for success message
-        contract_title = export.contract.title or export.contract.file_name
-        
-        # Delete the file
-        if export.file:
-            export.file.delete(save=False)
-        
-        # Delete the export record
-        export.delete()
-        
-        messages.success(request, f"Shared export for '{contract_title}' has been deleted.")
+        """Delete a shared export by ID"""
+        try:
+            # Get the export
+            export = ExportedDocument.objects.get(id=export_id)
+            
+            # Delete the file if it exists
+            if export.file:
+                export.file.delete(save=False)
+            
+            # Get contract name for message
+            contract_name = export.contract.title or export.contract.file_name
+            
+            # Delete the export
+            export.delete()
+            
+            messages.success(request, f"Shared link for '{contract_name}' has been deleted.")
+        except ExportedDocument.DoesNotExist:
+            messages.error(request, "Export not found.")
+        except Exception as e:
+            logger.error(f"Error deleting export: {str(e)}")
+            messages.error(request, f"Error deleting export: {str(e)}")
+            
+        # Redirect back to shared exports page
         return redirect('pages:shared_exports')
-
-
-class ResendSharedExportView(LoginRequiredMixin, View):
+    
+class CleanupExpiredExportsView(View):
+    """View for cleaning up all expired exports"""
+    
+    def post(self, request):
+        """Delete all expired shared exports"""
+        try:
+            # Get current time
+            now = timezone.now()
+            
+            # Get all expired exports
+            expired_exports = ExportedDocument.objects.filter(expiry_date__lt=now)
+            
+            # Track stats for message
+            deleted_count = 0
+            failed_count = 0
+            
+            # Process each expired export
+            for export in expired_exports:
+                try:
+                    # Delete file if it exists
+                    if export.file:
+                        export.file.delete(save=False)
+                    
+                    # Delete the export
+                    export.delete()
+                    deleted_count += 1
+                except Exception as e:
+                    logger.error(f"Error deleting expired export {export.id}: {str(e)}")
+                    failed_count += 1
+            
+            # Show appropriate message based on results
+            if deleted_count > 0:
+                messages.success(request, f"Successfully deleted {deleted_count} expired shared link(s).")
+            if failed_count > 0:
+                messages.warning(request, f"Failed to delete {failed_count} expired shared link(s). See logs for details.")
+            if deleted_count == 0 and failed_count == 0:
+                messages.info(request, "No expired shared links found to delete.")
+                
+        except Exception as e:
+            logger.error(f"Error in cleanup expired exports: {str(e)}")
+            messages.error(request, f"Error cleaning up expired exports: {str(e)}")
+            
+        # Redirect back to shared exports page
+        return redirect('pages:shared_exports')   
+    
+class ResendSharedExportView(View):
     """View for resending a shared export email"""
     
     def post(self, request):
@@ -91,14 +174,11 @@ class ResendSharedExportView(LoginRequiredMixin, View):
             return redirect('pages:shared_exports')
         
         # Get the export
-        export = get_object_or_404(
-            ExportedDocument,
-            id=export_id,
-            contract__user=request.user
-        )
+        export = get_object_or_404(ExportedDocument, id=export_id)
         
         # Check if export is expired
-        if export.is_expired:
+        now = timezone.now()
+        if now >= export.expiry_date:
             messages.error(request, "This export has expired and cannot be shared.")
             return redirect('pages:shared_exports')
         

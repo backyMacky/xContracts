@@ -1,8 +1,3 @@
-# rizz/pages/views/__init__.py
-
-# Re-export all views for backward compatibility
-# This ensures existing imports from rizz.pages.views still work
-
 # Common utilities and views
 from .utils import root_page_view, dynamic_pages_view
 

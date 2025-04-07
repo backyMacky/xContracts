@@ -335,6 +335,114 @@
             box-shadow: 0 5px 15px rgba(79, 70, 229, 0.4);
             color: white;
         }
+
+        /* Standardized Upload Process Navigation */
+        .upload-nav {
+            background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+            padding: 0.75rem 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .upload-step {
+            display: flex;
+            align-items: center;
+            padding: 0.5rem 1rem;
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+        }
+
+        .upload-step.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-weight: 600;
+        }
+
+        .upload-step-number {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.1);
+            margin-right: 0.5rem;
+        }
+
+        .upload-step.active .upload-step-number {
+            background-color: var(--primary);
+        }
+
+        /* Consistent Container Styling */
+        .upload-container {
+            max-width: 1140px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Consistent Form Elements */
+        .upload-form-control {
+            border: 1px solid var(--gray-light);
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .upload-form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1);
+        }
+
+        /* Consistent Button Styling */
+        .upload-btn {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            border: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Progress Indicator */
+        .upload-progress {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+
+        .upload-progress::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background-color: var(--gray-light);
+            transform: translateY(-50%);
+            z-index: 0;
+        }
+
+        .progress-step {
+            position: relative;
+            z-index: 1;
+            background: white;
+            padding: 0 1rem;
+        }
+
+        .progress-step.completed {
+            color: var(--success);
+        }
     </style>
     
     {% block head_scripts %}{% endblock %}
@@ -470,6 +578,9 @@
                                     <li><a class="dropdown-item" href="{% url 'pages:shared_exports' %}">
                                         <i class="bi bi-share me-2"></i>Shared Links
                                     </a></li>
+                                    <li><a class="dropdown-item" href="{% url 'pages:recent_contracts' %}">
+                                        <i class="bi bi-file-earmark-text me-2"></i>Recent Contracts
+                                    </a></li>
                                     
                                     {% if user.is_superuser %}
                                         <li><div class="dropdown-divider"></div></li>
@@ -509,7 +620,38 @@
 
     <!-- Main Content Block -->
     <main class="container-fluid mt-5 pt-0">
-    {% block page_content %}{% endblock %}
+    {% block page_content %}
+    <div class="upload-nav">
+        <div class="container">
+            <div class="d-flex justify-content-center">
+                <a href="{% url 'pages:upload_step1' %}" class="upload-step {% if step == 1 %}active{% endif %}">
+                    <span class="upload-step-number">1</span>
+                    Upload Document
+                </a>
+                <a href="{% url 'pages:upload_step2' %}" class="upload-step {% if step == 2 %}active{% endif %}">
+                    <span class="upload-step-number">2</span>
+                    Configure Analysis
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="upload-container">
+        <div class="upload-progress">
+            <div class="progress-step {% if step >= 1 %}completed{% endif %}">
+                <i class="fas fa-file-upload"></i>
+                <span>Upload</span>
+            </div>
+            <div class="progress-step {% if step >= 2 %}completed{% endif %}">
+                <i class="fas fa-cog"></i>
+                <span>Configure</span>
+            </div>
+        </div>
+
+        <!-- Page specific content goes here -->
+        {% block upload_content %}{% endblock %}
+    </div>
+    {% endblock %}
 </main>
 
     <!-- Footer Start -->

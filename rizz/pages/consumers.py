@@ -154,20 +154,20 @@ class MetadataConsumer(AsyncWebsocketConsumer):
     def process_chat_message(self, contract_id, message):
         """Process chat message with improved error handling and response details"""
         logger.info(f"Processing chat message for contract ID {contract_id}")
-        
+
         # Validate contract_id format before database query
         if not contract_id or not str(contract_id).isdigit():
             logger.error(f"Invalid contract ID format: {contract_id}")
             return "Invalid contract ID. Please refresh the page and try again."
-        
+
         try:
             # Get the contract
             contract = Contract.objects.get(id=contract_id)
             logger.info(f"Found contract: {contract.title or contract.file_name}")
-            
+
             # Create a view instance
             view = ContractContextView()
-            
+
             # Get the combined text with error handling
             try:
                 combined_text = view.combine_inputs(contract)
@@ -177,7 +177,11 @@ class MetadataConsumer(AsyncWebsocketConsumer):
             except Exception as input_error:
                 logger.error(f"Error combining inputs: {str(input_error)}", exc_info=True)
                 return "I encountered an error reading the contract content. Please check the file format."
-            
+
+            # Use ThreadPoolExecutor for making OpenAI API calls concurrently
+            from concurrent.futures import ThreadPoolExecutor
+            import time
+
             # Store conversation history (improved implementation)
             try:
                 # First try to get from database
@@ -185,7 +189,7 @@ class MetadataConsumer(AsyncWebsocketConsumer):
                     contract=contract,
                     feedback__startswith="Context Conversation:"
                 ).order_by('-created_at')[:5].values('user_feedback', 'regenerated_content'))
-                
+
                 # Convert to expected format
                 conversation_history = []
                 for entry in history:
@@ -202,125 +206,142 @@ class MetadataConsumer(AsyncWebsocketConsumer):
             except Exception as history_error:
                 logger.warning(f"Error retrieving history: {str(history_error)}")
                 conversation_history = []
-            
+
             # Add current user message to history
             conversation_history.append({
                 'role': 'user',
                 'content': message,
                 'timestamp': timezone.now().isoformat()
             })
-            
-            try:
-                # Generate summary with better error handling
-                logger.info(f"Generating summary using OpenAI API")
-                summary_obj = None
-                
+
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                # Generate summary and prepare prompt concurrently
+                summary_future = executor.submit(
+                    self.generate_summary, 
+                    combined_text
+                )
+
+                # Wait for summary
                 try:
-                    # Check if we already have a summary in database or cache
-                    from django.core.cache import cache
-                    summary_text = cache.get(f'contract_summary_{contract_id}')
-                    
-                    if not summary_text:
-                        # Generate summary
-                        summary_obj = client.chat.completions.create(
-                            model="gpt-4o-mini",  # Use smaller model for summary
-                            messages=[
-                                {"role": "system", "content": "Distill all the information in the contract into a concise summary for CPO, procurement while focusing on the key clauses and deliverables, financial terms, and other important details. Do not use special characters such as #, @, *, &, <, >, |, in your responses. Use clean, plain text only. Avoid using markdown formatting."},
-                                {"role": "user", "content": combined_text[:8000]}
-                            ],
-                            max_tokens=1000,
-                            temperature=0.2
-                        )
-                        
-                        summary_text = summary_obj.choices[0].message.content
-                        
-                        # Cache the summary
-                        cache.set(f'contract_summary_{contract_id}', summary_text, 3600)
-                    
-                    logger.info(f"Generated/retrieved summary of {len(summary_text)} characters")
-                except Exception as summary_error:
-                    logger.error(f"Error generating summary: {str(summary_error)}", exc_info=True)
+                    summary_text = summary_future.result(timeout=10)  # 10 second timeout
+                except Exception as e:
+                    logger.error(f"Error generating summary: {str(e)}")
                     summary_text = "Contract summary unavailable due to processing error."
-                
-                # Create conversation prompt with available data
+
+                # Create prompt with all available information
                 prompt = f"""
                 Context: This is a contract analysis conversation.
                 Contract ID: {contract_id}
                 Contract Title: {contract.title or 'Untitled'}
                 Contract Type: {contract.file_type}
                 Contract Summary: {summary_text[:1000]}
-                
+
                 Previous conversation:
                 {json.dumps(conversation_history[-3:]) if conversation_history else "No previous conversation"}
-    
+
                 User Question: {message}
-    
+
                 Please provide a helpful response regarding the contract details.
                 Be clear and concise in your response. Focus on facts and data.
                 If you reference specific parts of the contract, explain their significance.
-    
+
                 IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, in your responses.
                 Use clean, plain text only. Avoid using markdown formatting.
                 """
-                
+
                 # Get AI response
                 logger.info(f"Sending chat prompt to OpenAI API")
-                response = client.chat.completions.create(
-                    model="gpt-4o-mini",  # Use smaller model for faster responses
-                    messages=[
-                        {"role": "system", "content": "You are a helpful contract analysis assistant with expertise in legal documents. IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, in your responses. Use clean, plain text only. Avoid using markdown formatting."},
-                        {"role": "user", "content": prompt}
-                    ],
-                    max_tokens=500,
-                    temperature=0.2
-                )
-                
-                if not response.choices or not response.choices[0].message:
-                    raise ValueError("Invalid response structure from OpenAI")
-                    
-                assistant_message = response.choices[0].message.content
-                logger.info(f"Received response of {len(assistant_message)} characters")
-                
-            except Exception as openai_error:
-                logger.error(f"OpenAI API error: {str(openai_error)}", exc_info=True)
-                return "I apologize, but I encountered an error with the AI service. Please try again later."
-            
-            # Clean the response text
-            try:
-                assistant_message = view.clean_text(assistant_message)
-            except Exception as clean_error:
-                logger.warning(f"Error cleaning text: {str(clean_error)}")
-                # Use original text if cleaning fails
-            
-            # Add assistant response to history
-            conversation_history.append({
-                'role': 'assistant',
-                'content': assistant_message,
-                'timestamp': timezone.now().isoformat()
-            })
-            
-            # Store feedback for learning
-            try:
-                ContractLearningFeedback.objects.create(
-                    contract=contract,
-                    feedback=f"Context Conversation: <context>{message}</context>",
-                    user_feedback=message,
-                    original_content=message,
-                    regenerated_content=assistant_message,
-                    successful=True
-                )
-                logger.info(f"Stored conversation feedback in database")
-            except Exception as feedback_error:
-                logger.error(f"Error storing feedback: {str(feedback_error)}")
-            
-            return assistant_message
-            
+                try:
+                    response = client.chat.completions.create(
+                        model="gpt-4o-mini",  # Use smaller model for faster responses
+                        messages=[
+                            {"role": "system", "content": "You are a helpful contract analysis assistant with expertise in legal documents. IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, in your responses. Use clean, plain text only. Avoid using markdown formatting."},
+                            {"role": "user", "content": prompt}
+                        ],
+                        max_tokens=500,
+                        temperature=0.2
+                    )
+
+                    if not response.choices or not response.choices[0].message:
+                        raise ValueError("Invalid response structure from OpenAI")
+
+                    assistant_message = response.choices[0].message.content
+                    logger.info(f"Received response of {len(assistant_message)} characters")
+
+                except Exception as openai_error:
+                    logger.error(f"OpenAI API error: {str(openai_error)}", exc_info=True)
+                    return "I apologize, but I encountered an error with the AI service. Please try again later."
+
+                # Clean the response text
+                try:
+                    assistant_message = view.clean_text(assistant_message)
+                except Exception as clean_error:
+                    logger.warning(f"Error cleaning text: {str(clean_error)}")
+                    # Use original text if cleaning fails
+
+                # Add assistant response to history
+                conversation_history.append({
+                    'role': 'assistant',
+                    'content': assistant_message,
+                    'timestamp': timezone.now().isoformat()
+                })
+
+                # Store feedback for learning
+                try:
+                    ContractLearningFeedback.objects.create(
+                        contract=contract,
+                        feedback=f"Context Conversation: <context>{message}</context>",
+                        user_feedback=message,
+                        original_content=message,
+                        regenerated_content=assistant_message,
+                        successful=True
+                    )
+                    logger.info(f"Stored conversation feedback in database")
+                except Exception as feedback_error:
+                    logger.error(f"Error storing feedback: {str(feedback_error)}")
+
+                return assistant_message
+
         except Contract.DoesNotExist:
             logger.error(f"Contract not found: {contract_id}")
             return "I apologize, but I couldn't find the contract information. Please try again."
         except Exception as e:
             logger.error(f"Error processing chat message: {str(e)}", exc_info=True)
             return "I apologize, but I encountered an error processing your request. Please try again."
+
+    def generate_summary(self, text):
+        """Generate or retrieve summary with caching"""
+        from django.core.cache import cache
+        
+        # Try to get from cache first
+        cache_key = f'summary_{hash(text[:500])}'
+        cached_summary = cache.get(cache_key)
+        if cached_summary:
+            return cached_summary
+        
+        # Generate new summary
+        try:
+            summary_prompt = f"Summarize this contract briefly: {text[:4000]}"
+            
+            summary_response = client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[
+                    {"role": "system", "content": "You are a contract summary assistant."},
+                    {"role": "user", "content": summary_prompt}
+                ],
+                max_tokens=200,
+                temperature=0.3
+            )
+            
+            summary_text = summary_response.choices[0].message.content
+            
+            # Cache the summary
+            cache.set(cache_key, summary_text, 3600)
+            
+            return summary_text
+        except Exception as e:
+            logger.error(f"Error generating summary: {str(e)}")
+            return "Contract summary not available"
     
 class PageConsumer(AsyncWebsocketConsumer):
     async def connect(self):
@@ -389,4 +410,98 @@ class PageConsumer(AsyncWebsocketConsumer):
         await self.send(text_data=json.dumps({
             'type': 'page_update',
             'data': event['data']
+        }))
+
+class ExtractionConsumer(AsyncWebsocketConsumer):
+    """WebSocket consumer for handling contract extraction progress updates."""
+    
+    async def connect(self):
+        self.contract_id = self.scope['url_route']['kwargs'].get('contract_id', 'default')
+        self.room_group_name = f"contract_{self.contract_id}"
+        
+        # Join room group
+        await self.channel_layer.group_add(
+            self.room_group_name,
+            self.channel_name
+        )
+        
+        await self.accept()
+        
+        # Send connection confirmation
+        await self.send(text_data=json.dumps({
+            'type': 'connection_established',
+            'contract_id': self.contract_id
+        }))
+        
+        logger.info(f"WebSocket extraction connection established for contract {self.contract_id}")
+    
+    async def disconnect(self, close_code):
+        # Leave room group with error handling
+        try:
+            await self.channel_layer.group_discard(
+                self.room_group_name,
+                self.channel_name
+            )
+            logger.info(f"WebSocket connection closed for contract {self.contract_id}, code: {close_code}")
+        except Exception as e:
+            logger.error(f"Error during disconnect: {str(e)}")
+    
+    async def receive(self, text_data):
+        """Handle messages from the client"""
+        try:
+            data = json.loads(text_data)
+            message_type = data.get('type', '')
+            
+            if message_type == 'start_extraction':
+                # Start extraction process
+                from rizz.pages.tasks import async_contract_extraction
+                
+                await self.send(text_data=json.dumps({
+                    'type': 'extraction_started',
+                    'message': 'Extraction process has been queued'
+                }))
+                
+                # Start extraction as Celery task
+                async_contract_extraction.delay(self.contract_id)
+            
+            elif message_type == 'heartbeat':
+                # Respond to heartbeat
+                await self.send(text_data=json.dumps({
+                    'type': 'heartbeat_response',
+                    'timestamp': timezone.now().isoformat()
+                }))
+                
+        except json.JSONDecodeError:
+            await self.send(text_data=json.dumps({
+                'type': 'error',
+                'message': 'Invalid JSON data received'
+            }))
+        except Exception as e:
+            logger.error(f"Error in WebSocket receive: {str(e)}")
+            await self.send(text_data=json.dumps({
+                'type': 'error',
+                'message': 'An error occurred processing your request'
+            }))
+    
+    # Handler methods for channel layer messages
+    
+    async def extraction_progress(self, event):
+        """Send extraction progress updates to the client"""
+        await self.send(text_data=json.dumps({
+            'type': 'extraction_progress',
+            'message': event['message']
+        }))
+    
+    async def extraction_complete(self, event):
+        """Send extraction completion notification to the client"""
+        await self.send(text_data=json.dumps({
+            'type': 'extraction_complete',
+            'message': event['message']
+        }))
+    
+    async def extraction_error(self, event):
+        """Send extraction error notification to the client"""
+        await self.send(text_data=json.dumps({
+            'type': 'extraction_error',
+            'message': event['message']
         }))

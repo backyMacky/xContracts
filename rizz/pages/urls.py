@@ -16,7 +16,7 @@ from rizz.pages.views.analytics import ContractAnalyticsView, ContractStatistics
 from rizz.pages.views.export_cleanup import ExportCleanupView
 # Import new shared exports views
 from rizz.pages.views.shared_exports import (
-    SharedExportsListView, DeleteSharedExportView, ResendSharedExportView
+    CleanupExpiredExportsView, SharedExportsListView, DeleteSharedExportView, ResendSharedExportView
 )
 from rizz.users.views import ContractHistoryView
 
@@ -42,6 +42,8 @@ urlpatterns = [
     path('contracts/<int:contract_id>/share/', ShareExportView.as_view(), name='share_export'),
     path('exports/<int:pk>/<uuid:token>/download/', DownloadExportView.as_view(), name='download_export'),
     path('exports/cleanup/', ExportCleanupView.as_view(), name='export_cleanup'),
+    path('exports/<int:export_id>/delete/', DeleteSharedExportView.as_view(), name='delete_shared_export'),
+    path('exports/cleanup/', CleanupExpiredExportsView.as_view(), name='cleanup_expired_exports'),
     
     # New Shared Exports Management Routes
     path('exports/shared/', SharedExportsListView.as_view(), name='shared_exports'),
@@ -85,5 +87,3 @@ urlpatterns = [
 
     path('contracts/recent/', RecentContractsView.as_view(), name='recent_contracts'),
 ]
-
- 

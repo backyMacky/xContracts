@@ -1,262 +1,954 @@
 {% extends 'users/base_page.html' %}
 {% load static %}
 
-{% block title %}My Shared Links{% endblock %}
+{% block head_scripts %}
+<style>
+  /* Custom Shared Links Page Styles with Enhanced Responsiveness */
+  :root {
+    --primary-color: #4F46E5;
+    --primary-gradient: linear-gradient(135deg, #4F46E5, #06B6D4);
+    --expired-gradient: linear-gradient(135deg, #6c757d, #495057);
+    --text-dark: #1F2937;
+    --text-medium: #374151;
+    --text-light: #6B7280;
+    --border-color: rgba(0, 0, 0, 0.125);
+    --expired-color: #EF4444;
+    --warning-color: #F59E0B;
+    --success-color: #10B981;
+    --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    --card-hover-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+    --border-radius: 0.75rem;
+    --badge-docx: #4285F4;
+    --badge-pdf: #EA4335;
+    --badge-csv: #34A853;
+    --badge-json: #FBBC05;
+    --space-xs: 0.25rem;
+    --space-sm: 0.5rem;
+    --space-md: 1rem;
+    --space-lg: 1.5rem;
+    --space-xl: 2rem;
+  }
+  
+  /* Base Container with improved mobile padding */
+  .shared-links-container {
+    padding: var(--space-lg) var(--space-md);
+    min-height: calc(100vh - 350px);
+    max-width: 1400px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  
+  /* Page Title Area - more stackable on mobile */
+  .page-title-wrapper {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: var(--space-lg);
+    gap: var(--space-md);
+  }
+  
+  .page-title {
+    font-weight: 700;
+    font-size: clamp(1.25rem, 5vw, 2rem);
+    color: var(--text-dark);
+    margin: 0;
+    line-height: 1.2;
+    width: 100%;
+  }
+  
+  /* Page actions area - better mobile layout */
+  .page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+    width: 100%;
+  }
+  
+  .cleanup-btn {
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    font-weight: 500;
+    transition: all 0.3s ease;
+    font-size: clamp(0.8rem, 2.2vw, 0.875rem);
+    padding: 0.5rem 1rem;
+  }
+  
+  .cleanup-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  }
+  
+  .cleanup-btn i {
+    font-size: clamp(0.9rem, 2.2vw, 1rem);
+  }
+  
+  /* Search Form - full width on smaller screens */
+  .search-form {
+    width: 100%;
+    max-width: 400px;
+    flex-grow: 1;
+  }
+  
+  .search-form .input-group {
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  }
+  
+  .search-form .form-control {
+    border-radius: var(--border-radius) 0 0 var(--border-radius);
+    border: 1px solid var(--border-color);
+    padding: 0.6rem 1rem;
+    font-size: clamp(0.85rem, 2.2vw, 0.95rem);
+    height: auto;
+  }
+  
+  .search-form .btn-primary {
+    border-radius: 0 var(--border-radius) var(--border-radius) 0;
+    padding: 0.6rem 1.25rem;
+    background: var(--primary-color);
+    border: none;
+    height: auto;
+  }
+  
+  /* Stats Overview - improved mobile layout */
+  .link-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 1px;
+    background-color: var(--border-color);
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    margin-bottom: var(--space-xl);
+    box-shadow: var(--card-shadow);
+  }
+  
+  .stat-item {
+    text-align: center;
+    padding: var(--space-md) var(--space-sm);
+    background-color: white;
+  }
+  
+  .stat-value {
+    font-size: clamp(1.25rem, 4vw, 2rem);
+    font-weight: 700;
+    color: var(--text-dark);
+    line-height: 1.2;
+  }
+  
+  .stat-label {
+    font-size: clamp(0.7rem, 2vw, 0.875rem);
+    color: var(--text-light);
+    margin-top: var(--space-xs);
+    white-space: nowrap;
+    line-height: 1.2;
+  }
+  
+  /* Link Cards Grid - better sizing for different screens */
+  .links-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: var(--space-md);
+  }
+  
+  /* Link Card - improved for mobile */
+  .shared-link-card {
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    transition: all 0.3s ease;
+    border: 1px solid var(--border-color);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: var(--card-shadow);
+    background-color: white;
+    width: 100%;
+  }
+  
+  .shared-link-card:hover:not(.expired) {
+    transform: translateY(-5px);
+    box-shadow: var(--card-hover-shadow);
+    border-color: var(--primary-color);
+  }
+  
+  .shared-link-card .card-header {
+    background: var(--primary-gradient);
+    color: white;
+    font-weight: 600;
+    border-bottom: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-md);
+    font-size: clamp(0.85rem, 2.5vw, 1rem);
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+  }
+  
+  .shared-link-card .card-header .card-title {
+    flex: 1;
+    min-width: 60%;
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .shared-link-card .card-body {
+    flex: 1;
+    padding: var(--space-md);
+  }
+  
+  .shared-link-card .card-footer {
+    background-color: #f8f9fa;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-md);
+    border-top: 1px solid var(--border-color);
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+  }
+  
+  /* File Format Badges - better sizing */
+  .file-format-badge {
+    font-size: clamp(0.65rem, 1.8vw, 0.75rem);
+    padding: 0.25rem 0.5rem;
+    border-radius: 50rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .badge-docx {
+    background-color: var(--badge-docx);
+    color: white;
+  }
+  
+  .badge-pdf {
+    background-color: var(--badge-pdf);
+    color: white;
+  }
+  
+  .badge-csv {
+    background-color: var(--badge-csv);
+    color: white;
+  }
+  
+  .badge-json {
+    background-color: var(--badge-json);
+    color: black;
+  }
+  
+  /* Expiry Info - improved accessibility */
+  .expiry-info {
+    font-size: clamp(0.8rem, 2.2vw, 0.875rem);
+    display: flex;
+    align-items: center;
+    margin-top: var(--space-sm);
+    line-height: 1.4;
+  }
+  
+  .expiry-info i {
+    margin-right: var(--space-sm);
+    font-size: clamp(0.9rem, 2.5vw, 1rem);
+    flex-shrink: 0;
+  }
+  
+  .expiry-warning {
+    color: var(--warning-color);
+  }
+  
+  .expiry-expired {
+    color: var(--expired-color);
+  }
+  
+  .expiry-active {
+    color: var(--success-color);
+  }
+  
+  /* Button styles - improved mobile experience */
+  .btn-actions {
+    display: flex;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+  }
+  
+  /* Download Button */
+  .download-btn {
+    border-radius: 50rem;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    transition: all 0.3s ease;
+    font-size: clamp(0.8rem, 2.2vw, 0.875rem);
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+  }
+  
+  .download-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  }
+  
+  .download-btn i {
+    font-size: clamp(0.9rem, 2.2vw, 1rem);
+  }
+  
+  /* Delete Button */
+  .delete-btn {
+    border-radius: 50rem;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    transition: all 0.3s ease;
+    font-size: clamp(0.8rem, 2.2vw, 0.875rem);
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+  }
+  
+  .delete-btn:hover {
+    background-color: #dc3545;
+    border-color: #dc3545;
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  }
+  
+  .delete-btn i {
+    font-size: clamp(0.9rem, 2.2vw, 1rem);
+  }
+  
+  .download-count {
+    font-size: clamp(0.8rem, 2.2vw, 0.875rem);
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+  
+  .download-count i {
+    font-size: clamp(0.9rem, 2.2vw, 1rem);
+  }
+  
+  /* Empty State - better proportions */
+  .empty-state {
+    text-align: center;
+    padding: clamp(2rem, 8vw, 4rem) var(--space-md);
+    background-color: #f8f9fa;
+    border-radius: var(--border-radius);
+    margin-top: var(--space-lg);
+  }
+  
+  .empty-state i {
+    font-size: clamp(2.5rem, 10vw, 4rem);
+    color: var(--text-light);
+    margin-bottom: var(--space-lg);
+  }
+  
+  .empty-state h4 {
+    margin-bottom: var(--space-md);
+    color: var(--text-medium);
+    font-size: clamp(1.25rem, 3vw, 1.5rem);
+  }
+  
+  .empty-state p {
+    color: var(--text-light);
+    max-width: 600px;
+    margin: 0 auto var(--space-lg);
+    font-size: clamp(0.9rem, 2.5vw, 1rem);
+    padding: 0 var(--space-sm);
+  }
+  
+  .empty-state .btn {
+    font-size: clamp(0.85rem, 2.2vw, 0.95rem);
+    padding: 0.6rem 1.2rem;
+  }
+  
+  /* Expired Link Styling - improved visibility */
+  .shared-link-card.expired {
+    opacity: 0.85;
+    border-color: #ccc;
+  }
 
-{% block page_content %}
-<div class="container py-5">
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="d-flex justify-content-between align-items-center">
-                <h2 class="mb-0"><i class="bi bi-share me-2"></i>My Shared Links</h2>
-                <a href="{% url 'pages:contract_upload' %}" class="btn btn-primary">
-                    <i class="bi bi-upload me-1"></i>Upload New Contract
-                </a>
-            </div>
-            <p class="text-muted mt-2">Manage all your shared contract exports and links in one place.</p>
-        </div>
-    </div>
+  .shared-link-card.expired .card-header {
+    background: var(--expired-gradient);
+  }
 
-    {% if shared_exports %}
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
-                <h5 class="mb-0">Active Shared Exports</h5>
-                <span class="badge bg-primary rounded-pill">{{ active_count }}</span>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Contract</th>
-                                <th>Recipient</th>
-                                <th>Format</th>
-                                <th>Created</th>
-                                <th>Expires</th>
-                                <th>Downloads</th>
-                                <th>Status</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for export in shared_exports %}
-                                <tr class="{% if export.is_expired %}table-secondary{% elif export.is_expiring %}table-warning{% endif %}">
-                                    <td>
-                                        <div class="d-flex align-items-center">
-                                            <span class="me-2">
-                                                {% if export.format == 'pdf' %}
-                                                    <i class="fas fa-file-pdf text-danger"></i>
-                                                {% elif export.format == 'docx' %}
-                                                    <i class="fas fa-file-word text-primary"></i>
-                                                {% elif export.format == 'csv' %}
-                                                    <i class="fas fa-file-csv text-success"></i>
-                                                {% else %}
-                                                    <i class="fas fa-file-alt text-secondary"></i>
-                                                {% endif %}
-                                            </span>
-                                            <a href="{% url 'pages:contract_extraction' contract_id=export.contract.id %}">
-                                                {{ export.contract.title|truncatechars:30 }}
-                                            </a>
-                                        </div>
-                                    </td>
-                                    <td>{{ export.email_recipient }}</td>
-                                    <td><span class="badge bg-secondary text-uppercase">{{ export.format }}</span></td>
-                                    <td><small>{{ export.created_at|date:"M d, Y" }}</small></td>
-                                    <td>
-                                        {% if export.is_expired %}
-                                            <span class="text-danger">Expired</span>
-                                        {% else %}
-                                            <small>{{ export.expiry_date|date:"M d, Y H:i" }}</small>
-                                        {% endif %}
-                                    </td>
-                                    <td>{{ export.download_count }}</td>
-                                    <td>
-                                        {% if export.is_expired %}
-                                            <span class="badge bg-danger">Expired</span>
-                                        {% elif export.is_expiring %}
-                                            <span class="badge bg-warning text-dark">Expiring Soon</span>
-                                        {% else %}
-                                            <span class="badge bg-success">Active</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        <div class="btn-group">
-                                            <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                                                <i class="fas fa-ellipsis-v"></i>
-                                            </button>
-                                            <ul class="dropdown-menu dropdown-menu-end">
-                                                {% if not export.is_expired %}
-                                                    <li>
-                                                        <a class="dropdown-item copy-link" href="#" data-link="{{ export.shared_url }}">
-                                                            <i class="fas fa-copy me-2"></i>Copy Link
-                                                        </a>
-                                                    </li>
-                                                    <li>
-                                                        <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#resendModal" data-id="{{ export.id }}">
-                                                            <i class="fas fa-envelope me-2"></i>Resend Email
-                                                        </a>
-                                                    </li>
-                                                    <li>
-                                                        <a class="dropdown-item" href="{% url 'pages:download_export' pk=export.pk token=export.download_token %}">
-                                                            <i class="fas fa-download me-2"></i>Download
-                                                        </a>
-                                                    </li>
-                                                    <li><hr class="dropdown-divider"></li>
-                                                {% endif %}
-                                                <li>
-                                                    <form method="post" action="{% url 'pages:delete_shared_export' export_id=export.id %}">
-                                                        {% csrf_token %}
-                                                        <button type="submit" class="dropdown-item text-danger">
-                                                            <i class="fas fa-trash-alt me-2"></i>Delete
-                                                        </button>
-                                                    </form>
-                                                </li>
-                                            </ul>
-                                        </div>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
+  .shared-link-card.expired .download-btn {
+    pointer-events: none;
+    opacity: 0.5;
+  }
 
-        <!-- Pagination -->
-        {% if is_paginated %}
-        <nav aria-label="Page navigation">
-            <ul class="pagination justify-content-center">
-                {% if page_obj.has_previous %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page=1" aria-label="First">
-                            <span aria-hidden="true">&laquo;&laquo;</span>
-                        </a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Previous">
-                            <span aria-hidden="true">&laquo;</span>
-                        </a>
-                    </li>
-                {% endif %}
+  .expired-badge {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-15deg);
+    background-color: rgba(220, 53, 69, 0.85);
+    color: white;
+    padding: 0.4rem 1.5rem;
+    font-weight: 700;
+    font-size: clamp(0.9rem, 3vw, 1.2rem);
+    border-radius: 0.25rem;
+    z-index: 5;
+    letter-spacing: 1px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    white-space: nowrap;
+  }
 
-                {% for num in page_obj.paginator.page_range %}
-                    {% if page_obj.number == num %}
-                        <li class="page-item active"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
-                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                        <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
-                    {% endif %}
-                {% endfor %}
-
-                {% if page_obj.has_next %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Next">
-                            <span aria-hidden="true">&raquo;</span>
-                        </a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" aria-label="Last">
-                            <span aria-hidden="true">&raquo;&raquo;</span>
-                        </a>
-                    </li>
-                {% endif %}
-            </ul>
-        </nav>
-        {% endif %}
-
-    {% else %}
-        <div class="card shadow-sm border-0">
-            <div class="card-body text-center py-5">
-                <img src="{% static 'assets/images/empty-state.svg' %}" alt="No shared links" class="img-fluid mb-4" style="max-width: 200px;">
-                <h3>No Shared Links Yet</h3>
-                <p class="text-muted">You haven't shared any contract exports yet. Upload a contract and share the analysis with your team.</p>
-                <a href="{% url 'pages:contract_upload' %}" class="btn btn-primary mt-3">
-                    <i class="bi bi-upload me-2"></i>Upload Contract
-                </a>
-            </div>
-        </div>
-    {% endif %}
-</div>
-
-<!-- Resend Email Modal -->
-<div class="modal fade" id="resendModal" tabindex="-1" aria-labelledby="resendModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="resendModalLabel">Resend Shared Link</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form id="resendForm" method="post" action="{% url 'pages:resend_shared_export' %}">
-                {% csrf_token %}
-                <div class="modal-body">
-                    <input type="hidden" name="export_id" id="exportId">
-                    <div class="mb-3">
-                        <label for="emailInput" class="form-label">Email Address</label>
-                        <input type="email" class="form-control" id="emailInput" name="email" required>
-                        <div class="form-text">The export link will be sent to this email address.</div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-paper-plane me-2"></i>Send
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
+  /* Email Recipients - better truncation */
+  .recipient-info {
+    display: flex;
+    align-items: center;
+    color: var(--text-light);
+    font-size: clamp(0.8rem, 2.2vw, 0.875rem);
+    margin-bottom: var(--space-sm);
+    width: 100%;
+  }
+  
+  .recipient-info i {
+    margin-right: var(--space-sm);
+    flex-shrink: 0;
+  }
+  
+  .recipient-email {
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    max-width: calc(100% - 1.5rem);
+  }
+  
+  /* Creation Date */
+  .creation-date {
+    color: var(--text-light);
+    font-size: clamp(0.75rem, 2vw, 0.85rem);
+    margin-bottom: var(--space-md);
+    line-height: 1.4;
+  }
+  
+  /* Pagination - better touch targets */
+  .pagination {
+    margin-top: var(--space-xl);
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-xs);
+  }
+  
+  .pagination .page-link {
+    padding: 0.4rem 0.7rem;
+    color: var(--text-medium);
+    border-color: var(--border-color);
+    font-size: clamp(0.8rem, 2vw, 0.9rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.2rem;
+    height: 2.2rem;
+  }
+  
+  .pagination .page-item.active .page-link {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+  }
+  
+  /* Enhanced Responsive Adjustments */
+  @media (min-width: 768px) {
+    .page-title {
+      width: auto;
+    }
+    
+    .page-actions {
+      width: auto;
+      justify-content: flex-end;
+    }
+  }
+  
+  @media (max-width: 991.98px) {
+    .shared-links-container {
+      padding: var(--space-md) var(--space-md);
+    }
+    
+    .page-title-wrapper {
+      margin-bottom: var(--space-md);
+    }
+    
+    .link-stats {
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    }
+  }
+  
+  @media (max-width: 767.98px) {
+    .cleanup-btn {
+      width: 100%;
+      justify-content: center;
+    }
+    
+    .shared-link-card .card-header {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    
+    .shared-link-card .card-header .card-title {
+      width: 100%;
+      margin-bottom: var(--space-xs);
+    }
+    
+    .shared-link-card .card-footer {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    
+    .btn-actions {
+      width: 100%;
+      margin-top: var(--space-xs);
+    }
+    
+    .download-btn,
+    .delete-btn {
+      flex: 1;
+      justify-content: center;
+    }
+  }
+  
+  @media (max-width: 575.98px) {
+    .link-stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .stat-item {
+      padding: var(--space-sm);
+    }
+    
+    .btn-actions {
+      flex-direction: column;
+    }
+    
+    .download-btn,
+    .delete-btn {
+      width: 100%;
+    }
+    
+    .pagination .page-link {
+      min-width: 2rem;
+      height: 2rem;
+      padding: 0.3rem;
+    }
+  }
+  
+  /* Landscape orientation on small screens */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .shared-links-container {
+      padding: var(--space-sm) var(--space-md);
+    }
+    
+    .page-title {
+      font-size: clamp(1.25rem, 4vw, 1.5rem);
+    }
+    
+    .empty-state {
+      padding: var(--space-md);
+    }
+    
+    .empty-state i {
+      margin-bottom: var(--space-sm);
+    }
+  }
+</style>
 {% endblock %}
 
-{% block extra_js %}
-{{ block.super }}
+{% block page_content %}
+<div class="shared-links-container">
+  <div class="page-title-wrapper">
+    <h3 class="page-title pt-3">Shared Contract Links</h3>
+    
+    <div class="page-actions">
+      {% if expired_count and expired_count > 0 %}
+      <form action="{% url 'pages:cleanup_expired_exports' %}" method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger cleanup-btn">
+          <i class="bi bi-trash"></i> Clean up {{ expired_count }} expired links
+        </button>
+      </form>
+      {% endif %}
+      
+      <form class="search-form" action="{% url 'pages:shared_exports' %}" method="get">
+        <div class="input-group">
+          <input type="search" name="search" class="form-control" placeholder="Search by contract name..." value="{{ request.GET.search|default:'' }}">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-search"></i>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+  
+  <!-- Stats overview -->
+  <div class="link-stats">
+    <div class="stat-item">
+      <div class="stat-value">{{ total_links|default:"0" }}</div>
+      <div class="stat-label">Total Links</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{ active_count|default:"0" }}</div>
+      <div class="stat-label">Active Links</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{ expiring_count|default:"0" }}</div>
+      <div class="stat-label">Expiring Soon</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{ expired_count|default:"0" }}</div>
+      <div class="stat-label">Expired Links</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{ total_downloads|default:"0" }}</div>
+      <div class="stat-label">Total Downloads</div>
+    </div>
+  </div>
+  
+  {% if shared_exports %}
+  <div class="links-grid">
+    {% for export in shared_exports %}
+    <div class="shared-link-card {% if export.is_expired %}expired{% endif %}">
+      {% if export.is_expired %}
+      <div class="expired-badge">EXPIRED</div>
+      {% endif %}
+      <div class="card-header">
+        <h2 class="card-title" title="{{ export.contract.title|default:export.contract.file_name }}">
+          {{ export.contract.title|default:export.contract.file_name }}
+        </h2>
+        <span class="file-format-badge badge {% if export.format == 'docx' %}badge-docx{% elif export.format == 'pdf' %}badge-pdf{% elif export.format == 'csv' %}badge-csv{% elif export.format == 'json' %}badge-json{% endif %}">
+          {{ export.format|upper }}
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="creation-date">
+          Created: {{ export.created_at|date:"M d, Y" }}
+        </div>
+        
+        {% if export.email_recipient %}
+        <div class="recipient-info">
+          <i class="bi bi-envelope"></i>
+          <span class="recipient-email" title="{{ export.email_recipient }}">{{ export.email_recipient }}</span>
+        </div>
+        {% endif %}
+        
+        <!-- Expiry Information -->
+        {% if export.is_expired %}
+        <div class="expiry-info expiry-expired">
+          <i class="bi bi-x-circle-fill"></i>
+          <span>Link has expired</span>
+        </div>
+        {% elif export.is_expiring %}
+        <div class="expiry-info expiry-warning">
+          <i class="bi bi-exclamation-circle-fill"></i>
+          <span class="expiry-countdown" data-expiry="{{ export.expiry_date.isoformat }}" data-export-id="{{ export.id }}">
+            Expires in <span class="countdown-text">calculating...</span>
+          </span>
+        </div>
+        {% else %}
+        <div class="expiry-info expiry-active">
+          <i class="bi bi-check-circle-fill"></i>
+          <span class="expiry-countdown" data-expiry="{{ export.expiry_date.isoformat }}" data-export-id="{{ export.id }}">
+            Expires in <span class="countdown-text">calculating...</span>
+          </span>
+        </div>
+        {% endif %}
+      </div>
+      <div class="card-footer">
+        <span class="download-count">
+          <i class="bi bi-download"></i> {{ export.download_count }} downloads
+        </span>
+        
+        <div class="btn-actions">
+          {% if export.is_expired %}
+          <form action="{% url 'pages:delete_shared_export' export_id=export.id %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger delete-btn">
+              <i class="bi bi-trash"></i> Delete
+            </button>
+          </form>
+          {% else %}
+          <a href="{{ export.shared_url }}" class="btn btn-primary download-btn">
+            <i class="bi bi-download"></i> Download
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  
+  <!-- Pagination -->
+  {% if is_paginated %}
+  <nav aria-label="Pagination">
+    <ul class="pagination">
+      {% if page_obj.has_previous %}
+      <li class="page-item">
+        <a class="page-link" href="?page=1{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}" aria-label="First">
+          <span aria-hidden="true">&laquo;&laquo;</span>
+        </a>
+      </li>
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}" aria-label="Previous">
+          <span aria-hidden="true">&laquo;</span>
+        </a>
+      </li>
+      {% endif %}
+      
+      {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+          <li class="page-item active"><a class="page-link" href="?page={{ num }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">{{ num }}</a></li>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+          <li class="page-item"><a class="page-link" href="?page={{ num }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">{{ num }}</a></li>
+        {% endif %}
+      {% endfor %}
+      
+      {% if page_obj.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}" aria-label="Next">
+          <span aria-hidden="true">&raquo;</span>
+        </a>
+      </li>
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}" aria-label="Last">
+          <span aria-hidden="true">&raquo;&raquo;</span>
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+  
+  {% else %}
+  <!-- Empty state -->
+  <div class="empty-state">
+    <i class="bi bi-link-45deg"></i>
+    <h4>No Shared Links Available</h4>
+    <p>
+      There are currently no active shared links. When you share a contract analysis with someone, it will appear here.
+    </p>
+    <a href="{% url 'pages:contract_upload' %}" class="btn btn-primary">
+      <i class="bi bi-upload me-1"></i> Upload a Contract
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
 <script>
+// Initialize modals and countdown functionality
 document.addEventListener('DOMContentLoaded', function() {
-    // Handle copy link functionality
-    const copyLinks = document.querySelectorAll('.copy-link');
-    copyLinks.forEach(link => {
-        link.addEventListener('click', function(e) {
-            e.preventDefault();
-            const url = this.getAttribute('data-link');
-            
-            // Create a temporary input element
-            const tempInput = document.createElement('input');
-            tempInput.value = url;
-            document.body.appendChild(tempInput);
-            
-            // Select and copy the URL
-            tempInput.select();
-            document.execCommand('copy');
-            document.body.removeChild(tempInput);
-            
-            // Show success message
-            Swal.fire({
-                title: 'Link Copied!',
-                text: 'The shared link has been copied to your clipboard.',
-                icon: 'success',
-                toast: true,
-                position: 'top-end',
-                showConfirmButton: false,
-                timer: 3000
-            });
-        });
+  // Update all countdowns
+  function updateCountdowns() {
+    const countdowns = document.querySelectorAll('.expiry-countdown');
+    const now = new Date();
+    
+    countdowns.forEach(function(element) {
+      const expiryDate = new Date(element.dataset.expiry);
+      const timeRemaining = expiryDate - now;
+      const exportId = element.dataset.exportId || '0';
+      
+      if (timeRemaining <= 0) {
+        // Link has expired while page is open
+        const cardElement = element.closest('.shared-link-card');
+        const infoDiv = element.closest('.expiry-info');
+        
+        // Add expired styling to card
+        cardElement.classList.add('expired');
+        
+        // Add expired badge
+        const expiredBadge = document.createElement('div');
+        expiredBadge.className = 'expired-badge';
+        expiredBadge.textContent = 'EXPIRED';
+        if (!cardElement.querySelector('.expired-badge')) {
+          cardElement.appendChild(expiredBadge);
+        }
+        
+        // Update info div
+        infoDiv.classList.remove('expiry-active', 'expiry-warning');
+        infoDiv.classList.add('expiry-expired');
+        infoDiv.innerHTML = '<i class="bi bi-x-circle-fill"></i><span>Link has expired</span>';
+        
+        // Replace download button with delete button
+        const cardFooter = cardElement.querySelector('.card-footer');
+        const btnActions = cardFooter.querySelector('.btn-actions');
+        
+        if (btnActions && !btnActions.querySelector('.delete-btn')) {
+          // Create delete button form
+          const deleteForm = document.createElement('form');
+          deleteForm.setAttribute('action', "{% url 'pages:delete_shared_export' export_id=0 %}".replace('0', exportId));
+          deleteForm.setAttribute('method', 'post');
+          
+          // Add CSRF token
+          const csrfToken = document.createElement('input');
+          csrfToken.setAttribute('type', 'hidden');
+          csrfToken.setAttribute('name', 'csrfmiddlewaretoken');
+          csrfToken.setAttribute('value', '{{ csrf_token }}');
+          deleteForm.appendChild(csrfToken);
+          
+          // Create button
+          const deleteBtn = document.createElement('button');
+          deleteBtn.setAttribute('type', 'submit');
+          deleteBtn.className = 'btn btn-outline-danger delete-btn';
+          deleteBtn.innerHTML = '<i class="bi bi-trash"></i> Delete';
+          
+          // Add event listener to confirm delete
+          deleteBtn.addEventListener('click', function(event) {
+            event.preventDefault();
+            if (confirm('Are you sure you want to delete this shared link? This action cannot be undone.')) {
+              deleteForm.submit();
+            }
+          });
+          
+          deleteForm.appendChild(deleteBtn);
+          
+          // Replace content
+          btnActions.innerHTML = '';
+          btnActions.appendChild(deleteForm);
+        }
+      } else {
+        // Calculate days, hours, minutes
+        const days = Math.floor(timeRemaining / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((timeRemaining % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((timeRemaining % (1000 * 60 * 60)) / (1000 * 60));
+        
+        // Update the text
+        let countdownText = '';
+        if (days > 0) {
+          countdownText = `${days} day${days !== 1 ? 's' : ''}, ${hours} hour${hours !== 1 ? 's' : ''}`;
+        } else if (hours > 0) {
+          countdownText = `${hours} hour${hours !== 1 ? 's' : ''}, ${minutes} minute${minutes !== 1 ? 's' : ''}`;
+        } else {
+          countdownText = `${minutes} minute${minutes !== 1 ? 's' : ''}`;
+        }
+        
+        // Apply the text
+        const countdownTextElement = element.querySelector('.countdown-text');
+        if (countdownTextElement) {
+          countdownTextElement.textContent = countdownText;
+        }
+        
+        // Update status if close to expiring (less than 24 hours)
+        const infoDiv = element.closest('.expiry-info');
+        if (infoDiv && timeRemaining < 24 * 60 * 60 * 1000) { 
+          infoDiv.classList.remove('expiry-active');
+          infoDiv.classList.add('expiry-warning');
+          const iconElement = infoDiv.querySelector('i');
+          if (iconElement) {
+            iconElement.className = 'bi bi-exclamation-circle-fill';
+          }
+        }
+      }
+    });
+  }
+  
+  // Confirm delete for the "Clean up expired links" button
+  const cleanupForm = document.querySelector('form[action="{% url "pages:cleanup_expired_exports" %}"]');
+  if (cleanupForm) {
+    cleanupForm.addEventListener('submit', function(event) {
+      event.preventDefault();
+      
+      // Show confirmation dialog
+      if (confirm('Are you sure you want to delete all expired shared links? This action cannot be undone.')) {
+        this.submit();
+      }
+    });
+  }
+  
+  // Confirm delete for individual delete buttons
+  document.querySelectorAll('.delete-btn').forEach(button => {
+    const form = button.closest('form');
+    if (form) {
+      form.addEventListener('submit', function(event) {
+        event.preventDefault();
+        
+        // Show confirmation dialog
+        if (confirm('Are you sure you want to delete this shared link? This action cannot be undone.')) {
+          this.submit();
+        }
+      });
+    }
+  });
+  
+  // Add touch-friendly enhancements for mobile
+  if ('ontouchstart' in window) {
+    // Make card headers more touch-friendly
+    document.querySelectorAll('.card-title').forEach(title => {
+      title.addEventListener('click', function() {
+        // Toggle truncation on touch for better readability on mobile
+        if (this.style.whiteSpace === 'normal') {
+          this.style.whiteSpace = 'nowrap';
+        } else {
+          this.style.whiteSpace = 'normal';
+        }
+      });
     });
     
-    // Handle resend modal
-    const resendModal = document.getElementById('resendModal');
-    if (resendModal) {
-        resendModal.addEventListener('show.bs.modal', function(event) {
-            const button = event.relatedTarget;
-            const exportId = button.getAttribute('data-id');
-            document.getElementById('exportId').value = exportId;
-            
-            // Pre-fill email if available
-            const emailRecipient = button.closest('tr').querySelector('td:nth-child(2)').textContent;
-            if (emailRecipient) {
-                document.getElementById('emailInput').value = emailRecipient;
-            }
-        });
+    // Make links and buttons have active states for better feedback
+    document.querySelectorAll('.btn, .page-link').forEach(item => {
+      item.addEventListener('touchstart', function() {
+        this.classList.add('active-touch');
+      });
+      
+      item.addEventListener('touchend', function() {
+        this.classList.remove('active-touch');
+      });
+    });
+  }
+  
+  // Check if page needs to scroll when URL has hash
+  function checkHashScroll() {
+    if (window.location.hash) {
+      const targetElement = document.querySelector(window.location.hash);
+      if (targetElement) {
+        // Smooth scroll with slight delay to ensure page is fully loaded
+        setTimeout(() => {
+          targetElement.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+          });
+        }, 300);
+      }
     }
+  }
+  
+  // Check for orientation change and adjust UI elements
+  function handleOrientationChange() {
+    const container = document.querySelector('.shared-links-container');
+    if (window.innerHeight < 500) {
+      container.classList.add('landscape-mode');
+    } else {
+      container.classList.remove('landscape-mode');
+    }
+  }
+  
+  // Run on page load and orientation change
+  handleOrientationChange();
+  window.addEventListener('orientationchange', handleOrientationChange);
+  window.addEventListener('resize', handleOrientationChange);
+  
+  // Update immediately and then every minute
+  updateCountdowns();
+  setInterval(updateCountdowns, 60000);
+  
+  // Handle hash-based navigation
+  checkHashScroll();
+  window.addEventListener('hashchange', checkHashScroll);
 });
 </script>
 {% endblock %}

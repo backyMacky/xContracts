@@ -2,10 +2,12 @@
 import json
 import logging
 import os
+from concurrent.futures import ThreadPoolExecutor
 
 # Django imports
 from django.shortcuts import get_object_or_404
 from django.http import JsonResponse
+from django.core.cache import cache
 from django.views import View
 from django.utils import timezone
 
@@ -319,6 +321,180 @@ class ContractContextView(View):
                 'status': 'error',
                 'message': "An error occurred. Please try again."
             }, status=500)
+        
+
+    def process_chat_message(self, contract_id, message):
+        """Process chat message with improved concurrency and error handling"""
+        try:
+            logger.info(f"Processing chat message for contract ID {contract_id}")
+
+            # Get the contract
+            contract = Contract.objects.get(id=contract_id)
+            logger.info(f"Found contract: {contract.title or contract.file_name}")
+
+            # Get the combined text with error handling
+            try:
+                combined_text = self.combine_inputs(contract)
+                if not combined_text:
+                    logger.warning(f"Empty combined text for contract {contract_id}")
+                    return "I couldn't extract any content from this contract. Please check the file and try again."
+            except Exception as input_error:
+                logger.error(f"Error combining inputs: {str(input_error)}", exc_info=True)
+                return "I encountered an error reading the contract content. Please check the file format."
+
+            # Generate summary with better error handling
+            logger.info(f"Generating summary using OpenAI API")
+            summary_text = None
+
+            # Use ThreadPoolExecutor for concurrent operations
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                # Submit API requests concurrently
+                summary_future = executor.submit(
+                    self.generate_summary, 
+                    combined_text
+                )
+
+                # Prepare prompt while summary is being generated
+                prompt_future = executor.submit(
+                    self.prepare_chat_prompt,
+                    contract,
+                    message,
+                    combined_text
+                )
+
+                # Get results from futures
+                try:
+                    summary_text = summary_future.result()
+                    logger.info(f"Generated/retrieved summary of {len(summary_text)} characters")
+                except Exception as summary_error:
+                    logger.error(f"Error generating summary: {str(summary_error)}", exc_info=True)
+                    summary_text = "Contract summary unavailable due to processing error."
+
+                try:
+                    prompt = prompt_future.result()
+                except Exception as prompt_error:
+                    logger.error(f"Error preparing prompt: {str(prompt_error)}", exc_info=True)
+                    # Fallback to a simple prompt
+                    prompt = f"""
+                    User Question: {message}
+                    Please provide a helpful response about this contract.
+                    """
+
+            # Get AI response
+            logger.info(f"Sending chat prompt to OpenAI API")
+            try:
+                response = client.chat.completions.create(
+                    model="gpt-4o-mini",
+                    messages=[
+                        {"role": "system", "content": "You are a helpful contract analysis assistant with expertise in legal documents. IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, in your responses. Use clean, plain text only. Avoid using markdown formatting."},
+                        {"role": "user", "content": prompt}
+                    ],
+                    max_tokens=500,
+                    temperature=0.2
+                )
+
+                if not response.choices or not response.choices[0].message:
+                    raise ValueError("Invalid response structure from OpenAI")
+
+                assistant_message = response.choices[0].message.content
+                logger.info(f"Received response of {len(assistant_message)} characters")
+
+                # Clean the response text
+                assistant_message = self.clean_text(assistant_message)
+
+                # Store feedback for learning
+                self.store_feedback(contract, message, assistant_message)
+
+                return assistant_message
+
+            except Exception as openai_error:
+                logger.error(f"OpenAI API error: {str(openai_error)}", exc_info=True)
+                return "I apologize, but I encountered an error with the AI service. Please try again later."
+
+        except Contract.DoesNotExist:
+            logger.error(f"Contract not found: {contract_id}")
+            return "I apologize, but I couldn't find the contract information. Please try again."
+        except Exception as e:
+            logger.error(f"Error processing chat message: {str(e)}", exc_info=True)
+            return "I apologize, but I encountered an error processing your request. Please try again."
+
+    def generate_summary(self, text):
+        """Generate or retrieve summary with caching"""
+        # Try to get from cache first
+        cache_key = f'summary_{hash(text[:500])}'
+        cached_summary = cache.get(cache_key)
+        if cached_summary:
+            return cached_summary
+
+        # Generate new summary
+        try:
+            summary_prompt = f"Summarize this contract briefly: {text[:4000]}"
+
+            summary_response = client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[
+                    {"role": "system", "content": "You are a contract summary assistant."},
+                    {"role": "user", "content": summary_prompt}
+                ],
+                max_tokens=200,
+                temperature=0.3
+            )
+
+            summary_text = summary_response.choices[0].message.content
+
+            # Cache the summary
+            cache.set(cache_key, summary_text, 3600)
+
+            return summary_text
+        except Exception as e:
+            logger.error(f"Error generating summary: {str(e)}")
+            return "Contract summary not available"
+
+    def prepare_chat_prompt(self, contract, message, text):
+        """Prepare the chat prompt with context"""
+        # Try to get summary from cache or session
+        summary_text = cache.get(f'contract_summary_{contract.id}')
+        if not summary_text:
+            # Look in session or try to generate a new one
+            pass
+    
+        # Create conversation prompt
+        prompt = f"""
+        Context: This is a contract analysis conversation.
+        Contract ID: {contract.id}
+        Contract Title: {contract.title or 'Untitled'}
+        Contract Type: {contract.file_type}
+        Contract Summary: {summary_text[:1000] if summary_text else 'Not available'}
+
+        Previous conversation:
+        {json.dumps(self.get_conversation_history(contract)) if hasattr(self, 'get_conversation_history') else "No previous conversation"}
+
+        User Question: {message}
+
+        Please provide a helpful response regarding the contract details.
+        Be clear and concise in your response. Focus on facts and data.
+        If you reference specific parts of the contract, explain their significance.
+
+        IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, in your responses.
+        Use clean, plain text only. Avoid using markdown formatting.
+        """
+    
+        return prompt
+
+    def store_feedback(self, contract, message, response):
+        """Store feedback for learning"""
+        try:
+            ContractLearningFeedback.objects.create(
+                contract=contract,
+                feedback=f"Context Conversation: <context>{message}</context>",
+                user_feedback=message,
+                original_content=message,
+                regenerated_content=response,
+                successful=True
+            )
+        except Exception as e:
+            logger.error(f"Error storing feedback: {str(e)}")    
+        
 
 # handle  rethink analysis
 class ContractRethinkView(View):
@@ -400,7 +576,6 @@ class ContractRethinkView(View):
     def extract_from_pdf(self, file_path):
         """Extract text from PDF using PyPDF2"""
         try:
-            from PyPDF2 import PdfReader
             text_content = []
             with open(file_path, 'rb') as file:
                 # Create PDF reader object

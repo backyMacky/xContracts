@@ -6,8 +6,11 @@ import logging
 import os
 import re
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from dateutil.parser import parse as parse_date
+import asyncio
+import aiohttp
+from concurrent.futures import ThreadPoolExecutor
  
 
 # Django imports
@@ -1643,198 +1646,381 @@ class ContractExtractionView(View):
             logger.error(f"DOCX extraction error: {str(e)}")
             raise Exception(f"Error extracting DOCX content: {str(e)}")
         
-        
     def extract_and_assess(self, text, contract_id):
         """Extracts terms, clauses, deliverables and generates initial summary with detailed assessment."""
         try:
             with transaction.atomic():
                 contract = Contract.objects.get(id=contract_id)
 
-                # Initialize analytics tracking to track API usage
+                # Initialize analytics tracking
                 start_time = timezone.now()
                 total_tokens = 0
                 total_requests = 0
 
+                # Create a thread pool for concurrent API calls
+                # This is more compatible with Django's transaction system than pure asyncio
+                with ThreadPoolExecutor(max_workers=5) as executor:
+                    # Submit concurrent API requests
+                    summary_future = executor.submit(
+                        self.get_completion_response,
+                        "summary",
+                        self.create_summary_prompt(text),
+                        "gpt-4o-mini"
+                    )
 
-                
-                # 1. Create enhanced prompt that considers all input sources
-                summary_prompt = f"""
-                Analyze this contract including all provided information sources:
-                - Main contract document
-                - Additional text messages (if provided)
-                - Voice message transcripts (if provided)
+                    deliverables_future = executor.submit(
+                        self.get_completion_response,
+                        "deliverables",
+                        self.create_deliverables_prompt(text),
+                        "gpt-4o-mini"
+                    )
 
-                Provide a comprehensive analysis with the following sections:
+                    clauses_future = executor.submit(
+                        self.get_completion_response,
+                        "clauses",
+                        self.create_clauses_prompt(text),
+                        "gpt-4o-mini"
+                    )
 
-                1. EXECUTIVE SUMMARY:
-                - Overview of the contract's purpose and scope
-                - Key parties and their roles 
-                - Critical objectives and goals
-                - Consider context from all input sources
+                    # Get responses and handle errors
+                    try:
+                        summary_response = summary_future.result()
+                        total_tokens += summary_response.usage.total_tokens
+                        total_requests += 1
+                        summary_content = summary_response.choices[0].message.content
+                    except Exception as e:
+                        logger.error(f"Error in summary extraction: {str(e)}")
+                        summary_content = "Could not generate summary due to an error."
 
-                2. KEY DELIVERABLES:
-                - List and describe all specific deliverables
-                - Timeline and milestones
-                - Acceptance criteria and standards
-                - Dependencies and prerequisites
-                - Quality requirements and metrics
-                - Include any clarifications from messages
+                    try:
+                        deliverables_response = deliverables_future.result()
+                        total_tokens += deliverables_response.usage.total_tokens
+                        total_requests += 1
+                        deliverables_content = deliverables_response.choices[0].message.content
+                    except Exception as e:
+                        logger.error(f"Error in deliverables extraction: {str(e)}")
+                        deliverables_content = "Could not extract deliverables due to an error."
 
-                3. FINANCIAL OBLIGATIONS:
-                - Payment terms and schedules
-                - Pricing structures
-                - Financial commitments
-                - Budget considerations
-                - Additional financial context from messages
+                    try:
+                        clauses_response = clauses_future.result()
+                        total_tokens += clauses_response.usage.total_tokens
+                        total_requests += 1
+                        clauses_content = clauses_response.choices[0].message.content
+                    except Exception as e:
+                        logger.error(f"Error in clauses extraction: {str(e)}")
+                        clauses_content = "Could not extract clauses due to an error."
 
-                4. RISK FACTORS:
-                - High-risk elements
-                - Potential liabilities
-                - Risk mitigation strategies
-                - Areas requiring attention
-                - Consider risks mentioned in messages
+                    # Process responses
+                    deliverables_data = self.process_deliverables_response(deliverables_content)
+                    clauses_data = self.process_clauses_response(clauses_content)
 
-                5. COMPLIANCE REQUIREMENTS:
-                - Regulatory obligations
-                - Required certifications
-                - Compliance monitoring needs
-                - Reporting requirements
-                - Additional compliance context
-
-                6. IMPORTANT DEADLINES:
-                - Contract start and end dates
-                - Key milestone dates
-                - Review/renewal periods
-                - Notice requirements
-                - Timeline clarifications from messages
-
-                7. RECOMMENDATIONS:
-                - Strategic suggestions
-                - Implementation guidance
-                - Process improvements
-                - Consider all context provided
-
-                Analyze all this content:
-                {text[:8000]}
-                """
-
-                summary_response = client.chat.completions.create(
-                    model="gpt-4o-mini",
-                    messages=[
-                        {"role": "system", "content": "You are a contract analysis expert providing comprehensive analysis. IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, \\ in your responses. Use clean, plain text only."},
-                        {"role": "user", "content": summary_prompt}
-                    ],
-                    max_tokens=500,
-                    temperature=0.3
-                )
-            
-                total_tokens += summary_response.usage.total_tokens
-                total_requests += 1
-
-                summary_content = summary_response.choices[0].message.content
-
-                # 2. Key Deliverables Extraction
-                deliverables_prompt = f"""
-                Extract all key deliverables from this contract with specific details:
-
-                For each deliverable provide:
-                1. Title
-                2. Detailed description
-                3. Due date or timeline (if specified)
-                4. Dependencies and prerequisites
-                5. Acceptance criteria
-                6. Quality metrics
-                7. Responsible parties
-                8. Status indicators
-
-                Format each deliverable as:
-                DELIVERABLE:
-                Title: [title]
-                Description: [description]
-                Timeline: [timeline]
-                Dependencies: [dependencies]
-                Acceptance: [criteria]
-                Quality: [metrics]
-                Responsibility: [parties]
-                Status: [current status]
-
-                Contract Text:
-                <contract_text>{text[:4000]}</contract_text>
-                """
-
-                deliverables_response = client.chat.completions.create(
-                    model="gpt-4o-mini",
-                    messages=[
-                        {"role": "system", "content": "You are a contract analysis expert focusing on deliverable extraction. IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, \\ in your responses. Use clean, plain text only."},
-                        {"role": "user", "content": deliverables_prompt}
-                    ],
-                    max_tokens=500,
-                    temperature=0.3
-                )
-            
-                total_tokens += deliverables_response.usage.total_tokens
-                total_requests += 1
-
-                deliverables_content = deliverables_response.choices[0].message.content
-                deliverables_data = self.process_deliverables_response(deliverables_content)
-
-                # 3. Standard and Advanced Clauses Extraction
-                clauses_prompt = f"""
-                Extract and analyze clauses from this contract:
-
-                STANDARD CLAUSES (identify):
-                - Payment term clauses
-                - Start date and end date clauses
-                - Key deliverables clauses
-                - Contractual parties clauses
-
-                ADVANCED CLAUSES (identify):
-                - Minimum commitment clauses
-                - Volume discounts clauses
-                - Governing law clauses
-
-                For each clause provide:
-                1. Title
-                2. Content
-                3. Specific terms
-                4. Key deliverables if any
-
-                Contract Text:
-                <contract_text>{text[:8000]}</contract_text>
-                """
-
-                clauses_response = client.chat.completions.create(
-                    model="gpt-4o-mini",
-                    messages=[
-                        {"role": "system", "content": "You are a contract analysis expert. Provide specific, evidence-based analysis from the contract text. IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, \\ in your responses. Use clean, plain text only."},
-                        {"role": "user", "content": clauses_prompt}
-                    ],
-                    max_tokens=500,
-                    temperature=0.3
-                )
-            
-                total_tokens += clauses_response.usage.total_tokens
-                total_requests += 1
-
-                clauses_content = clauses_response.choices[0].message.content
-                clauses_data = self.process_clauses_response(clauses_content)
-
-                # 4. Clear existing data
+                # Clear existing data
                 ExtractedData.objects.filter(contract=contract).delete()
                 ContractClause.objects.filter(contract=contract).delete()
 
-                # 5. Process categories and terms
-                categories = {
-                    'document_identification': {
-                        "terms": [
-                            "Contract Type",
-                            "Document References",
-                            "Contract Number",
-                            "Agreement Date",
-                            "Version Number"
-                        ]
-                    },
-                    'commercial_details': {
+                # Define categories and process terms concurrently
+                categories = self.get_extraction_categories()
+
+                # Prepare batches for concurrent term processing
+                term_batches = []
+                for db_category, config in categories.items():
+                    for term_name in config['terms']:
+                        term_batches.append((db_category, term_name, config, text))
+
+                # Process term batches concurrently in smaller chunks
+                # to avoid overwhelming the OpenAI API
+                batch_size = 5  # Process 5 terms at a time
+                analytics_tracking = {
+                    'risk_counts': {'HIGH': 0, 'MEDIUM': 0, 'LOW': 0},
+                    'compliance_counts': {'COMPLIANT': 0, 'NON-COMPLIANT': 0},
+                    'category_counts': {},
+                    'term_frequency': {},
+                    'total_terms': 0
+                }
+
+                # Initialize category counts
+                for db_category in categories.keys():
+                    analytics_tracking['category_counts'][db_category] = 0
+
+                for i in range(0, len(term_batches), batch_size):
+                    current_batch = term_batches[i:i+batch_size]
+
+                    with ThreadPoolExecutor(max_workers=batch_size) as term_executor:
+                        term_futures = []
+                        for db_category, term_name, config, text in current_batch:
+                            display_category = self.get_display_category(db_category)
+                            term_prompt = self.create_term_prompt(display_category, term_name, text)
+
+                            term_futures.append(
+                                term_executor.submit(
+                                    self.get_completion_response,
+                                    f"term_{term_name}",
+                                    term_prompt,
+                                    "gpt-4o-mini"
+                                )
+                            )
+
+                    # Process completed term futures
+                    for idx, future in enumerate(term_futures):
+                        try:
+                            db_category, term_name, _, _ = current_batch[idx]
+                            response = future.result()
+
+                            # Track tokens and requests
+                            total_tokens += response.usage.total_tokens
+                            total_requests += 1
+
+                            # Extract and process content
+                            content = response.choices[0].message.content
+
+                            # Process term response
+                            description = self.extract_description(content)
+                            risk = self.extract_risk_level(content) or 'LOW'
+                            compliance = self.extract_compliance_status(content) or 'COMPLIANT'
+
+                            # Create database record
+                            ExtractedData.objects.create(
+                                contract=contract,
+                                term=term_name,
+                                description=description,
+                                risk=risk,
+                                compliance=compliance,
+                                category=db_category,
+                                annotations=json.dumps({
+                                    'analysis_date': timezone.now().isoformat(),
+                                    'confidence_score': 0.8,
+                                    'source': 'ai_extraction',
+                                    'analysis_metadata': {
+                                        'risk_justification': self.extract_risk_justification(content),
+                                        'compliance_justification': self.extract_compliance_justification(content)
+                                    }
+                                })
+                            )
+
+                            # Update analytics tracking
+                            analytics_tracking['risk_counts'][risk] += 1
+                            analytics_tracking['compliance_counts'][compliance] += 1
+                            analytics_tracking['category_counts'][db_category] += 1
+                            analytics_tracking['term_frequency'][term_name] = analytics_tracking['term_frequency'].get(term_name, 0) + 1
+                            analytics_tracking['total_terms'] += 1
+
+                        except Exception as e:
+                            logger.error(f"Error processing term {current_batch[idx][1]}: {str(e)}")
+                            continue
+
+                # Create clauses and deliverables from processed data
+                self.create_clauses_from_data(contract, clauses_data)
+                self.create_deliverables_from_data(contract, deliverables_data)
+
+                # Update analytics and file statistics
+                self.update_analytics_and_stats(contract, start_time, total_tokens, total_requests, analytics_tracking)
+
+                # Return processed data
+                return {
+                    'terms': list(ExtractedData.objects.filter(contract=contract).values()),
+                    'analytics': analytics_tracking,
+                    'clauses': clauses_data,
+                    'deliverables': deliverables_data,
+                    'summary': summary_content
+                }
+
+        except Exception as e:
+            logger.error(f"Error in extract_and_assess: {str(e)}")
+            raise
+
+    # Add these helper methods
+    def get_completion_response(self, request_name, prompt, model):
+        """Make API call to OpenAI with better error handling and retries"""
+        max_retries = 3
+        retry_delay = 1
+
+        for attempt in range(max_retries):
+            try:
+                logger.info(f"Making OpenAI API call for {request_name} (attempt {attempt+1})")
+
+                response = client.chat.completions.create(
+                    model=model,
+                    messages=[
+                        {"role": "system", "content": "You are a contract analysis expert providing comprehensive analysis. IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, \\ in your responses. Use clean, plain text only."},
+                        {"role": "user", "content": prompt}
+                    ],
+                    max_tokens=500,
+                    temperature=0.3
+                )
+
+                return response
+
+            except Exception as e:
+                logger.error(f"API error for {request_name} (attempt {attempt+1}): {str(e)}")
+                if attempt < max_retries - 1:
+                    time.sleep(retry_delay * (2 ** attempt))  # Exponential backoff
+                else:
+                    raise
+                
+        # Shouldn't reach here due to the raise in the loop, but just in case
+        raise Exception(f"Failed to get completion for {request_name} after {max_retries} attempts")
+
+    def create_summary_prompt(self, text):
+        return f"""
+        Analyze this contract including all provided information sources:
+        - Main contract document
+        - Additional text messages (if provided)
+        - Voice message transcripts (if provided)
+
+        Provide a comprehensive analysis with the following sections:
+
+        1. EXECUTIVE SUMMARY:
+        - Overview of the contract's purpose and scope
+        - Key parties and their roles 
+        - Critical objectives and goals
+        - Consider context from all input sources
+
+        2. KEY DELIVERABLES:
+        - List and describe all specific deliverables
+        - Timeline and milestones
+        - Acceptance criteria and standards
+        - Dependencies and prerequisites
+        - Quality requirements and metrics
+        - Include any clarifications from messages
+
+        3. FINANCIAL OBLIGATIONS:
+        - Payment terms and schedules
+        - Pricing structures
+        - Financial commitments
+        - Budget considerations
+        - Additional financial context from messages
+
+        4. RISK FACTORS:
+        - High-risk elements
+        - Potential liabilities
+        - Risk mitigation strategies
+        - Areas requiring attention
+        - Consider risks mentioned in messages
+
+        5. COMPLIANCE REQUIREMENTS:
+        - Regulatory obligations
+        - Required certifications
+        - Compliance monitoring needs
+        - Reporting requirements
+        - Additional compliance context
+
+        6. IMPORTANT DEADLINES:
+        - Contract start and end dates
+        - Key milestone dates
+        - Review/renewal periods
+        - Notice requirements
+        - Timeline clarifications from messages
+
+        7. RECOMMENDATIONS:
+        - Strategic suggestions
+        - Implementation guidance
+        - Process improvements
+        - Consider all context provided
+
+        Analyze all this content:
+        {text[:8000]}
+        """
+
+    def create_deliverables_prompt(self, text):
+        return f"""
+        Extract all key deliverables from this contract with specific details:
+
+        For each deliverable provide:
+        1. Title
+        2. Detailed description
+        3. Due date or timeline (if specified)
+        4. Dependencies and prerequisites
+        5. Acceptance criteria
+        6. Quality metrics
+        7. Responsible parties
+        8. Status indicators
+
+        Format each deliverable as:
+        DELIVERABLE:
+        Title: [title]
+        Description: [description]
+        Timeline: [timeline]
+        Dependencies: [dependencies]
+        Acceptance: [criteria]
+        Quality: [metrics]
+        Responsibility: [parties]
+        Status: [current status]
+
+        Contract Text:
+        <contract_text>{text[:4000]}</contract_text>
+        """
+
+    def create_clauses_prompt(self, text):
+        return f"""
+        Extract and analyze clauses from this contract:
+
+        STANDARD CLAUSES (identify):
+        - Payment term clauses
+        - Start date and end date clauses
+        - Key deliverables clauses
+        - Contractual parties clauses
+
+        ADVANCED CLAUSES (identify):
+        - Minimum commitment clauses
+        - Volume discounts clauses
+        - Governing law clauses
+
+        For each clause provide:
+        1. Title
+        2. Content
+        3. Specific terms
+        4. Key deliverables if any
+
+        Contract Text:
+        <contract_text>{text[:8000]}</contract_text>
+        """
+
+    def create_term_prompt(self, display_category, term_name, text):
+        return f"""
+        Analyze this specific term in the contract:
+        Category: <category>{display_category}</category>
+        Term: <term>{term_name}</term>
+
+        IMPORTANT GUIDELINES:
+        1. Describe SPECIFIC contract provisions and requirements
+        2. Quote or reference actual contract language when relevant
+        3. Focus on concrete obligations, deadlines, and conditions
+        4. Detail any specific requirements, limits, or standards
+
+        Provide analysis in this EXACT format:
+
+        DESCRIPTION: [2-3 specific sentences describing this term's provisions and requirements from the contract]
+        - First provide the exact information from the contract (concise, verified, facts, crisp, clear, specific) and then add new line and provide your analysis using 2-3 specific sentences. 
+        - Please ensure the DESCRIPTION section always provides concrete details about how this term appears in the contract.
+
+        RISK ASSESSMENT CRITERIA:
+        - HIGH RISK: Major financial/legal impact, strict requirements, significant liability
+        - MEDIUM RISK: Notable business impact, standard industry requirements
+        - LOW RISK: Minor impact, flexible terms, routine provisions
+
+        COMPLIANCE FACTORS:
+        - COMPLIANT: Clear terms, meets legal requirements, standard practices
+        - NON-COMPLIANT: Missing requirements, unclear terms, potential legal issues
+
+        Provide analysis in this exact format:
+        DESCRIPTION: [2-3 specific sentences about contract terms]
+        RISK: [HIGH/MEDIUM/LOW] - [Justify specific impact]
+        COMPLIANCE: [COMPLIANT/NON-COMPLIANT] - [Explain requirements status]
+
+        Contract Text:
+        <contract_text>{text[:8000]}</contract_text>
+        """
+
+    def get_extraction_categories(self):
+        """Return categories for extraction"""
+        return {
+            'document_identification': {
+                "terms": [
+                    "Contract Type", "Document References", "Contract Number",
+                    "Agreement Date", "Version Number"
+                ]
+            },
+            'commercial_details': {
                         "terms": [
                             "Product/Service Description",
                             "Spend and Total Contract Value",
@@ -1916,267 +2102,116 @@ class ContractExtractionView(View):
                         ]
                     }
                 }
-                
-                # Clear existing extracted data
-                ExtractedData.objects.filter(contract=contract).delete()
-                
-                # 6. Create extracted terms records
-                analytics_tracking = {
-                    'risk_counts': {'HIGH': 0, 'MEDIUM': 0, 'LOW': 0},
-                    'compliance_counts': {'COMPLIANT': 0, 'NON-COMPLIANT': 0},
-                    'category_counts': {},
-                    'term_frequency': {},
-                    'total_terms': 0
-                }
-                
-                # Initialize display categories
-                display_categories = {
-                    'Document Identification': [],
-                    'Commercial Details': [],
-                    'Duration Renewals': [],
-                    'Supplier Compliance': [],
-                    'Risk Liability': [],
-                    'Operational Technical': [],
-                    'Special Considerations': []
-                }
+        
 
+    def get_display_category(self, db_category):
+        """Get display category name from database category"""
+        category_mapping = {
+            'document_identification': 'Document Identification',
+            'commercial_details': 'Commercial Details',
+            'duration_renewals': 'Duration Renewals',
+            'supplier_compliance': 'Supplier Compliance',
+            'risk_liability': 'Risk Liability',
+            'operational_technical': 'Operational Technical',
+            'special_considerations': 'Special Considerations'
+        }
+        return category_mapping.get(db_category, db_category.replace('_', ' ').title())
 
-                # Category mapping
-                category_mapping = {
-                    'document_identification': 'Document Identification',
-                    'commercial_details': 'Commercial Details',
-                    'duration_renewals': 'Duration Renewals',
-                    'supplier_compliance': 'Supplier Compliance',
-                    'risk_liability': 'Risk Liability',
-                    'operational_technical': 'Operational Technical',
-                    'special_considerations': 'Special Considerations'
-                }
-
-                # Clear existing extracted data
-                ExtractedData.objects.filter(contract=contract).delete()
-
-                # Initialize a list to store responses
-                term_responses = []
-
-                # Process each category and its terms
-                for db_category, config in categories.items():
-                    analytics_tracking['category_counts'][db_category] = 0
-                    display_category = category_mapping[db_category]
-
-                    for term_name in config['terms']:
-                        # Enhanced term analysis prompt
-                        term_prompt = f"""
-                        Analyze this specific term in the contract:
-                        Category: <category>{display_category}</category>
-                        Term: <term>{term_name}</term>
-
-                        IMPORTANT GUIDELINES:
-                        1. Describe SPECIFIC contract provisions and requirements
-                        2. Quote or reference actual contract language when relevant
-                        3. Focus on concrete obligations, deadlines, and conditions
-                        4. Detail any specific requirements, limits, or standards
-
-                        Provide analysis in this EXACT format:
-
-                        DESCRIPTION: [2-3 specific sentences describing this term's provisions and requirements from the contract]
-                        - First provide the exact information from the contract (concise, verified, facts, crisp, clear, specific) and then add new line and provide your analysis using 2-3 specific sentences. 
-                        - Please ensure the DESCRIPTION section always provides concrete details about how this term appears in the contract.
-                        
-                        RISK ASSESSMENT CRITERIA:
-                        - HIGH RISK: Major financial/legal impact, strict requirements, significant liability
-                        - MEDIUM RISK: Notable business impact, standard industry requirements
-                        - LOW RISK: Minor impact, flexible terms, routine provisions
-
-                        COMPLIANCE FACTORS:
-                        - COMPLIANT: Clear terms, meets legal requirements, standard practices
-                        - NON-COMPLIANT: Missing requirements, unclear terms, potential legal issues
-
-                        Provide analysis in this exact format:
-                        DESCRIPTION: [2-3 specific sentences about contract terms]
-                        RISK: [HIGH/MEDIUM/LOW] - [Justify specific impact]
-                        COMPLIANCE: [COMPLIANT/NON-COMPLIANT] - [Explain requirements status]
-
-                        Contract Text:
-                        <contract_text>{text[:8000]}</contract_text>
-                        """
-
-                        response = client.chat.completions.create(
-                            model="gpt-4o-mini",
-                            messages=[
-                                {
-                                    "role": "system", 
-                                    "content": "You are a legal expert specializing in contract analysis. Provide specific, facts and evidence-based analysis from the provided contract text. IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |, \\ in your responses. Use clean, plain text only. avoid using markdown."
-                                },
-                                {"role": "user", "content": term_prompt}
-                            ],
-                            max_tokens=500,
-                            temperature=0.3
-                        )
-
-                        # Extract and process content
-                        content = response.choices[0].message.content
-
-                        # Make sure we extract a proper description
-                        description = self.extract_description(content)
-                        if not description.strip():
-                            description = f"Details and analysis for {term_name}"
-
-                        # Enhanced risk assessment
-                        text_for_analysis = f"{description}\n{content}".lower()
-                        high_risk_terms = ['terminate', 'penalty', 'liability', 'damages', 'breach', 'indemnify', 'confidential']
-                        medium_risk_terms = ['modify', 'warranty', 'insurance', 'notice', 'may', 'should']
-
-                        risk = 'HIGH' if any(term in text_for_analysis for term in high_risk_terms) else \
-                               'MEDIUM' if any(term in text_for_analysis for term in medium_risk_terms) else 'LOW'
-
-                        # Enhanced compliance assessment
-                        non_compliant_indicators = [
-                            'must', 'shall', 'required', 'mandatory', 'breach',
-                            'regulation', 'law', 'statute', 'compliance'
-                        ]
-                        compliance_score = sum(1 for term in non_compliant_indicators if term in text_for_analysis)
-                        compliance = 'NON-COMPLIANT' if compliance_score >= 2 else 'COMPLIANT'
-
-                        description = self.extract_description(content)
-                        logger.info(f"Extracted description for {term_name}: {description[:100]}...")
-
-                        # Create database record with proper description
-                        extracted_item = ExtractedData.objects.create(
-                            contract=contract,
-                            term=term_name,
-                            description=description,  # Make sure description is set and not empty
-                            risk=risk,
-                            compliance=compliance,
-                            category=db_category,
-                            annotations=json.dumps({
-                                'analysis_date': timezone.now().isoformat(),
-                                'confidence_score': 0.8,
-                                'source': 'ai_extraction',
-                                'analysis_metadata': {
-                                    'risk_justification': self.extract_risk_justification(content),
-                                    'compliance_justification': self.extract_compliance_justification(content)
-                                }
-                            })
-                        )
-
-
-
-                        # Update analytics tracking
-                        analytics_tracking['risk_counts'][risk] += 1
-                        analytics_tracking['compliance_counts'][compliance] += 1
-                        analytics_tracking['category_counts'][db_category] += 1
-                        analytics_tracking['term_frequency'][term_name] = \
-                            analytics_tracking['term_frequency'].get(term_name, 0) + 1
-                        analytics_tracking['total_terms'] += 1
-
-                # 7. Create clause records
-                for clause_type in ['standard', 'advanced']:
-                    for clause_data in clauses_data.get(clause_type, []):
-                        ContractClause.objects.create(
-                            contract=contract,
-                            clause_type=clause_type,
-                            title=clause_data.get('title', ''),
-                            content=clause_data.get('content', ''),
-                            payment_term=clause_data.get('payment_term'),
-                            start_date=clause_data.get('start_date'),
-                            end_date=clause_data.get('end_date'),
-                            contractual_parties=clause_data.get('contractual_parties'),
-                            key_deliverables=clause_data.get('key_deliverables', {}),
-                            minimum_commitment=clause_data.get('minimum_commitment'),
-                            volume_discounts=clause_data.get('volume_discounts'),
-                            governing_law=clause_data.get('governing_law')
-                        )
-
-                # 8. Create deliverable records
-                for deliverable in deliverables_data:
-                    ContractClause.objects.create(
-                        contract=contract,
-                        clause_type='standard',
-                        title=deliverable.get('title', ''),
-                        content=deliverable.get('description', ''),
-                        key_deliverables={
-                            'items': [{
-                                'id': str(uuid.uuid4()),
-                                'title': deliverable.get('title', ''),
-                                'description': deliverable.get('description', ''),
-                                'due_date': deliverable.get('timeline'),
-                                'status': 'pending',
-                                'dependencies': deliverable.get('dependencies', []),
-                                'acceptance_criteria': deliverable.get('acceptance', [])
-                            }],
-                            'completion_status': 0,
-                            'last_updated': timezone.now().isoformat()
-                        }
-                    )
-
-                # Update analytics tracking during term processing
-                for term_response in term_responses:  # Assuming you store responses in a list
-                    total_tokens += term_response.usage.total_tokens
-                    total_requests += 1
-
-                # Create or update analytics
-                analytics, created = ContractAnalytics.objects.get_or_create(
+    def create_clauses_from_data(self, contract, clauses_data):
+        """Create clause records from processed data"""
+        for clause_type in ['standard', 'advanced']:
+            for clause_data in clauses_data.get(clause_type, []):
+                ContractClause.objects.create(
                     contract=contract,
-                    defaults={
-                        'date': timezone.now().date(),
-                        'total_contracts': 1,
-                        'completed_contracts': 1,
-                        'pending_contracts': 0,
-                        'total_tokens': total_tokens,
-                        'total_requests': total_requests,
-                        'success_rate': 100.0,
-                        'risk_distribution': analytics_tracking['risk_counts'],
-                        'compliance_distribution': analytics_tracking['compliance_counts'],
-                        'term_frequency': analytics_tracking['term_frequency'],
-                        'category_distribution': analytics_tracking['category_counts']
-                    }
+                    clause_type=clause_type,
+                    title=clause_data.get('title', ''),
+                    content=clause_data.get('content', ''),
+                    payment_term=clause_data.get('payment_term'),
+                    start_date=clause_data.get('start_date'),
+                    end_date=clause_data.get('end_date'),
+                    contractual_parties=clause_data.get('contractual_parties'),
+                    key_deliverables=clause_data.get('key_deliverables', {}),
+                    minimum_commitment=clause_data.get('minimum_commitment'),
+                    volume_discounts=clause_data.get('volume_discounts'),
+                    governing_law=clause_data.get('governing_law')
                 )
 
-                if not created:
-                    analytics.total_tokens += total_tokens
-                    analytics.total_requests += total_requests
-                    analytics.save()
-
-                # Update file statistics
-                file_stats = FileStatistics.objects.get(contract=contract)
-                file_stats.extraction_duration = timezone.now() - start_time
-                file_stats.model_name = 'gpt-4o-mini'
-                file_stats.model_version = 'latest'
-                file_stats.total_tokens = total_tokens
-                file_stats.total_requests = total_requests
-                file_stats.average_response_time = (timezone.now() - start_time).total_seconds() / total_requests
-                file_stats.completion_percentage = (analytics_tracking['total_terms'] / len(categories) * 100)
-                file_stats.save()
-
-                # 9. Update contract metadata
-                contract.status = 'completed'
-                contract.processing_metadata = {
-                    'last_extraction': timezone.now().isoformat(),
-                    'terms_extracted': analytics_tracking['total_terms'],
-                    'categories_covered': list(categories.keys()),
-                    'analytics_summary': {
-                        'risk_distribution': analytics_tracking['risk_counts'],
-                        'compliance_rate': (analytics_tracking['compliance_counts']['COMPLIANT'] / 
-                                         analytics_tracking['total_terms'] * 100) 
-                                         if analytics_tracking['total_terms'] > 0 else 0
-                    }
+    def create_deliverables_from_data(self, contract, deliverables_data):
+        """Create deliverables from processed data"""
+        for deliverable in deliverables_data:
+            ContractClause.objects.create(
+                contract=contract,
+                clause_type='standard',
+                title=deliverable.get('title', ''),
+                content=deliverable.get('description', ''),
+                key_deliverables={
+                    'items': [{
+                        'id': str(uuid.uuid4()),
+                        'title': deliverable.get('title', ''),
+                        'description': deliverable.get('description', ''),
+                        'due_date': deliverable.get('timeline'),
+                        'status': 'pending',
+                        'dependencies': deliverable.get('dependencies', []),
+                        'acceptance_criteria': deliverable.get('acceptance', [])
+                    }],
+                    'completion_status': 0,
+                    'last_updated': timezone.now().isoformat()
                 }
-                contract.save()
+            )
 
-                # Return processed data
-                return {
-                    'terms': list(ExtractedData.objects.filter(contract=contract).values()),
-                    'categorized_terms': display_categories,
-                    'analytics': analytics_tracking,
-                    'clauses': clauses_data,
-                    'deliverables': deliverables_data,
-                    'summary': summary_content
-                }
+    def update_analytics_and_stats(self, contract, start_time, total_tokens, total_requests, analytics_tracking):
+        """Update analytics and file statistics"""
+        # Create or update analytics
+        analytics, created = ContractAnalytics.objects.get_or_create(
+            contract=contract,
+            defaults={
+                'date': timezone.now().date(),
+                'total_contracts': 1,
+                'completed_contracts': 1,
+                'pending_contracts': 0,
+                'total_tokens': total_tokens,
+                'total_requests': total_requests,
+                'success_rate': 100.0,
+                'risk_distribution': analytics_tracking['risk_counts'],
+                'compliance_distribution': analytics_tracking['compliance_counts'],
+                'term_frequency': analytics_tracking['term_frequency'],
+                'category_distribution': analytics_tracking['category_counts'],
+                'model_name': 'gpt-4o-mini',
+                'model_version': 'latest'
+            }
+        )
 
-        except Exception as e:
-            logger.error(f"Error in extract_and_assess: {str(e)}")
-            raise
-    
+        if not created:
+            analytics.total_tokens += total_tokens
+            analytics.total_requests += total_requests
+            analytics.save()
+
+        # Update file statistics
+        file_stats = FileStatistics.objects.get_or_create(contract=contract)[0]
+        file_stats.extraction_duration = timezone.now() - start_time
+        file_stats.model_name = 'gpt-4o-mini'
+        file_stats.model_version = 'latest'
+        file_stats.total_tokens = total_tokens
+        file_stats.total_requests = total_requests
+        file_stats.average_response_time = (timezone.now() - start_time).total_seconds() / total_requests if total_requests > 0 else 0
+        file_stats.completion_percentage = (analytics_tracking['total_terms'] / len(self.get_extraction_categories()) * 100)
+        file_stats.save()
+
+        # Update contract status
+        contract.status = 'completed'
+        contract.processing_metadata = {
+            'last_extraction': timezone.now().isoformat(),
+            'terms_extracted': analytics_tracking['total_terms'],
+            'categories_covered': list(self.get_extraction_categories().keys()),
+            'analytics_summary': {
+                'risk_distribution': analytics_tracking['risk_counts'],
+                'compliance_rate': (analytics_tracking['compliance_counts']['COMPLIANT'] / 
+                                 analytics_tracking['total_terms'] * 100) 
+                                 if analytics_tracking['total_terms'] > 0 else 0
+            }
+        }
+        contract.save()
+
         
     
     def process_deliverables_response(self, response_text):

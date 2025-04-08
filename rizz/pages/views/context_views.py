@@ -10,6 +10,8 @@ from django.http import JsonResponse
 from django.core.cache import cache
 from django.views import View
 from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_exempt
 
 # pdf reader
 from PyPDF2 import PdfReader
@@ -26,9 +28,9 @@ logger = logging.getLogger(__name__)
 
 # Initialize OpenAI client
 client = OpenAI(api_key=OPENAI_API_KEY)
-
+@method_decorator(csrf_exempt, name='dispatch')
 class ContractContextView(View):
-    """Handle contract context conversations"""
+    """Handle contract context conversations with improved fallback support"""
 
     def get(self, request, contract_id):
         """Return conversation history"""
@@ -177,19 +179,27 @@ class ContractContextView(View):
             return text  # Return original text if cleaning fails
 
     def post(self, request, contract_id):
-        """Handle new conversation messages with improved error handling"""
+        """Handle new conversation messages with improved error handling and HTTP fallback support"""
         try:
             logger.info(f"Processing context message for contract: {contract_id}")
             contract = get_object_or_404(Contract, id=contract_id)
             
             # Extract message from either JSON or form data
             message = ""
+            using_fallback = False
+            
             try:
-                if request.content_type == 'application/json':
+                # Check if the request is JSON or form data
+                if request.content_type and 'application/json' in request.content_type:
                     data = json.loads(request.body)
                     message = data.get('message', '').strip()
+                    using_fallback = data.get('using_fallback', False)
                 else:
                     message = request.POST.get('message', '').strip()
+                    using_fallback = request.POST.get('using_fallback') == 'true'
+                    
+                if using_fallback:
+                    logger.info("Request indicates HTTP fallback is being used")
             except Exception as e:
                 logger.error(f"Error extracting message: {str(e)}")
                 return JsonResponse({

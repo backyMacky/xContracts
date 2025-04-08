@@ -254,7 +254,7 @@ handleNextClick: function(event) {
     validateContract: function(contractId) {
         return new Promise((resolve, reject) => {
             // Make API call to validate contract
-            fetch(`/api/contracts/${contractId}/validate/`)
+            fetch(`/pages/contracts/${contractId}/status/`)
                 .then(response => {
                     if (!response.ok) {
                         throw new Error(`Server returned ${response.status}`);
@@ -265,10 +265,11 @@ handleNextClick: function(event) {
                     TransitionLogger.logEvent('validation_response', { 
                         contractId: contractId,
                         status: data.status,
-                        isValid: data.isValid
+                        isValid: data.status === 'success' 
                     });
                     
-                    resolve(data.isValid);
+                    // Consider contract valid if server returned success status
+                    resolve(data.status === 'success');
                 })
                 .catch(error => {
                     TransitionLogger.logEvent('validation_request_error', { 

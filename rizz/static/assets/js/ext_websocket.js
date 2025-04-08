@@ -37,9 +37,9 @@ class EnhancedWebSocketManager {
             autoConnect: options.autoConnect !== undefined ? options.autoConnect : true,
             reconnectOnFailure: options.reconnectOnFailure !== undefined ? options.reconnectOnFailure : true,
             reconnectInterval: options.reconnectInterval || 5000,
-            maxReconnectAttempts: options.maxReconnectAttempts || 20,
+            maxReconnectAttempts: options.maxReconnectAttempts || 3, // Reduced to fail faster
             heartbeatInterval: options.heartbeatInterval || 120000, // 120 seconds
-            connectionTimeout: options.connectionTimeout || 120000, // 2 minutes
+            connectionTimeout: options.connectionTimeout || 10000, // 10 seconds - reduced
             urlFormat: options.urlFormat || 'contracts' // Default to 'contracts'
         }, options);
         
@@ -51,6 +51,7 @@ class EnhancedWebSocketManager {
         this.reconnectTimer = null;
         this.isConnecting = false;
         this.isNavigating = false; // Flag to track page navigation
+        this.connectionFailed = false; // Track if connection failed completely
         
         // Only build URL and connect if we have valid contract ID
         if (this.contractId !== "default") {
@@ -131,6 +132,7 @@ class EnhancedWebSocketManager {
         // Reset connection state
         this.reconnectAttempts = 0;
         this.isConnecting = false;
+        this.connectionFailed = false; // Reset connection failed flag
         
         // Create new connection
         this.connect();
@@ -223,7 +225,7 @@ class EnhancedWebSocketManager {
      */
     connect() {
         // Check if WebSockets are disabled due to previous errors
-        if (window._disableWebSockets) {
+        if (window._disableWebSockets || this.connectionFailed) {
             console.warn(`[WebSocket] WebSockets disabled due to previous errors, using polling instead`);
             this.triggerEvent("error", {message: "WebSockets disabled due to errors"});
             return;
@@ -273,33 +275,21 @@ class EnhancedWebSocketManager {
             // Create new WebSocket
             this.socket = new WebSocket(this.url);
             
-            // Set connection timeout
+            // Add error handlers and reasonable timeout
             if (this.connectionTimer) clearTimeout(this.connectionTimer);
             this.connectionTimer = setTimeout(() => {
                 if (this.isConnecting) {
                     console.warn(`[WebSocket] Connection timeout after ${this.options.connectionTimeout || 10000}ms`);
-                    
-                    // Close the socket if it's still connecting
-                    if (this.socket) {
+                    if (this.socket && this.socket.readyState !== WebSocket.OPEN) {
                         try {
                             this.socket.close();
                         } catch (e) {
                             console.warn(`[WebSocket] Error closing timed out socket: ${e.message}`);
                         }
+                        this.socket = null;
                     }
-                    
                     this.isConnecting = false;
-                    this.triggerEvent("timeout", {url: this.url, contractId: this.contractId});
-                    
-                    // If we have a working route, use it
-                    if (window._workingWebSocketRoute) {
-                        console.log(`[WebSocket] Using known working route for reconnection`);
-                        this.options.urlFormat = 'custom';
-                        this.options.customRoute = window._workingWebSocketRoute;
-                        this.buildSocketUrl();
-                    }
-                    
-                    // Try to reconnect
+                    this.triggerEvent("timeout", {url: this.url});
                     this.reconnect();
                 }
             }, this.options.connectionTimeout || 10000);
@@ -309,6 +299,7 @@ class EnhancedWebSocketManager {
                 clearTimeout(this.connectionTimer);
                 this.isConnecting = false;
                 this.reconnectAttempts = 0;
+                this.connectionFailed = false; // Reset on successful connection
                 console.log(`[WebSocket] Connected successfully`);
                 
                 // Record this as a working route
@@ -325,9 +316,6 @@ class EnhancedWebSocketManager {
                 this.startHeartbeat();
                 
                 this.triggerEvent("connected");
-                
-                // Update UI if available
-                this.updateConnectionStatusUI(true);
                 
                 // Send handshake message
                 this.sendMessage({
@@ -370,9 +358,6 @@ class EnhancedWebSocketManager {
                 
                 this.triggerEvent("disconnected", event);
                 
-                // Update UI if available
-                this.updateConnectionStatusUI(false);
-                
                 // Reconnect if appropriate
                 if (this.options.reconnectOnFailure && !this.isNavigating) {
                     this.reconnect();
@@ -394,18 +379,12 @@ class EnhancedWebSocketManager {
                     }
                     window._routeTestResults[route] = false;
                 }
-                
-                // Update UI if available
-                this.updateConnectionStatusUI(false);
             };
             
         } catch (e) {
             console.error(`[WebSocket] Error creating WebSocket connection: ${e.message}`);
             this.isConnecting = false;
             this.triggerEvent("error", {message: e.message, url: this.url});
-            
-            // Update UI if available
-            this.updateConnectionStatusUI(false);
             
             // Attempt reconnect
             this.reconnect();
@@ -444,55 +423,17 @@ class EnhancedWebSocketManager {
     }
     
     /**
-     * Update the connection status indicator in the UI
-     * @param {boolean} isConnected - Whether the connection is active
-     */
-    updateConnectionStatusUI(isConnected) {
-        try {
-            // Find chat container if it exists
-            const chatContainer = document.getElementById('chat-messages');
-            const statusIndicator = document.getElementById('ws-status');
-            
-            if (statusIndicator) {
-                // Update existing status indicator
-                const statusDot = statusIndicator.querySelector('.status-dot');
-                const statusText = statusIndicator.querySelector('.status-text');
-                
-                // Check if elements exist before updating
-                if (statusDot && statusText) {
-                    statusDot.style.background = isConnected ? 'green' : 'red';
-                    statusText.textContent = isConnected ? 'Connected' : 'Disconnected';
-                }
-            } else if (chatContainer && chatContainer.parentElement) {
-                // Create status indicator if it doesn't exist
-                const indicator = document.createElement('div');
-                indicator.id = 'ws-status';
-                indicator.className = 'ws-status-indicator';
-                indicator.innerHTML = `
-                    <span class="status-dot" style="width: 8px; height: 8px; border-radius: 50%; 
-                    background: ${isConnected ? 'green' : 'red'}; display: inline-block;"></span>
-                    <span class="status-text">${isConnected ? 'Connected' : 'Disconnected'}</span>
-                `;
-                indicator.style.cssText = 'position: absolute; top: 10px; right: 10px; font-size: 12px; padding: 5px; border-radius: 4px; background: rgba(0,0,0,0.1); display: flex; align-items: center; gap: 5px;';
-                
-                // Make sure parent has position for absolute positioning
-                if (getComputedStyle(chatContainer.parentElement).position === 'static') {
-                    chatContainer.parentElement.style.position = 'relative';
-                }
-                chatContainer.parentElement.appendChild(indicator);
-            }
-        } catch (e) {
-            console.warn(`[WebSocket] Error updating UI: ${e.message}`);
-        }
-    }
-    
-    /**
      * Schedule a reconnection attempt with exponential backoff
      * @param {number} delay - Optional custom delay for reconnection
      */
     reconnect(delay = null) {
         if (this.reconnectAttempts >= this.options.maxReconnectAttempts) {
             console.warn(`[WebSocket] Max reconnection attempts (${this.options.maxReconnectAttempts}) reached`);
+            
+            // Mark connection as permanently failed to avoid further attempts
+            this.connectionFailed = true;
+            window._disableWebSockets = true;
+            
             this.triggerEvent("max_reconnect_attempts_reached");
             return;
         }

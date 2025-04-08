@@ -1473,6 +1473,37 @@
                                         window.location.href = redirectUrl;
                                     }, 500);
                                 }
+
+                                function checkStatus() {
+                                    checkContractStatus(window.CONTRACT_ID)
+                                        .then(statusData => {
+                                            if (statusData && (statusData.ready_for_step2 || statusData.processing_percentage >= 100)) {
+                                                // Clear intervals and timeouts
+                                                clearInterval(statusCheckInterval);
+                                                if (window.statusCheckTimeout) {
+                                                    clearTimeout(window.statusCheckTimeout);
+                                                }
+                                                
+                                                // Show 100% completion
+                                                progressBar.style.width = '100%';
+                                                progressText.textContent = 'Extraction complete! Redirecting...';
+                                                
+                                                // Complete processing and redirect
+                                                completeProcessingAndRedirect(statusData);
+                                            } else if (statusData) {
+                                                // Update progress bar
+                                                progressBar.style.width = `${statusData.processing_percentage}%`;
+                                                if (statusData.processing_percentage < 30) {
+                                                    progressText.textContent = 'Analyzing document structure...';
+                                                } else if (statusData.processing_percentage < 60) {
+                                                    progressText.textContent = 'Extracting key information...';
+                                                } else {
+                                                    progressText.textContent = 'Finalizing analysis...';
+                                                }
+                                            }
+                                        })
+                                        .catch(error => console.error("Status check error:", error));
+                                }
                                 
                                 // Start the status checks only if we have a contract ID
                                 if (window.CONTRACT_ID) {

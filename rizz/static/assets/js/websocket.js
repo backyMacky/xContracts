@@ -50,6 +50,36 @@ class WebSocketManager {
             this.debug.log('WS-BASIC', 'No valid contract ID provided. WebSocket connection not established.');
         }
     }
+
+    updateContractId(newContractId) {
+        const validId = /^\d+$/.test(newContractId) ? newContractId : null;
+        if (!validId || validId === this.contractId) {
+            console.warn(`[WebSocket] Invalid or unchanged contract ID: ${newContractId}`);
+            return false;
+        }
+        
+        console.log(`[WebSocket] Updating contract ID from ${this.contractId} to ${validId}`);
+        
+        // Close existing connection
+        if (this.socket && this.socket.readyState !== WebSocket.CLOSED) {
+            try {
+                this.socket.close(1000, "Contract ID changed");
+            } catch (e) {
+                console.warn(`[WebSocket] Error closing socket: ${e.message}`);
+            }
+        }
+        
+        // Update ID and reset state
+        this.contractId = validId;
+        this.reconnectAttempts = 0;
+        this.isConnecting = false;
+        
+        // Rebuild URL and connect
+        this.buildSocketUrl();
+        this.connect();
+        
+        return true;
+    }
     
     buildSocketUrl() {
         // Check if WebSockets should be disabled
@@ -84,21 +114,18 @@ class WebSocketManager {
             return this.url;
         }
         
-        // Get the current route to try
-        const route = this.candidateRoutes[this.currentRouteIndex];
-        
-        // Build the URL
-        if (this.options.urlFormat === 'contracts' && route === '/ws/contracts') {
-            this.url = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}${route}/${this.contractId}/metadata/`;
-        } else {
+        // Try the format specified in options first
+        if (this.options.urlFormat === 'custom' && this.options.customRoute) {
+            const route = this.options.customRoute;
             this.url = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}${route}/${this.contractId}/`;
+        } else if (this.options.urlFormat === 'contracts') {
+            this.url = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}/ws/contracts/${this.contractId}/`;
+        } else if (this.options.urlFormat === 'pages') {
+            this.url = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}/ws/pages/${this.contractId}/`;
+        } else {
+            // Default fallback
+            this.url = `${window.location.protocol === "https:" ? "wss://" : "ws://"}${window.location.host}/ws/${this.contractId}/`;
         }
-        
-        // Save this route to use for other connections
-        if (!window._attemptedWebSocketRoutes) {
-            window._attemptedWebSocketRoutes = {};
-        }
-        window._attemptedWebSocketRoutes[this.url] = false; // Not confirmed working yet
         
         console.log(`[WebSocket] Built WebSocket URL: ${this.url}`);
         return this.url;
@@ -353,6 +380,8 @@ class WebSocketManager {
         return this.socket && this.socket.readyState === WebSocket.OPEN;
     }
 }
+
+
 
 // Define a global WebSocket factory for consistent management
 window.WebSocketFactory = {

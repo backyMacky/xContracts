@@ -5,6 +5,7 @@ from .models import Contract, ContractLearningFeedback
 from .views import ContractContextView
 from django.utils import timezone
 import logging
+import traceback
 from openai import OpenAI
 from django.conf import settings
 
@@ -14,38 +15,72 @@ logger = logging.getLogger(__name__)
 client = OpenAI(api_key=settings.OPENAI_API_KEY)
 
 class MetadataConsumer(AsyncWebsocketConsumer):
+    """
+    Enhanced WebSocket consumer for contract metadata with robust error handling
+    """
+    
     async def connect(self):
-        self.contract_id = self.scope['url_route']['kwargs'].get('contract_id', 'default')
-        self.room_group_name = f'contract_{self.contract_id}'
+        """
+        Handle WebSocket connection with improved error handling
+        """
+        try:
+            self.contract_id = self.scope['url_route']['kwargs'].get('contract_id', 'default')
+            self.room_group_name = f'contract_{self.contract_id}'
 
-        # Join room group
-        await self.channel_layer.group_add(
-            self.room_group_name,
-            self.channel_name
-        )
+            # Join room group
+            await self.channel_layer.group_add(
+                self.room_group_name,
+                self.channel_name
+            )
 
-        # Log connection attempt
-        print(f"WebSocket connection attempt for contract {self.contract_id}")
-        
-        await self.accept()
-        
-        # Send connection confirmation
-        await self.send(text_data=json.dumps({
-            'type': 'connection_established',
-            'contract_id': self.contract_id
-        }))
-        
-        print(f"WebSocket connection established for contract {self.contract_id}")
+            # Log connection attempt
+            logger.info(f"WebSocket connection attempt for contract {self.contract_id}")
+            
+            await self.accept()
+            
+            # Send connection confirmation
+            await self.send(text_data=json.dumps({
+                'type': 'connection_established',
+                'contract_id': self.contract_id,
+                'timestamp': timezone.now().isoformat()
+            }))
+            
+            logger.info(f"WebSocket connection established for contract {self.contract_id}")
+        except Exception as e:
+            logger.error(f"Error during WebSocket connection for contract {self.contract_id}: {str(e)}")
+            # Try to send error message if we've already accepted the connection
+            try:
+                if hasattr(self, 'accept'):
+                    await self.send(text_data=json.dumps({
+                        'type': 'error',
+                        'error_type': 'connection_error',
+                        'message': f'Error establishing connection: {str(e)}',
+                        'timestamp': timezone.now().isoformat()
+                    }))
+            except:
+                pass
+            # Raise to allow Channels to close the connection
+            raise
 
     async def disconnect(self, close_code):
-        # Leave room group
-        await self.channel_layer.group_discard(
-            self.room_group_name,
-            self.channel_name
-        )
-        logger.info(f"WebSocket connection closed for contract {self.contract_id}")
+        """
+        Handle WebSocket disconnection with improved cleanup
+        """
+        try:
+            # Leave room group
+            await self.channel_layer.group_discard(
+                self.room_group_name,
+                self.channel_name
+            )
+            
+            logger.info(f"WebSocket connection closed for contract {self.contract_id} with code {close_code}")
+        except Exception as e:
+            logger.error(f"Error during WebSocket disconnection for contract {self.contract_id}: {str(e)}")
 
     async def receive(self, text_data):
+        """
+        Handle incoming WebSocket messages with improved validation and error handling
+        """
         try:
             # Parse the incoming data
             try:
@@ -55,7 +90,8 @@ class MetadataConsumer(AsyncWebsocketConsumer):
                 await self.send(text_data=json.dumps({
                     'type': 'error',
                     'error_type': 'json_parse_error',
-                    'message': 'Invalid message format received.'
+                    'message': 'Invalid message format received.',
+                    'timestamp': timezone.now().isoformat()
                 }))
                 return
 
@@ -66,32 +102,46 @@ class MetadataConsumer(AsyncWebsocketConsumer):
                 await self.handle_chat_message(data)
             elif message_type == 'heartbeat':
                 await self.handle_heartbeat()
+            elif message_type == 'connection_test':
+                # New message type to test connection
+                await self.send(text_data=json.dumps({
+                    'type': 'connection_test_response',
+                    'status': 'success',
+                    'message': 'Connection is working properly',
+                    'timestamp': timezone.now().isoformat()
+                }))
             else:
                 logger.warning(f"Unknown message type: {message_type}")
                 await self.send(text_data=json.dumps({
                     'type': 'error',
                     'error_type': 'unknown_message_type',
-                    'message': f'Unknown message type: {message_type}'
+                    'message': f'Unknown message type: {message_type}',
+                    'timestamp': timezone.now().isoformat()
                 }))
 
         except Exception as e:
-            logger.error(f"Error processing WebSocket message: {str(e)}", exc_info=True)
+            error_details = traceback.format_exc()
+            logger.error(f"Error processing WebSocket message: {str(e)}\n{error_details}")
             # Return more detailed error information
             await self.send(text_data=json.dumps({
                 'type': 'error',
                 'error_type': 'processing_error',
-                'message': f'An error occurred while processing your message: {str(e)}'
+                'message': f'An error occurred while processing your message: {str(e)}',
+                'timestamp': timezone.now().isoformat()
             }))
 
 
     async def handle_chat_message(self, data):
-        """Handle chat message with improved validation and error handling"""
+        """
+        Handle chat message with improved validation and error handling
+        """
         # Extract and validate message
         message = data.get('message', '').strip()
         if not message:
             await self.send(text_data=json.dumps({
                 'type': 'chat_reply',
-                'message': 'Please provide a valid message.'
+                'message': 'Please provide a valid message.',
+                'timestamp': timezone.now().isoformat()
             }))
             return
 
@@ -102,7 +152,8 @@ class MetadataConsumer(AsyncWebsocketConsumer):
             await self.send(text_data=json.dumps({
                 'type': 'error',
                 'error_type': 'missing_contract_id',
-                'message': 'Missing contract ID in request.'
+                'message': 'Missing contract ID in request.',
+                'timestamp': timezone.now().isoformat()
             }))
             return
 
@@ -111,7 +162,8 @@ class MetadataConsumer(AsyncWebsocketConsumer):
             # Let the client know we're processing
             await self.send(text_data=json.dumps({
                 'type': 'processing',
-                'message': 'Processing your message...'
+                'message': 'Processing your message...',
+                'timestamp': timezone.now().isoformat()
             }))
 
             # Process the message
@@ -120,24 +172,30 @@ class MetadataConsumer(AsyncWebsocketConsumer):
             if response:
                 await self.send(text_data=json.dumps({
                     'type': 'chat_reply',
-                    'message': response
+                    'message': response,
+                    'timestamp': timezone.now().isoformat()
                 }))
             else:
                 await self.send(text_data=json.dumps({
                     'type': 'error',
                     'error_type': 'empty_response',
-                    'message': 'I apologize, but I encountered an error processing your request. Please try again.'
+                    'message': 'I apologize, but I encountered an error processing your request. Please try again.',
+                    'timestamp': timezone.now().isoformat()
                 }))
         except Exception as e:
-            logger.error(f"Error processing chat message: {str(e)}", exc_info=True)
+            error_details = traceback.format_exc()
+            logger.error(f"Error processing chat message: {str(e)}\n{error_details}")
             await self.send(text_data=json.dumps({
                 'type': 'error',
                 'error_type': 'processing_error',
-                'message': f'Error processing your message: {str(e)}'
+                'message': f'Error processing your message: {str(e)}',
+                'timestamp': timezone.now().isoformat()
             }))
 
     async def handle_heartbeat(self):
-        """Handle heartbeat message"""
+        """
+        Handle heartbeat message for connection keep-alive
+        """
         try:
             await self.send(text_data=json.dumps({
                 'type': 'heartbeat',
@@ -152,7 +210,9 @@ class MetadataConsumer(AsyncWebsocketConsumer):
 
     @database_sync_to_async
     def process_chat_message(self, contract_id, message):
-        """Process chat message with improved error handling and response details"""
+        """
+        Process chat message with improved error handling and response details
+        """
         logger.info(f"Processing chat message for contract ID {contract_id}")
 
         # Validate contract_id format before database query
@@ -310,7 +370,9 @@ class MetadataConsumer(AsyncWebsocketConsumer):
             return "I apologize, but I encountered an error processing your request. Please try again."
 
     def generate_summary(self, text):
-        """Generate or retrieve summary with caching"""
+        """
+        Generate or retrieve summary with caching
+        """
         from django.core.cache import cache
         
         # Try to get from cache first
@@ -342,7 +404,8 @@ class MetadataConsumer(AsyncWebsocketConsumer):
         except Exception as e:
             logger.error(f"Error generating summary: {str(e)}")
             return "Contract summary not available"
-    
+        
+
 class PageConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         self.page_id = self.scope['url_route']['kwargs']['page_id']

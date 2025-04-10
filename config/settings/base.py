@@ -123,18 +123,16 @@ LOCAL_APPS = [
     "rizz.metadata.apps.MetadataConfig",
 ]
 
-
-
 # ASGI configuration
 ASGI_APPLICATION = "config.asgi.application"
-
 
 # WebSocket channel layer using Redis and timeout
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {
-            "hosts": [("redis", 6379)],
+            # Change "redis" to "127.0.0.1" and add the password
+            "hosts": [{"host": "127.0.0.1", "port": 6379, "password": "nsungi"}],
             "capacity": 100,  # Increase capacity for better queue handling
             "expiry": 120,    # Increase message expiry time
         },
@@ -147,7 +145,6 @@ ASGI_SERVER = {
     "graceful_shutdown_timeout": 30,  # Allow 30 seconds for graceful shutdown
     "max_concurrent_requests": 100,  # Limit concurrent requests
 }
- 
 
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS

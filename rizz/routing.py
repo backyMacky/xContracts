@@ -9,12 +9,12 @@ websocket_urlpatterns = [
     # User-specific connections
     path('ws/users/<str:user_id>/', UserConsumer.as_asgi()),
     
-    # Pattern for pages - use this for backward compatibility
-    path('ws/pages/<str:page_id>/', PageConsumer.as_asgi()),
-    
-    # Pattern for contract data - multiple formats for client flexibility
+    # Main contract routes - these are accessed most frequently
     path('ws/contracts/<str:contract_id>/', MetadataConsumer.as_asgi()),
     path('ws/contracts/<str:contract_id>/metadata/', MetadataConsumer.as_asgi()),
+    
+    # Pattern for pages - use this for backward compatibility
+    path('ws/pages/<str:page_id>/', PageConsumer.as_asgi()),
     
     # Add extraction WebSocket endpoint
     path('ws/extraction/<str:contract_id>/', ExtractionConsumer.as_asgi()),

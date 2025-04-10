@@ -1267,9 +1267,9 @@
         
         // Check if we have a company name to work with
         const companyName = document.querySelector('.info-item .text-info')?.textContent || 
-                           document.querySelector('[data-company-name]')?.dataset.companyName || 
-                           "{{ partner_info.company_name|default:'' }}".trim();
-        
+                       document.querySelector('[data-company-name]')?.dataset.companyName || 
+                       "{{ partner_info.company_name|default:'' }}".trim();
+    
         console.log('Company name for Perplexity integration', { 
             name: companyName, 
             isEmpty: !companyName,
@@ -1284,29 +1284,29 @@
             companyName !== 'None') {
             const perplexityCard = document.getElementById('perplexity-card');
             
-            if (perplexityCard) {
-                console.log('Found perplexity card element, showing it and fetching data');
-                perplexityCard.style.display = 'block';
+            // Show and populate the card
+            const perplexityCard = document.getElementById('perplexity-card');
+        if (perplexityCard) {
+            console.log('Found perplexity card element, showing it and fetching data');
+            perplexityCard.style.display = 'block';
+            fetchCompanyInfo(companyName);
+        } else {
+            console.log('Perplexity card not found, creating it dynamically');
+            // Create perplexity card dynamically
+            const newPerplexityCard = createPerplexityCard();
+            
+            // Find where to insert the card - after partner info card
+            const partnerInfoCard = document.querySelector('.card.shadow.mb-4');
+            if (partnerInfoCard && partnerInfoCard.parentNode) {
+                partnerInfoCard.parentNode.insertBefore(newPerplexityCard, partnerInfoCard.nextSibling);
+                console.log('Created and inserted Perplexity card');
                 
                 // Fetch company info
                 fetchCompanyInfo(companyName);
-            } else {
-                console.log('Perplexity card not found, creating it dynamically');
-                // Create perplexity card dynamically
-                const newPerplexityCard = createPerplexityCard();
-                
-                // Find where to insert the card - after partner info card
-                const partnerInfoCard = document.querySelector('.card.shadow.mb-4');
-                if (partnerInfoCard && partnerInfoCard.parentNode) {
-                    partnerInfoCard.parentNode.insertBefore(newPerplexityCard, partnerInfoCard.nextSibling);
-                    console.log('Created and inserted Perplexity card');
-                    
-                    // Fetch company info
-                    fetchCompanyInfo(companyName);
-                } else {
-                    console.error('Could not find partner info card to insert Perplexity card');
-                }
+            }  else {
+                console.error('Could not find partner info card to insert Perplexity card');
             }
+        }
         } else {
             console.log('No valid company name available for Perplexity AI');
             // Don't show the card at all for invalid company names
@@ -1352,56 +1352,55 @@
     }
 
     // Function to create perplexity card dynamically
-function createPerplexityCard() {
-    const card = document.createElement('div');
-    card.className = 'card shadow mb-4';
-    card.id = 'perplexity-card';
-    
-    card.innerHTML = `
-        <div class="card-header bg-gradient-primary py-3 d-flex justify-content-between align-items-center">
-            <h6 class="m-0 font-weight-bold text-center">
-                <i class="fas fa-info-circle me-2"></i>Company Insights
-            </h6>
-            <span class="badge bg-white text-primary">Powered by Perplexity AI</span>
-        </div>
-        <div class="card-body">
-            <div id="perplexity-loading" class="text-center py-4">
-                <div class="spinner-border text-primary" role="status">
-                    <span class="visually-hidden">Loading...</span>
-                </div>
-                <p class="mt-2 text-muted">Gathering company insights...</p>
+    function createPerplexityCard() {
+        const card = document.createElement('div');
+        card.className = 'card shadow mb-4';
+        card.id = 'perplexity-card';
+        
+        card.innerHTML = `
+            <div class="card-header bg-gradient-primary py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-center text-white">
+                    <i class="fas fa-info-circle me-2"></i>Company Insights
+                </h6>
+                <span class="badge bg-white text-primary">Powered by Perplexity AI</span>
             </div>
-            <div id="perplexity-error" class="alert alert-danger" style="display: none;">
-                <i class="fas fa-exclamation-triangle me-2"></i>
-                <span id="perplexity-error-message">Unable to retrieve company information</span>
-            </div>
-            <div id="perplexity-content" style="display: none;">
-                <div class="table-responsive">
-                    <table class="table table-bordered table-hover">
-                        <thead class="table-light">
-                            <tr>
-                                <th width="30%">Information Type</th>
-                                <th>Details</th>
-                            </tr>
-                        </thead>
-                        <tbody id="perplexity-table-body">
-                            <!-- Table content will be populated dynamically -->
-                        </tbody>
-                    </table>
+            <div class="card-body">
+                <div id="perplexity-loading" class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2 text-muted">Gathering company insights...</p>
                 </div>
-                <div id="perplexity-sources" class="mt-3">
-                    <h6 class="text-primary mb-2">Sources:</h6>
-                    <div id="perplexity-sources-list" class="d-flex flex-wrap gap-2">
-                        <!-- Sources will be populated dynamically -->
+                <div id="perplexity-error" class="alert alert-danger" style="display: none;">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <span id="perplexity-error-message">Unable to retrieve company information</span>
+                </div>
+                <div id="perplexity-content" style="display: none;">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th width="30%">Information Type</th>
+                                    <th>Details</th>
+                                </tr>
+                            </thead>
+                            <tbody id="perplexity-table-body">
+                                <!-- Table content will be populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="perplexity-sources" class="mt-3">
+                        <h6 class="text-primary mb-2">Sources:</h6>
+                        <div id="perplexity-sources-list" class="d-flex flex-wrap gap-2">
+                            <!-- Sources will be populated dynamically -->
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-    `;
-    
-    return card;
-}
-
+        `;
+        
+        return card;
+    }
     // Logger utility for compatibility
     const Logger = {
         info: function(category, message, data) {
@@ -2232,7 +2231,14 @@ document.addEventListener('DOMContentLoaded', function() {
         return markdown;
     }
     
-    // Fix Perplexity API call
+    /**
+ * Enhanced Perplexity AI Integration with GPT Fallback
+ * 
+ * This module handles company information retrieval using Perplexity AI API
+ * with automatic fallback to OpenAI if Perplexity fails.
+ */
+
+    // Perplexity API Integration with better error handling and GPT fallback
     function fetchCompanyInfo(companyName) {
         if (!companyName || companyName === 'Not provided' || companyName === 'N/A') {
             console.log('Invalid company name, skipping Perplexity API call');
@@ -2286,7 +2292,7 @@ document.addEventListener('DOMContentLoaded', function() {
             return response.json();
         })
         .then(data => {
-            console.log('Perplexity API response:', data);
+            console.log('Company info API response:', data);
             
             // Check if the response contains an error message
             if (data.status === 'error') {
@@ -2306,7 +2312,40 @@ document.addEventListener('DOMContentLoaded', function() {
             showPerplexityError(error.message || 'Failed to retrieve company information');
         });
     }
-    // Add the missing displayCompanyInfo function
+    // Helper function to show Perplexity errors
+    function showPerplexityError(message) {
+        const loadingElement = document.getElementById('perplexity-loading');
+        if (loadingElement) {
+            loadingElement.style.display = 'none';
+        }
+        
+        const errorElement = document.getElementById('perplexity-error');
+        const errorMessageElement = document.getElementById('perplexity-error-message');
+        
+        if (errorElement && errorMessageElement) {
+            errorMessageElement.textContent = message;
+            errorElement.style.display = 'block';
+        } else {
+            // Fallback if error elements don't exist
+            console.error('Perplexity API Error:', message);
+            // Create the error element if it doesn't exist
+            const perplexityCard = document.getElementById('perplexity-card');
+            if (perplexityCard && !errorElement) {
+                const cardBody = perplexityCard.querySelector('.card-body');
+                if (cardBody) {
+                    const newErrorElement = document.createElement('div');
+                    newErrorElement.id = 'perplexity-error';
+                    newErrorElement.className = 'alert alert-danger';
+                    newErrorElement.innerHTML = `
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <span id="perplexity-error-message">${message}</span>
+                    `;
+                    cardBody.appendChild(newErrorElement);
+                }
+            }
+        }
+    }
+    // Display company information with better formatting
     function displayCompanyInfo(data) {
         // Get the content from the Perplexity API response
         const content = data.response || 

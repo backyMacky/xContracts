@@ -1,12 +1,13 @@
 # Standard library imports
 import json
-from datetime import timedelta
+from datetime import date, timedelta, datetime
 import logging
 import os
 import uuid
 import csv
 from io import BytesIO
 import re
+from decimal import Decimal
 import requests
 import time
 
@@ -52,6 +53,14 @@ from config.settings.base import OPENAI_API_KEY
 
 # Set up logger
 logger = logging.getLogger(__name__)
+
+# Initialize OpenAI client
+OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY', settings.OPENAI_API_KEY)
+client = OpenAI(api_key=OPENAI_API_KEY)
+
+# Perplexity API key should be stored in environment variables or settings
+PERPLEXITY_API_KEY = os.environ.get('PERPLEXITY_API_KEY', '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')
+
 
 class RecentContractsView(ListView):
     """View for displaying recent contracts - accessible without authentication"""
@@ -262,7 +271,7 @@ class ContractStatusView(View):
     
     def post(self, request, contract_id):
         """
-        Handle POST requests for contract status
+        Handle POST requests for contract status and company information
         """
         try:
             # Log request details for debugging
@@ -286,22 +295,18 @@ class ContractStatusView(View):
                             'contract_id': contract_id
                         })
 
-                    # Handle company_name request for customer data
+                    # Handle company_name request for Perplexity AI integration
                     company_name = data.get('company_name')
                     if company_name:
                         logger.info(f"Generating company info for: {company_name}")
                         
-                        # Generate a response
-                        response_text = f"Company information for {company_name}:\n\n"
-                        response_text += "Founded: 2010\n"
-                        response_text += "Industry: Technology\n"
-                        response_text += "Revenue: $50M\n"
-                        response_text += "Employees: 250\n"
+                        # Call Perplexity API to get company information
+                        perplexity_response = self.call_perplexity_api(company_name)
                         
                         return JsonResponse({
                             'status': 'success',
                             'company_name': company_name,
-                            'response': response_text
+                            'response': perplexity_response
                         })
 
                     return JsonResponse({
@@ -329,16 +334,13 @@ class ContractStatusView(View):
 
                 company_name = request.POST.get('company_name')
                 if company_name:
-                    response_text = f"Company information for {company_name}:\n\n"
-                    response_text += "Founded: 2010\n"
-                    response_text += "Industry: Technology\n"
-                    response_text += "Revenue: $50M\n"
-                    response_text += "Employees: 250\n"
+                    # Call Perplexity API to get company information
+                    perplexity_response = self.call_perplexity_api(company_name)
                     
                     return JsonResponse({
                         'status': 'success',
                         'company_name': company_name,
-                        'response': response_text
+                        'response': perplexity_response
                     })
 
                 return JsonResponse({
@@ -380,7 +382,7 @@ class ContractStatusView(View):
         }
 
         headers = {
-            "Authorization": "Bearer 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",
+            "Authorization": f"Bearer {PERPLEXITY_API_KEY}",
             "Content-Type": "application/json",
             "Accept": "application/json"
         }
@@ -431,23 +433,7 @@ class ContractStatusView(View):
         logger.info("Perplexity API failed, using OpenAI GPT as fallback")
 
         try:
-            
-            # Create a new client or use existing one if available
-            client = None
-            try:
-                
-                client = existing_client
-                logger.info("Using existing OpenAI client")
-            except (ImportError, AttributeError):
-                # If not available, create a new one
-                client = OpenAI(api_key=OPENAI_API_KEY)
-                logger.info("Created new OpenAI client")
-
-            # Make sure we have a client
-            if not client:
-                client = OpenAI(api_key=OPENAI_API_KEY)
-
-            # Create GPT prompt for company information
+            # Create prompt for company information
             prompt = f"""
             Provide factual information about the company: {company_name}
 
@@ -505,19 +491,19 @@ class ContractStatusView(View):
                     {
                         "message": {
                             "content": f"""
-    # Company Overview
-    Information about {company_name} could not be retrieved at this time.
+# Company Overview
+Information about {company_name} could not be retrieved at this time.
 
-    # Limited Information
-    While specific details about {company_name} are not available right now, I can still help answer questions about the contract itself.
+# Limited Information
+While specific details about {company_name} are not available right now, I can still help answer questions about the contract itself.
 
-    If company information is crucial for your analysis, you might want to:
-    - Check the company's official website
-    - Look for information in business databases
-    - Review industry news sources
+If company information is crucial for your analysis, you might want to:
+- Check the company's official website
+- Look for information in business databases
+- Review industry news sources
 
-    The contract analysis will continue with the information available.
-    """,
+The contract analysis will continue with the information available.
+""",
                             "role": "assistant"
                         }
                     }

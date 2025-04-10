@@ -301,7 +301,7 @@ class ContractStatusView(View):
                         logger.info(f"Generating company info for: {company_name}")
                         
                         # Call Perplexity API to get company information
-                        perplexity_response = self.call_perplexity_api(company_name)
+                        perplexity_response = self.call_perplexity_api(company_name, contract_id)
                         
                         return JsonResponse({
                             'status': 'success',
@@ -335,7 +335,7 @@ class ContractStatusView(View):
                 company_name = request.POST.get('company_name')
                 if company_name:
                     # Call Perplexity API to get company information
-                    perplexity_response = self.call_perplexity_api(company_name)
+                    perplexity_response = self.call_perplexity_api(company_name, contract_id)
                     
                     return JsonResponse({
                         'status': 'success',
@@ -355,24 +355,52 @@ class ContractStatusView(View):
                 'message': str(e)
             }, status=500)
     
-    def call_perplexity_api(self, company_name):
+    def call_perplexity_api(self, company_name, contract_id):
         """Call the Perplexity AI API to get company information with GPT fallback."""
         # Log the request
         logger.info(f"Attempting to fetch company information for: {company_name}")
-
+    
         # Define Perplexity API endpoint and parameters
         url = "https://api.perplexity.ai/chat/completions"
+    
+        # Enhanced prompt that specifically requests clean formatting without special characters
+        prompt = f"""
+        Provide comprehensive company information about {company_name}.
+        
+        Format your response as plain text in clear sections:
 
+        COMPANY OVERVIEW
+        Include founding date, headquarters, business model, products/services.
+    
+        FINANCIAL INFORMATION
+        Include revenue, market valuation, and other financial metrics if available.
+    
+        KEY LEADERSHIP
+        Include CEO, founders, and other executives.
+    
+        INDUSTRY POSITION
+        Include market position, competitors, and industry standing.
+    
+        RECENT DEVELOPMENTS
+        Include recent news, product launches, or significant events.
+    
+        IMPORTANT: 
+        - Do not use markdown formatting or any special characters
+        - Do not use # symbols, asterisks, or any other formatting characters
+        - Do not include reference notations like [1] or [1][3]
+        - Use simple plain text only
+        """
+    
         payload = {
             "model": "sonar",
             "messages": [
                 {
                     "role": "system",
-                    "content": "You're a financial research assistant providing detailed information about companies. Format your response as factual statements organized by categories: Company Overview, Financial Information, Key Leadership, Industry Position, and Recent Developments."
+                    "content": "You're a financial research assistant providing detailed information about companies. Format your response as factual statements organized by sections. Do not use special characters, markdown formatting, reference notations, or any formatting symbols."
                 },
                 {
                     "role": "user",
-                    "content": f"Provide comprehensive company information about {company_name}. Include founding date, headquarters, business model, products/services, revenue/profit figures, market position, competitive landscape, and recent news."
+                    "content": prompt
                 }
             ],
             "temperature": 0.2,
@@ -380,26 +408,46 @@ class ContractStatusView(View):
             "top_p": 0.9,
             "stream": False
         }
-
+    
         headers = {
             "Authorization": f"Bearer {PERPLEXITY_API_KEY}",
             "Content-Type": "application/json",
             "Accept": "application/json"
         }
-
+    
         max_retries = 2
         retry_delay = 1  # seconds
-
+    
         # First attempt: Try the Perplexity API
         for attempt in range(max_retries + 1):
             try:
                 logger.info(f"Making Perplexity API request (attempt {attempt + 1}/{max_retries + 1})")
                 response = requests.post(url, json=payload, headers=headers, timeout=30)
-
+    
                 # Check for successful response
                 if response.status_code == 200:
                     logger.info("Perplexity API request successful")
-                    return response.json()
+                    # Process the response to further clean any special characters
+                    perplexity_data = response.json()
+                    
+                    # Further clean the content if present
+                    if (perplexity_data.get('choices') and 
+                        perplexity_data['choices'][0].get('message') and 
+                        perplexity_data['choices'][0]['message'].get('content')):
+                        
+                        content = perplexity_data['choices'][0]['message']['content']
+                        
+                        # Clean specific formatting characters that might remain
+                        content = content.replace('**', '')  # Remove bold markers
+                        content = re.sub(r'\[\d+\](?:\[\d+\])*', '', content)  # Remove reference notations
+                        content = content.replace('*', '')  # Remove italics markers
+                        content = content.replace('_', '')  # Remove other underscores
+                        content = re.sub(r'#+ ', '', content)  # Remove markdown headers
+                        
+                        # Update the content in the response
+                        perplexity_data['choices'][0]['message']['content'] = content
+                    
+                    return perplexity_data
                 else:
                     error_msg = f"Perplexity API error: {response.status_code}"
                     if response.text:
@@ -408,9 +456,9 @@ class ContractStatusView(View):
                             error_msg += f" - {json.dumps(error_data)}"
                         except:
                             error_msg += f" - {response.text}"
-
+    
                     logger.warning(error_msg)
-
+    
                     # If not the last attempt, wait and retry
                     if attempt < max_retries:
                         time.sleep(retry_delay)
@@ -429,89 +477,107 @@ class ContractStatusView(View):
                 # If we've run out of retries, move to fallback
                 break
             
-        # Fallback: Use OpenAI GPT model instead
+        # Fallback: Use OpenAI GPT model with the same clean formatting request
         logger.info("Perplexity API failed, using OpenAI GPT as fallback")
-
+    
         try:
-            # Create prompt for company information
-            prompt = f"""
+            # Create the same prompt for GPT
+            clean_prompt = f"""
             Provide factual information about the company: {company_name}
-
+            
             Please format your response with these clear sections:
-
-            # Company Overview
+    
+            COMPANY OVERVIEW
             (Include founding date, headquarters, business type, and general description)
-
-            # Financial Information
+    
+            FINANCIAL INFORMATION
             (Include revenue, market valuation, and other key financial metrics if available)
-
-            # Key Leadership
+    
+            KEY LEADERSHIP
             (Include CEO, founders, and other key executives)
-
-            # Industry Position
+    
+            INDUSTRY POSITION
             (Include market position, main competitors, and industry standing)
-
-            # Recent Developments
+    
+            RECENT DEVELOPMENTS
             (Include recent news, product launches, mergers, or other significant events)
-
-            Keep information factual and concise. If specific information is not known, acknowledge the limitation rather than inventing details.
+    
+            IMPORTANT:
+            - Do not use markdown formatting or any special characters
+            - Do not use # symbols, asterisks, or any other formatting characters 
+            - Do not include reference notations like [1] or [1][3]
+            - Use simple plain text only
             """
-
+    
             response = client.chat.completions.create(
                 model="gpt-4o-mini",  # Use a smaller/faster model as this is a fallback
                 messages=[
-                    {"role": "system", "content": "You are a business intelligence researcher providing factual information about companies."},
-                    {"role": "user", "content": prompt}
+                    {"role": "system", "content": "You are a business intelligence researcher providing factual information about companies. Use plain text only without markdown, special characters, or reference notations."},
+                    {"role": "user", "content": clean_prompt}
                 ],
                 max_tokens=1000,
                 temperature=0.3
             )
-
+    
             # Format the response to match Perplexity API format
+            content = response.choices[0].message.content
+            
+            # Clean any remaining special characters
+            content = content.replace('**', '')  # Remove bold markers
+            content = re.sub(r'\[\d+\](?:\[\d+\])*', '', content)  # Remove reference notations
+            content = content.replace('*', '')  # Remove italics markers
+            content = content.replace('_', '')  # Remove other underscores
+            content = re.sub(r'#+ ', '', content)  # Remove markdown headers
+            
             gpt_response = {
                 "choices": [
                     {
                         "message": {
-                            "content": response.choices[0].message.content,
+                            "content": content,
                             "role": "assistant"
                         }
                     }
                 ]
             }
-
+    
             logger.info("Successfully generated company information using GPT fallback")
             return gpt_response
-
+    
         except Exception as fallback_error:
             logger.error(f"GPT fallback error: {str(fallback_error)}")
-
+    
             # Final fallback: Return a simple error message with formatted structure
             default_fallback = {
                 "choices": [
                     {
                         "message": {
                             "content": f"""
-# Company Overview
-Information about {company_name} could not be retrieved at this time.
-
-# Limited Information
-While specific details about {company_name} are not available right now, I can still help answer questions about the contract itself.
-
-If company information is crucial for your analysis, you might want to:
-- Check the company's official website
-- Look for information in business databases
-- Review industry news sources
-
-The contract analysis will continue with the information available.
-""",
+    COMPANY OVERVIEW
+    Information about {company_name} could not be retrieved at this time.
+    
+    FINANCIAL INFORMATION
+    Financial details are not available.
+    
+    KEY LEADERSHIP
+    Leadership information is not available.
+    
+    INDUSTRY POSITION
+    Industry position details are not available.
+    
+    RECENT DEVELOPMENTS
+    Recent developments are not available.
+    
+    The contract analysis will continue with the information available.
+    """,
                             "role": "assistant"
                         }
                     }
                 ]
             }
-
+    
             logger.info("Returning default fallback company information due to all failures")
             return default_fallback
+
 
     
     def _calculate_processing_percentage(self, contract):

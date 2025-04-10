@@ -3,7 +3,9 @@ import json
 import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
-
+import threading
+import requests
+            
 # Django imports
 from django.shortcuts import get_object_or_404
 from django.http import JsonResponse
@@ -183,11 +185,11 @@ class ContractContextView(View):
         try:
             logger.info(f"Processing context message for contract: {contract_id}")
             contract = get_object_or_404(Contract, id=contract_id)
-            
+
             # Extract message from either JSON or form data
             message = ""
             using_fallback = False
-            
+
             try:
                 # Check if the request is JSON or form data
                 if request.content_type and 'application/json' in request.content_type:
@@ -197,7 +199,7 @@ class ContractContextView(View):
                 else:
                     message = request.POST.get('message', '').strip()
                     using_fallback = request.POST.get('using_fallback') == 'true'
-                    
+
                 if using_fallback:
                     logger.info("Request indicates HTTP fallback is being used")
             except Exception as e:
@@ -216,6 +218,65 @@ class ContractContextView(View):
 
             # Log message
             logger.info(f"Received message: {message[:50]}...")
+
+            # Early company name identification for parallel processing
+            try:
+                # Try to identify company name from contract title first
+                company_name = contract.title if contract.title else None
+
+                # If no title, check if we can extract from file_name
+                if not company_name and contract.file_name:
+                    # Extract potential company name from file name
+                    # Remove extension and common prefixes/suffixes
+                    potential_name = os.path.splitext(contract.file_name)[0]
+                    potential_name = re.sub(r'(contract|agreement|_|-|[0-9])', ' ', potential_name, flags=re.IGNORECASE)
+                    potential_name = ' '.join(word for word in potential_name.split() if len(word) > 2)
+
+                    if potential_name and len(potential_name) > 3:
+                        company_name = potential_name
+
+                # If still no company name, quickly get it from combined text
+                if not company_name:
+                    # Get combined text with error handling
+                    try:
+                        combined_text = self.combine_inputs(contract)
+
+                        # Use a simplified prompt specifically for fast company name extraction
+                        prompt = f"""
+                        Extract ONLY the company name from the following text.
+                        Return ONLY the company name, nothing else.
+                        If multiple companies are mentioned, return the most prominent one.
+                        If you cannot find a company name, return "Unknown".
+
+                        Text:
+                        {combined_text[:1000]}
+                        """
+
+                        response = client.chat.completions.create(
+                            model="gpt-4o-mini",  # Use the fastest available model
+                            messages=[
+                                {"role": "system", "content": "You extract company names from text. Be brief and exact."},
+                                {"role": "user", "content": prompt}
+                            ],
+                            max_tokens=20,  # Limit tokens for speed
+                            temperature=0.1  # Low temperature for consistency
+                        )
+
+                        extracted_name = response.choices[0].message.content.strip()
+                        # Filter out non-answers
+                        if extracted_name.lower() not in ['unknown', 'not found', 'not specified', 'not provided']:
+                            company_name = extracted_name
+                    except Exception as e:
+                        logger.error(f"Error in early company name extraction: {str(e)}")
+
+                # If company name found, trigger company info retrieval in background
+                if company_name:
+                    logger.info(f"Early company name identification: {company_name}")
+                    # Trigger company info retrieval without blocking
+                    self.trigger_company_info_retrieval(request, contract_id, company_name)
+            except Exception as e:
+                logger.error(f"Error in early company name identification: {str(e)}")
+                # Continue with regular processing - this shouldn't block the main flow
 
             # Get combined text with error handling
             try:
@@ -246,7 +307,7 @@ class ContractContextView(View):
             # Get a simpler summary to avoid errors
             try:
                 summary_prompt = f"Summarize this contract briefly: {combined_text[:4000]}"
-                
+
                 summary_response = client.chat.completions.create(
                     model="gpt-4o-mini",
                     messages=[
@@ -256,7 +317,7 @@ class ContractContextView(View):
                     max_tokens=200,
                     temperature=0.3
                 )
-                
+
                 summary = summary_response.choices[0].message.content
                 logger.info(f"Generated summary of {len(summary)} characters")
             except Exception as e:
@@ -285,7 +346,7 @@ class ContractContextView(View):
                     max_tokens=500,
                     temperature=0.2
                 )
-                
+
                 assistant_message = response.choices[0].message.content
                 logger.info(f"Received response: {len(assistant_message)} characters")
             except Exception as e:
@@ -331,7 +392,6 @@ class ContractContextView(View):
                 'status': 'error',
                 'message': "An error occurred. Please try again."
             }, status=500)
-        
 
     def process_chat_message(self, contract_id, message):
         """Process chat message with improved concurrency and error handling"""
@@ -505,6 +565,77 @@ class ContractContextView(View):
         except Exception as e:
             logger.error(f"Error storing feedback: {str(e)}")    
         
+    def extract_company_name(self, text):
+        """Quick extraction of company name from text."""
+        try:
+            # Use a simplified prompt specifically for fast company name extraction
+            prompt = f"""
+            Extract ONLY the company name from the following text.
+            Return ONLY the company name, nothing else.
+            If you cannot find a company name, return "Unknown".
+
+            Text:
+            {text[:1000]}
+            """
+
+            response = client.chat.completions.create(
+                model="gpt-4o-mini",  # Use the fastest available model
+                messages=[
+                    {"role": "system", "content": "You extract company names from text. Be brief and exact."},
+                    {"role": "user", "content": prompt}
+                ],
+                max_tokens=20,  # Limit tokens for speed
+                temperature=0.1  # Low temperature for consistency
+            )
+
+            company_name = response.choices[0].message.content.strip()
+            # Filter out non-answers
+            if company_name.lower() in ['unknown', 'not found', 'not specified', 'not provided']:
+                return None
+            return company_name
+        
+        except Exception as e:
+            logger.error(f"Error extracting company name: {str(e)}")
+            return None    
+        
+    def trigger_company_info_retrieval(self, request, contract_id, company_name):
+        """Trigger company info retrieval in a non-blocking way."""
+        try:
+            
+            def make_request():
+                try:
+                    # Get CSRF token
+                    csrf_token = None
+                    for cookie in request.COOKIES:
+                        if 'csrf' in cookie.lower():
+                            csrf_token = request.COOKIES[cookie]
+                            break
+                        
+                    # Make API call to status endpoint with company_name
+                    api_url = request.build_absolute_uri(f'/pages/contracts/{contract_id}/status/')
+                    headers = {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrf_token,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                    response = requests.post(
+                        api_url,
+                        json={'company_name': company_name},
+                        headers=headers,
+                        cookies=request.COOKIES
+                    )
+
+                    logger.info(f"Background company info retrieval status: {response.status_code}")
+                except Exception as e:
+                    logger.error(f"Error in background company info retrieval: {str(e)}")
+
+            # Start thread to make request in background
+            thread = threading.Thread(target=make_request)
+            thread.daemon = True
+            thread.start()
+
+        except Exception as e:
+            logger.error(f"Error triggering company info retrieval: {str(e)}")    
 
 # handle  rethink analysis
 class ContractRethinkView(View):

@@ -183,6 +183,9 @@ class ContractExtractionView(View):
                     clause_type='advanced'
                 )
                 
+                # Check if we already have company insights in the session
+                company_insights = request.session.get(f'company_insights_{contract_id}')
+                
                 # If we have all the needed data, use it instead of re-extracting
                 if partner_info_clause and deliverables.exists() and standard_clauses.exists():
                     # Extract partner info from the clause
@@ -253,6 +256,18 @@ class ContractExtractionView(View):
                         'advanced_clauses': advanced_clauses_data
                     })
                     
+                    # Add company insights to context if available
+                    if company_insights:
+                        context.update({'company_insights': company_insights})
+                    # If no company insights in session but we have company name, get them now
+                    elif partner_info.get('company_name') and partner_info.get('company_name') != 'Not specified':
+                        from rizz.pages.views.contracts import ContractStatusView
+                        status_view = ContractStatusView()
+                        company_name = partner_info.get('company_name')
+                        insights = status_view.call_perplexity_api(company_name, contract_id)
+                        request.session[f'company_insights_{contract_id}'] = self.serialize_for_session(insights)
+                        context.update({'company_insights': insights})
+                    
                     logger.info(f"Using existing Step 1 data from database for contract {contract_id}")
                     return render(request, self.template_name_step1, context)
                 
@@ -264,6 +279,22 @@ class ContractExtractionView(View):
                 # Extract partner information
                 partner_info = self.extract_partner_info(combined_text)
                 context.update({'partner_info': partner_info})
+    
+                # Get company insights if we have a company name
+                if partner_info.get('company_name') and partner_info.get('company_name') != 'Not specified':
+                    # Import the view to use its method
+                    from rizz.pages.views.contracts import ContractStatusView
+                    status_view = ContractStatusView()
+                    company_name = partner_info.get('company_name')
+                    
+                    # Get company insights
+                    insights = status_view.call_perplexity_api(company_name, contract_id)
+                    
+                    # Store in session and add to context
+                    request.session[f'company_insights_{contract_id}'] = self.serialize_for_session(insights)
+                    context.update({'company_insights': insights})
+                    
+                    logger.info(f"Successfully extracted company insights for {company_name}")
     
                 # Store partner info
                 request.session[f'partner_info_{contract_id}'] = self.serialize_for_session(partner_info)
@@ -304,7 +335,7 @@ class ContractExtractionView(View):
                 })
     
                 return render(request, self.template_name_step1, context)
-            
+
             # Step 2: Generate or Fetch Summary and Extracted Data
             elif step == '2':
                 try:
@@ -994,8 +1025,9 @@ class ContractExtractionView(View):
         
        
     def extract_partner_info(self, text):
-        """Extract partner information from contract text"""
+        """Extract partner information from contract text with company insights"""
         try:
+            # Original partner info extraction
             prompt = f"""
             Extract the following partner information from the contract:
             - Company Name
@@ -1045,6 +1077,17 @@ class ContractExtractionView(View):
                 for k, v in partner_info.items()
             }
 
+            # Now get company insights if we have a company name
+            if partner_info['company_name'] and partner_info['company_name'] != 'Not specified':
+                try:
+                    # Get company insights using the method from contracts.py
+                    company_info = self.get_company_insights(partner_info['company_name'])
+                    if company_info:
+                        partner_info['company_insights'] = company_info
+                except Exception as insight_error:
+                    logger.error(f"Error getting company insights: {str(insight_error)}")
+                    # Continue even if insights fail - we'll still have basic info
+
             return partner_info
 
         except Exception as e:
@@ -1055,7 +1098,126 @@ class ContractExtractionView(View):
                 'phone': 'Not specified',
                 'email': 'Not specified'
             }
-       
+
+    def get_company_insights(self, company_name):
+        """Get company insights using Perplexity API with OpenAI fallback"""
+        try:
+            # Copy the implementation from ContractStatusView.call_perplexity_api in contracts.py
+            url = "https://api.perplexity.ai/chat/completions"
+            
+            payload = {
+                "model": "sonar",
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": "You're a financial research assistant providing detailed information about companies. Format your response as factual statements organized by categories: Company Overview, Financial Information, Key Leadership, Industry Position, and Recent Developments. do not include special character in your response"
+                    },
+                    {
+                        "role": "user",
+                        "content": f"Provide comprehensive company information about {company_name}. Include founding date, headquarters, business model, products/services, revenue/profit figures, market position, competitive landscape, and recent news. please do not include special character in your responses."
+                    }
+                ],
+                "temperature": 0.2,
+                "max_tokens": 1000,
+                "top_p": 0.9,
+                "stream": False
+            }
+            
+            # Import settings if needed
+            from django.conf import settings
+            
+            # Get API key from settings
+            PERPLEXITY_API_KEY = getattr(settings, 'PERPLEXITY_API_KEY', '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')
+            
+            headers = {
+                "Authorization": f"Bearer {PERPLEXITY_API_KEY}",
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+            
+            max_retries = 2
+            retry_delay = 1  # seconds
+            
+            # Try Perplexity API
+            for attempt in range(max_retries + 1):
+                try:
+                    logger.info(f"Making Perplexity API request (attempt {attempt + 1}/{max_retries + 1})")
+                    response = requests.post(url, json=payload, headers=headers, timeout=30)
+                    
+                    if response.status_code == 200:
+                        logger.info("Perplexity API request successful")
+                        return response.json()
+                    else:
+                        logger.warning(f"Perplexity API error: {response.status_code}")
+                        if attempt < max_retries:
+                            time.sleep(retry_delay)
+                            retry_delay *= 2
+                            continue
+                        break
+                except Exception as e:
+                    logger.error(f"Perplexity API error on attempt {attempt + 1}: {str(e)}")
+                    if attempt < max_retries:
+                        time.sleep(retry_delay)
+                        retry_delay *= 2
+                        continue
+                    break
+                
+            # Fallback to OpenAI
+            logger.info("Using OpenAI as fallback for company information")
+            
+            prompt = f"""
+            Provide factual information about the company: {company_name}
+    
+            Please bold the point but not  the descriptions,  and do not include any special character in your response:
+
+            IMPORTANT: Do not use special characters such as #, @, *, &, <, >, |,  in your responses.
+            Use clean, plain text only.
+            
+            Please format your response with these clear sections:
+    
+            Company Overview
+            (Include founding date, headquarters, business type, and general description)
+    
+            Financial Information
+            (Include revenue, market valuation, and other key financial metrics if available)
+    
+            Key Leadership
+            (Include CEO, founders, and other key executives)
+    
+            Industry Position
+            (Include market position, main competitors, and industry standing)
+    
+            Recent Developments
+            (Include recent news, product launches, mergers, or other significant events)
+    
+            Keep information factual and concise. If specific information is not known, acknowledge the limitation rather than inventing details.
+            """
+            
+            response = client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[
+                    {"role": "system", "content": "You are a business intelligence researcher providing factual information about companies."},
+                    {"role": "user", "content": prompt}
+                ],
+                max_tokens=1000,
+                temperature=0.3
+            )
+            
+            # Format the response to match Perplexity API format
+            return {
+                "choices": [
+                    {
+                        "message": {
+                            "content": response.choices[0].message.content,
+                            "role": "assistant"
+                        }
+                    }
+                ]
+            }
+        
+        except Exception as e:
+            logger.error(f"Error getting company insights: {str(e)}")
+            return None   
         
     def handle_section_redo(self, request, contract):
         """Handle section redo without comments."""

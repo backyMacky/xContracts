@@ -394,7 +394,7 @@ class ContractStatusView(View):
         for attempt in range(max_retries + 1):
             try:
                 logger.info(f"Making Perplexity API request (attempt {attempt + 1}/{max_retries + 1})")
-                response = requests.post(url, json=payload, headers=headers, timeout=15)
+                response = requests.post(url, json=payload, headers=headers, timeout=30)
 
                 # Check for successful response
                 if response.status_code == 200:

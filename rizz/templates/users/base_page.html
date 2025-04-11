@@ -651,112 +651,113 @@
 </main>
 
     <!-- Footer Start -->
-<footer class="footer py-5 bg-dark text-white border-top border-secondary">
-    <div class="container">
-        <!-- Enhanced Footer Section with More Links -->
-        <div class="row g-4 mb-4">
-            <!-- Brand Column -->
-            <div class="col-lg-3 col-md-6">
-                <a class="footer-brand d-inline-flex align-items-center gap-2 mb-3" href="{% url 'users:home' %}">
-                    <i class="bi bi-rocket-takeoff-fill fs-2 text-primary"></i>
-                    <span class="fs-4 fw-bold text-white">Contract</span>
-                </a>
-                <p class="text-white-50 mb-4">AI-powered contract analysis that transforms how businesses manage legal documents, detect risks, and ensure compliance.</p>
-                <div class="d-flex gap-3 mb-3">
-                    <a href="#" class="social-icon" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
-                    <a href="#" class="social-icon" title="Twitter"><i class="fab fa-twitter"></i></a>
-                    <a href="#" class="social-icon" title="Facebook"><i class="fab fa-facebook-f"></i></a>
-                </div>
-            </div>
-            
-            <!-- Contract Services Links -->
-            <div class="col-lg-2 col-md-6">
-                <h5 class="footer-heading mb-4">Contract Services</h5>
-                <ul class="list-unstyled footer-links">
-                    <li><a href="{% url 'pages:contract_upload' %}" class="footer-link"><i class="bi bi-upload me-1 small"></i>Upload Contract</a></li>
-                    <li><a href="{% url 'users:terms_conditions' %}" class="footer-link"><i class="bi bi-search me-1 small"></i>Term Extraction</a></li>
-                    <li><a href="{% url 'users:risk_assessment' %}" class="footer-link"><i class="bi bi-exclamation-triangle me-1 small"></i>Risk Assessment</a></li>
-                    <li><a href="{% url 'users:compliance_check' %}" class="footer-link"><i class="bi bi-check-circle me-1 small"></i>Compliance Check</a></li>
-                    <li><a href="{% url 'users:contract_analytics' %}" class="footer-link"><i class="bi bi-clipboard-data me-1 small"></i>Analytics</a></li>
-                </ul>
-            </div>
-            
-            <!-- Company Links -->
-            <div class="col-lg-2 col-md-6">
-                <h5 class="footer-heading mb-4">Company</h5>
-                <ul class="list-unstyled footer-links">
-                    <li><a href="{% url 'users:about' %}" class="footer-link"><i class="bi bi-info-circle me-1 small"></i>About Us</a></li>
-                    <li><a href="{% url 'users:features' %}" class="footer-link"><i class="bi bi-stars me-1 small"></i>Features</a></li>
-                    <li><a href="{% url 'users:how_it_works' %}" class="footer-link"><i class="bi bi-gear me-1 small"></i>How It Works</a></li>
-                    <li><a href="{% url 'users:contact_us' %}" class="footer-link"><i class="bi bi-envelope me-1 small"></i>Contact Us</a></li>
-                </ul>
-            </div>
-            
-            <!-- Resources Links -->
-            <div class="col-lg-2 col-md-6">
-                <h5 class="footer-heading mb-4">Resources</h5>
-                <ul class="list-unstyled footer-links">
-                    <li><a href="{% url 'users:documentation' %}" class="footer-link"><i class="bi bi-book me-1 small"></i>Documentation</a></li>
-                    <li><a href="{% url 'users:knowledge_base' %}" class="footer-link"><i class="bi bi-lightbulb me-1 small"></i>Knowledge Base</a></li>
-                    <li><a href="{% url 'users:help_center' %}" class="footer-link"><i class="bi bi-question-circle me-1 small"></i>Help Center</a></li>
-                    <li><a href="{% url 'users:sample_contracts' %}" class="footer-link"><i class="bi bi-file-earmark-text me-1 small"></i>Sample Contracts</a></li>
-                </ul>
-            </div>
-            
-            <!-- Legal & Support -->
-            <div class="col-lg-3 col-md-6">
-                <h5 class="footer-heading mb-4">Legal & Support</h5>
-                <ul class="list-unstyled footer-links mb-4">
-                    <li><a href="{% url 'users:terms_conditions' %}" class="footer-link"><i class="bi bi-file-text me-1 small"></i>Terms & Conditions</a></li>
-                    <li><a href="{% url 'users:privacy_policy' %}" class="footer-link"><i class="bi bi-shield-lock me-1 small"></i>Privacy Policy</a></li>
-                    <li><a href="{% url 'users:data_security' %}" class="footer-link"><i class="bi bi-file-earmark-lock me-1 small"></i>Data Security</a></li>
-                    <li><a href="{% url 'users:compliance_check' %}" class="footer-link"><i class="bi bi-patch-check me-1 small"></i>Compliance</a></li>
-                </ul>
-                
-                <!-- Newsletter Subscription -->
-                <h5 class="footer-heading mb-3">Stay Updated</h5>
-                <p class="text-white-50 mb-3 small">Subscribe for contract analysis tips and product updates.</p>
-                <div class="newsletter-form">
-                    <form id="subscribe-form" method="post" action="{% url 'users:subscribe_newsletter' %}">
-                        {% csrf_token %}
-                        <div class="input-group mb-2">
-                            <input type="email" id="subscribe-email" name="email" class="form-control bg-dark border-secondary text-white" placeholder="Your email address" aria-label="Email address" required>
-                            <button id="subscribe-btn" class="btn btn-primary px-3 fw-medium" type="submit">
-                                <i class="bi bi-arrow-right"></i>
-                            </button>
-                        </div>
-                    </form>
+    <footer class="footer py-5 bg-dark text-white border-top border-secondary">
+        <div class="container">
+            <!-- Enhanced Footer Section with More Links -->
+            <div class="row g-4 mb-4">
+                <!-- Brand Column -->
+                <div class="col-lg-3 col-md-6">
+                    <a class="footer-brand d-inline-flex align-items-center gap-2 mb-3" href="{% url 'users:home' %}">
+                        <i class="bi bi-rocket-takeoff-fill fs-2 text-primary"></i>
+                        <span class="fs-4 fw-bold text-white">Contract</span>
+                    </a>
+                    <p class="text-white-50 mb-4">AI-powered contract analysis that transforms how businesses manage legal documents, detect risks, and ensure compliance.</p>
+                    <div class="d-flex gap-3 mb-3">
+                        <a href="#" class="social-icon" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="#" class="social-icon" title="Twitter"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="social-icon" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+                    </div>
                 </div>
                 
+                <!-- Contract Services Links -->
+                <div class="col-lg-2 col-md-6">
+                    <h5 class="footer-heading mb-4">Contract Services</h5>
+                    <ul class="list-unstyled footer-links">
+                        <li><a href="{% url 'pages:contract_upload' %}" class="footer-link"><i class="bi bi-upload me-1 small"></i>Upload Contract</a></li>
+                        <li><a href="{% url 'users:terms_conditions' %}" class="footer-link"><i class="bi bi-search me-1 small"></i>Term Extraction</a></li>
+                        <li><a href="{% url 'users:risk_assessment' %}" class="footer-link"><i class="bi bi-exclamation-triangle me-1 small"></i>Risk Assessment</a></li>
+                        <li><a href="{% url 'users:compliance_check' %}" class="footer-link"><i class="bi bi-check-circle me-1 small"></i>Compliance Check</a></li>
+                        <li><a href="{% url 'users:contract_analytics' %}" class="footer-link"><i class="bi bi-clipboard-data me-1 small"></i>Analytics</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Company Links -->
+                <div class="col-lg-2 col-md-6">
+                    <h5 class="footer-heading mb-4">Company</h5>
+                    <ul class="list-unstyled footer-links">
+                        <li><a href="{% url 'users:about' %}" class="footer-link"><i class="bi bi-info-circle me-1 small"></i>About Us</a></li>
+                        <li><a href="{% url 'users:features' %}" class="footer-link"><i class="bi bi-stars me-1 small"></i>Features</a></li>
+                        <li><a href="{% url 'users:how_it_works' %}" class="footer-link"><i class="bi bi-gear me-1 small"></i>How It Works</a></li>
+                        <li><a href="{% url 'users:contact_us' %}" class="footer-link"><i class="bi bi-envelope me-1 small"></i>Contact Us</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Resources Links -->
+                <div class="col-lg-2 col-md-6">
+                    <h5 class="footer-heading mb-4">Resources</h5>
+                    <ul class="list-unstyled footer-links">
+                        <li><a href="{% url 'users:documentation' %}" class="footer-link"><i class="bi bi-book me-1 small"></i>Documentation</a></li>
+                        <li><a href="{% url 'users:knowledge_base' %}" class="footer-link"><i class="bi bi-lightbulb me-1 small"></i>Knowledge Base</a></li>
+                        <li><a href="{% url 'users:help_center' %}" class="footer-link"><i class="bi bi-question-circle me-1 small"></i>Help Center</a></li>
+                        <li><a href="{% url 'users:sample_contracts' %}" class="footer-link"><i class="bi bi-file-earmark-text me-1 small"></i>Sample Contracts</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Legal & Support -->
+                <div class="col-lg-3 col-md-6">
+                    <h5 class="footer-heading mb-4">Legal & Support</h5>
+                    <ul class="list-unstyled footer-links mb-4">
+                        <li><a href="{% url 'users:terms_conditions' %}" class="footer-link"><i class="bi bi-file-text me-1 small"></i>Terms & Conditions</a></li>
+                        <li><a href="{% url 'users:privacy_policy' %}" class="footer-link"><i class="bi bi-shield-lock me-1 small"></i>Privacy Policy</a></li>
+                        <li><a href="{% url 'users:data_security' %}" class="footer-link"><i class="bi bi-file-earmark-lock me-1 small"></i>Data Security</a></li>
+                        <li><a href="{% url 'users:compliance_check' %}" class="footer-link"><i class="bi bi-patch-check me-1 small"></i>Compliance</a></li>
+                    </ul>
+                    
+                    <!-- Newsletter Subscription -->
+                    <h5 class="footer-heading mb-3">Stay Updated</h5>
+                    <p class="text-white-50 mb-3 small">Subscribe for contract analysis tips and product updates.</p>
+                    <div class="newsletter-form">
+                        <form id="subscribe-form" method="post" action="{% url 'users:subscribe_newsletter' %}">
+                            {% csrf_token %}
+                            <div class="input-group mb-2">
+                                <input type="email" id="subscribe-email" name="email" class="form-control bg-dark border-secondary text-white" placeholder="Your email address" aria-label="Email address" required>
+                                <button id="subscribe-btn" class="btn btn-primary px-3 fw-medium" type="submit">
+                                    <i class="bi bi-arrow-right"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                </div>
             </div>
-        </div>
-        
-        <!-- Divider -->
-        <hr class="border-secondary my-4">
-        
-        <!-- Bottom Footer with expanded content -->
-        <div class="row align-items-center">
-            <div class="col-md-4 mb-3 mb-md-0">
-                <p class="text-white-50 mb-0">
-                    © <span id="year"></span> Prompt. All rights reserved.
-                </p>
-            </div>
-            <div class="col-md-8 text-md-end">
-                <div class="d-flex flex-wrap justify-content-md-end justify-content-center gap-3">
-                    <a href="{% url 'users:terms_conditions' %}" class="footer-link small">Terms</a>
-                    <span class="text-secondary">|</span>
-                    <a href="{% url 'users:privacy_policy' %}" class="footer-link small">Privacy</a>
-                    <span class="text-secondary">|</span>
-                    <a href="{% url 'users:security' %}" class="footer-link small">Security</a>
-                    <span class="text-secondary">|</span>
-                    <a href="{% url 'users:contact_us' %}" class="footer-link small">Contact</a>
-                    <span class="text-secondary">|</span>
-                    <a href="{% url 'users:system_status' %}" class="footer-link small">Status</a>
+            
+            <!-- Divider -->
+            <hr class="border-secondary my-4">
+            
+            <!-- Bottom Footer with expanded content -->
+            <div class="row align-items-center">
+                <div class="col-md-4 mb-3 mb-md-0">
+                    <p class="text-white-50 mb-0">
+                        <!-- Modified to show current year directly from Django or with fallback to JS -->
+                        © <span id="year">{% now "Y" %}</span> Prompt. All rights reserved.
+                    </p>
+                </div>
+                <div class="col-md-8 text-md-end">
+                    <div class="d-flex flex-wrap justify-content-md-end justify-content-center gap-3">
+                        <a href="{% url 'users:terms_conditions' %}" class="footer-link small">Terms</a>
+                        <span class="text-secondary">|</span>
+                        <a href="{% url 'users:privacy_policy' %}" class="footer-link small">Privacy</a>
+                        <span class="text-secondary">|</span>
+                        <a href="{% url 'users:security' %}" class="footer-link small">Security</a>
+                        <span class="text-secondary">|</span>
+                        <a href="{% url 'users:contact_us' %}" class="footer-link small">Contact</a>
+                        <span class="text-secondary">|</span>
+                        <a href="{% url 'users:system_status' %}" class="footer-link small">Status</a>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
-</footer>
+    </footer>
 
 <!-- Back to top -->
 <a href="#" class="btn-back-to-top"><i class="fas fa-arrow-up"></i></a>
@@ -790,9 +791,15 @@
         function setFooterYear() {
             const yearElement = document.getElementById("year");
             if (yearElement) {
-                yearElement.textContent = new Date().getFullYear();
+                // Only set the year if it's not already set by the Django template
+                if (!yearElement.textContent || yearElement.textContent.trim() === "") {
+                    yearElement.textContent = new Date().getFullYear();
+                }
+            } else {
+                console.warn("Year element not found in the DOM");
             }
         }
+        
         
         // Handle dropdown hover effect on desktop
         function handleDropdownHover() {

@@ -569,17 +569,16 @@
                                     <li><a class="dropdown-item" href="{% url 'users:user_profile' %}">
                                         <i class="bi bi-person me-2"></i>Your Profile
                                     </a></li>
-                                    <li><a class="dropdown-item" href="{% url 'users:user_settings' %}">
-                                        <i class="bi bi-gear me-2"></i>Settings
-                                    </a></li>
+                                    
+                                    
+                                    
+                                    {% if user.is_superuser %}
                                     <li><a class="dropdown-item" href="{% url 'pages:shared_exports' %}">
                                         <i class="bi bi-share me-2"></i>Shared Links
                                     </a></li>
                                     <li><a class="dropdown-item" href="{% url 'pages:recent_contracts' %}">
                                         <i class="bi bi-file-earmark-text me-2"></i>Recent Contracts
                                     </a></li>
-                                    
-                                    {% if user.is_superuser %}
                                         <li><div class="dropdown-divider"></div></li>
                                         <li><a class="dropdown-item" href="{% url 'users:subscribers_list' %}">
                                             <i class="bi bi-people me-2"></i>Subscribers

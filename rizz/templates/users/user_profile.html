@@ -1,3 +1,4 @@
+```html
 {% extends 'users/base_page.html' %}
 {% load static %}
 
@@ -32,6 +33,36 @@
     
     .stat-card:hover {
         transform: translateY(-5px);
+    }
+
+    /* Additional responsive styles */
+    @media (max-width: 767px) {
+        .profile-header {
+            min-height: 160px;
+        }
+        
+        .profile-picture {
+            width: 100px;
+            height: 100px;
+        }
+        
+        .profile-picture-container {
+            margin-top: -50px;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .stat-card {
+            padding: 0.75rem !important;
+        }
+        
+        .stat-card i {
+            font-size: 1.5rem !important;
+        }
+        
+        .stat-card h3 {
+            font-size: 1.5rem !important;
+        }
     }
 </style>
 {% endblock %}
@@ -115,42 +146,7 @@
                 </div>
             </div>
             
-            <!-- Account Settings Card -->
-            <div class="card border-0 shadow-sm mt-4">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0">Account Settings</h5>
-                </div>
-                <div class="list-group list-group-flush">
-                    <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                        <div>
-                            <i class="bi bi-shield-lock text-primary me-2"></i>
-                            <span>Security Settings</span>
-                        </div>
-                        <i class="bi bi-chevron-right"></i>
-                    </a>
-                    <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                        <div>
-                            <i class="bi bi-bell text-primary me-2"></i>
-                            <span>Notification Settings</span>
-                        </div>
-                        <i class="bi bi-chevron-right"></i>
-                    </a>
-                    <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                        <div>
-                            <i class="bi bi-credit-card text-primary me-2"></i>
-                            <span>Billing Information</span>
-                        </div>
-                        <i class="bi bi-chevron-right"></i>
-                    </a>
-                    <a href="{% url 'users:password_change' %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                        <div>
-                            <i class="bi bi-key text-primary me-2"></i>
-                            <span>Change Password</span>
-                        </div>
-                        <i class="bi bi-chevron-right"></i>
-                    </a>
-                </div>
-            </div>
+            <!-- Account Settings Card removed as requested -->
         </div>
         
         <!-- Contract Activity Section -->
@@ -215,9 +211,11 @@
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">Recent Contracts</h5>
-                    <a href="{% url 'users:contract_history' %}" class="btn btn-sm btn-primary">
+                    <!----------------------
+                    <a href="#" class="btn btn-sm btn-primary">
                         <i class="bi bi-clock-history me-1"></i>View All
                     </a>
+                    ---------------->
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
@@ -299,33 +297,7 @@
                 </div>
             </div>
             
-            <!-- Saved Templates Section -->
-            <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">Saved Templates</h5>
-                    <button class="btn btn-sm btn-primary">
-                        <i class="bi bi-plus-lg me-1"></i>Add Template
-                    </button>
-                </div>
-                <div class="card-body">
-                    {% if templates %}
-                        <div class="row g-3">
-                            {% for template in templates %}
-                                <!-- Individual template cards would go here -->
-                            {% endfor %}
-                        </div>
-                    {% else %}
-                        <div class="py-4 text-center">
-                            <i class="bi bi-file-earmark-text text-secondary fs-1 mb-3"></i>
-                            <h5>No Templates Yet</h5>
-                            <p class="text-muted mb-3">Save frequently used contract templates for quick analysis</p>
-                            <button class="btn btn-outline-primary">
-                                <i class="bi bi-plus-lg me-2"></i>Create Your First Template
-                            </button>
-                        </div>
-                    {% endif %}
-                </div>
-            </div>
+            <!-- Saved Templates Section removed as requested -->
         </div>
     </div>
 </div>
@@ -527,6 +499,25 @@
                 setTimeout(() => notification.remove(), 300);
             }, 5000);
         }
+        
+        // Add additional responsiveness for small screens
+        function adjustForSmallScreens() {
+            if (window.innerWidth < 576) {
+                // Adjust table for extra small screens
+                const table = document.querySelector('.table-responsive table');
+                if (table) {
+                    const actionColumn = table.querySelectorAll('th:nth-child(5), td:nth-child(5)');
+                    actionColumn.forEach(cell => {
+                        cell.classList.add('d-none', 'd-sm-table-cell');
+                    });
+                }
+            }
+        }
+        
+        // Run on load
+        adjustForSmallScreens();
+        window.addEventListener('resize', adjustForSmallScreens);
     });
 </script>
 {% endblock %}
+```

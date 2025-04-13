@@ -923,43 +923,124 @@
                                             'Recent Developments': ''
                                         };
                                         
-                                        const sectionHeaders = [
-                                            '# Company Overview',
-                                            '# Financial Information',
-                                            '# Key Leadership',
-                                            '# Industry Position',
-                                            '# Recent Developments'
-                                        ];
+                                        // Define section patterns with more robust detection
+                                        const sectionPatterns = {
+                                            'Company Overview': [
+                                                /\bCOMPANY\s+OVERVIEW\b/i, 
+                                                /\bCOMPANY\s+INFORMATION\b/i, 
+                                                /\bABOUT\s+THE\s+COMPANY\b/i,
+                                                /\bCOMPANY\s+PROFILE\b/i
+                                            ],
+                                            'Financial Information': [
+                                                /\bFINANCIAL\s+INFORMATION\b/i, 
+                                                /\bFINANCIALS?\b/i, 
+                                                /\bFINANCIAL\s+OVERVIEW\b/i, 
+                                                /\bFINANCIAL\s+PERFORMANCE\b/i
+                                            ],
+                                            'Key Leadership': [
+                                                /\bKEY\s+LEADERSHIP\b/i, 
+                                                /\bLEADERSHIP\s+TEAM\b/i, 
+                                                /\bMANAGEMENT\b/i, 
+                                                /\bEXECUTIVES?\b/i
+                                            ],
+                                            'Industry Position': [
+                                                /\bINDUSTRY\s+POSITION\b/i, 
+                                                /\bMARKET\s+POSITION\b/i, 
+                                                /\bCOMPETITI(VE|ON)\s+LANDSCAPE\b/i, 
+                                                /\bMARKET\s+STANDING\b/i
+                                            ],
+                                            'Recent Developments': [
+                                                /\bRECENT\s+DEVELOPMENTS\b/i, 
+                                                /\bRECENT\s+NEWS\b/i, 
+                                                /\bLATEST\s+DEVELOPMENTS\b/i, 
+                                                /\bRECENT\s+UPDATES\b/i
+                                            ]
+                                        };
                                         
-                                        // Get start position of each section
-                                        const positions = {};
-                                        sectionHeaders.forEach(header => {
-                                            positions[header] = content.indexOf(header);
-                                        });
+                                        // First attempt: Try to find sections by clear headers
+                                        const lines = content.split('\n');
+                                        let currentSection = null;
+                                        let foundSections = false;
                                         
-                                        // Extract content for each section
-                                        Object.keys(sections).forEach((sectionName, index) => {
-                                            const header = sectionHeaders[index];
-                                            const start = positions[header];
+                                        for (let i = 0; i < lines.length; i++) {
+                                            const line = lines[i].trim();
+                                            if (!line) continue;
                                             
-                                            if (start !== -1) {
-                                                // Find next section or end of content
-                                                let end = content.length;
-                                                for (const otherHeader of sectionHeaders) {
-                                                    if (otherHeader !== header && positions[otherHeader] > start) {
-                                                        end = Math.min(end, positions[otherHeader]);
+                                            // Check if line matches any section pattern
+                                            let sectionFound = false;
+                                            for (const [sectionName, patterns] of Object.entries(sectionPatterns)) {
+                                                if (patterns.some(pattern => pattern.test(line))) {
+                                                    currentSection = sectionName;
+                                                    sectionFound = true;
+                                                    foundSections = true;
+                                                    break;
+                                                }
+                                            }
+                                            
+                                            if (sectionFound) continue;
+                                            
+                                            // Add content to current section
+                                            if (currentSection && currentSection in sections) {
+                                                if (sections[currentSection]) {
+                                                    sections[currentSection] += '\n' + line;
+                                                } else {
+                                                    sections[currentSection] = line;
+                                                }
+                                            }
+                                        }
+                                        
+                                        // If no sections were found with headers, try paragraph-based approach
+                                        if (!foundSections) {
+                                            const paragraphs = content.split(/\n\n+/);
+                                            
+                                            // Define keywords for each section
+                                            const keywords = {
+                                                'Company Overview': ['founded', 'headquarters', 'based', 'established', 'business model', 'products', 'services'],
+                                                'Financial Information': ['revenue', 'profit', 'market cap', 'valuation', 'stock', 'financial'],
+                                                'Key Leadership': ['CEO', 'chief', 'executive', 'founder', 'president', 'leadership'],
+                                                'Industry Position': ['market', 'industry', 'competitor', 'position', 'leader', 'standing'],
+                                                'Recent Developments': ['recent', 'announced', 'launched', 'released', 'latest']
+                                            };
+                                            
+                                            for (const paragraph of paragraphs) {
+                                                if (!paragraph.trim()) continue;
+                                                
+                                                const lowerPara = paragraph.toLowerCase();
+                                                let matchedSection = null;
+                                                let highestScore = 0;
+                                                
+                                                // Score each section by keyword matches
+                                                for (const [section, keywordList] of Object.entries(keywords)) {
+                                                    const score = keywordList.reduce((count, keyword) => 
+                                                        count + (lowerPara.includes(keyword.toLowerCase()) ? 1 : 0), 0);
+                                                    
+                                                    if (score > highestScore) {
+                                                        highestScore = score;
+                                                        matchedSection = section;
                                                     }
                                                 }
                                                 
-                                                // Extract content between headers
-                                                const sectionContent = content.substring(
-                                                    start + header.length, 
-                                                    end
-                                                ).trim();
-                                                
-                                                sections[sectionName] = sectionContent;
+                                                // Add to the best matching section or use Company Overview as default
+                                                if (matchedSection && highestScore > 0) {
+                                                    if (sections[matchedSection]) {
+                                                        sections[matchedSection] += '\n\n' + paragraph;
+                                                    } else {
+                                                        sections[matchedSection] = paragraph;
+                                                    }
+                                                } else if (paragraph.length > 50) {  // Only add substantial paragraphs
+                                                    if (sections['Company Overview']) {
+                                                        sections['Company Overview'] += '\n\n' + paragraph;
+                                                    } else {
+                                                        sections['Company Overview'] = paragraph;
+                                                    }
+                                                }
                                             }
-                                        });
+                                        }
+                                        
+                                        // Last resort: If still no content, put everything in Company Overview
+                                        if (!Object.values(sections).some(content => content.trim())) {
+                                            sections['Company Overview'] = content.trim();
+                                        }
                                         
                                         return sections;
                                     }
@@ -1425,7 +1506,7 @@
             console.error('Perplexity API Error:', message);
             // Create the error element if it doesn't exist
             const perplexityCard = document.getElementById('perplexity-card');
-            if (perplexityCard && !errorElement) {
+            if (perplexityCard) {
                 const cardBody = perplexityCard.querySelector('.card-body');
                 if (cardBody) {
                     const newErrorElement = document.createElement('div');
@@ -1435,9 +1516,22 @@
                         <i class="fas fa-exclamation-triangle me-2"></i>
                         <span id="perplexity-error-message">${message}</span>
                     `;
+                    
+                    // Clear any existing content first
+                    const contentElement = document.getElementById('perplexity-content');
+                    if (contentElement) {
+                        contentElement.style.display = 'none';
+                    }
+                    
+                    // Add error element
                     cardBody.appendChild(newErrorElement);
                 }
             }
+        }
+        
+        // Also display as a toast notification for better visibility
+        if (typeof showToast === 'function') {
+            showToast(message, 'error');
         }
     }
 
@@ -1964,130 +2058,147 @@ function getToastIcon(type) {
     // Initialize WebSocket only once with proper connection handling
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize WebSocket Manager using the singleton pattern
-    if (!window.wsManager) {
-        const contractId = window.CONTRACT_ID;
-        if (!contractId) {
-            console.error('Contract ID not found');
-            return;
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize WebSocket Manager using the singleton pattern
+        if (!window.wsManager) {
+            const contractId = window.CONTRACT_ID;
+            if (!contractId) {
+                console.error('Contract ID not found');
+                return;
+            }
+    
+            // Get or create the singleton instance of WebSocketManager
+            window.wsManager = EnhancedWebSocketManager.getInstance(contractId, {
+                autoConnect: true,
+                reconnectOnFailure: true,
+                reconnectInterval: 3000,
+                maxReconnectAttempts: 5,
+                heartbeatInterval: 120000 // 120 seconds
+            });
+    
+            // Set up event handlers ONLY ONCE - use the wsManager singleton
+            // and check if handlers are already set up to prevent duplicates
+            if (!window.chatListenerSetup) {
+                window.wsManager.on('connected', function() {
+                    console.log('WebSocket connected successfully');
+                    // Enable the chat form once connected
+                    const submitButton = document.querySelector('#context-form button[type="submit"]');
+                    if (submitButton) submitButton.disabled = false;
+                });
+    
+                window.wsManager.on('disconnected', function() {
+                    console.log('WebSocket disconnected');
+                    // Disable the chat form when disconnected
+                    const submitButton = document.querySelector('#context-form button[type="submit"]');
+                    if (submitButton) submitButton.disabled = true;
+                });
+    
+                window.wsManager.on('error', function(error) {
+                    console.error('WebSocket error:', error);
+                    addMessageToChat('Connection error. Please try again in a moment.', 'ai', true);
+                });
+                
+                // The most important fix - set a flag to track that listeners are already set up
+                window.chatListenerSetup = true;
+            }
         }
-
-        // Get or create the singleton instance of WebSocketManager
-        window.wsManager = EnhancedWebSocketManager.getInstance(contractId, {
-            autoConnect: true,
-            reconnectOnFailure: true,
-            reconnectInterval: 3000,
-            maxReconnectAttempts: 5,
-            heartbeatInterval: 120000 // 120 seconds
-        });
-
-        // Set up event handlers
-        window.wsManager.on('connected', function() {
-            console.log('WebSocket connected successfully');
-            // Enable the chat form once connected
-            const submitButton = document.querySelector('#context-form button[type="submit"]');
-            if (submitButton) submitButton.disabled = false;
-        });
-
-        window.wsManager.on('disconnected', function() {
-            console.log('WebSocket disconnected');
-            // Disable the chat form when disconnected
-            const submitButton = document.querySelector('#context-form button[type="submit"]');
-            if (submitButton) submitButton.disabled = true;
-        });
-
-        window.wsManager.on('error', function(error) {
-            console.error('WebSocket error:', error);
-            addMessageToChat('Connection error. Please try again in a moment.', 'ai', true);
-        });
-    }
 
         // Initialize chat form handling
         const chatForm = document.getElementById('context-form');
-        const userInput = document.getElementById('user-message');
-        
-        if (chatForm && userInput) {
-            chatForm.addEventListener('submit', async function(e) {
-                e.preventDefault();
+    const userInput = document.getElementById('user-message');
+    
+    if (chatForm && userInput) {
+        chatForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const message = userInput.value.trim();
+            if (!message) return;
+            
+            // Disable form while processing
+            const submitButton = chatForm.querySelector('button[type="submit"]');
+            submitButton.disabled = true;
+            userInput.disabled = true;
+            
+            try {
+                // Check WebSocket connection
+                if (!window.wsManager) {
+                    throw new Error('WebSocket manager not initialized');
+                }
+
+                // If not connected, try to reconnect
+                if (!window.wsManager.isConnected()) {
+                    await window.wsManager.connect();
+                    // Wait a bit for the connection to establish
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
+
+                // Check connection again after potential reconnect
+                if (!window.wsManager.isConnected()) {
+                    throw new Error('Unable to establish WebSocket connection');
+                }
+
+                // Add user message to chat
+                addMessageToChat(message, 'user');
                 
-                const message = userInput.value.trim();
-                if (!message) return;
+                // Clear input
+                userInput.value = '';
                 
-                // Disable form while processing
+                // Show typing indicator
+                addTypingIndicator();
+                
+                // Send message via WebSocket with duplicate message prevention
+                window.wsManager.sendMessage({
+                    type: 'chat_message',
+                    message: message,
+                    contract_id: window.CONTRACT_ID
+                });
+                
+            } catch (error) {
+                console.error('Chat error:', error);
+                removeTypingIndicator();
+                addMessageToChat('Connection error. Please refresh the page and try again.', 'ai', true);
+                
+                // Re-enable form
+                submitButton.disabled = false;
+                userInput.disabled = false;
+                userInput.focus();
+            }
+        });
+
+        // Set up WebSocket message handler if not already set
+        if (window.wsManager && !window.chatMessageHandlerSetup) {
+            window.wsManager.on('message', function(data) {
+                console.log('WebSocket message received:', data);
+                
+                removeTypingIndicator();
+                
+                // Check for duplicate messages before adding to chat
+                if (data.type === 'chat_reply' || data.type === 'chat_message') {
+                    if (data.message || data.reply) {
+                        const messageContent = data.message || data.reply;
+                        
+                        // Check if this message is already in the chat
+                        const lastAssistantMessage = document.querySelector('#chat-messages .ai-message:last-child .message-text');
+                        if (!lastAssistantMessage || lastAssistantMessage.textContent !== messageContent) {
+                            addMessageToChat(messageContent, 'ai');
+                        } else {
+                            console.log('Duplicate message detected, not adding to chat');
+                        }
+                    }
+                }
+                
+                // Re-enable form
                 const submitButton = chatForm.querySelector('button[type="submit"]');
-                submitButton.disabled = true;
-                userInput.disabled = true;
-                
-                try {
-                    // Check WebSocket connection
-                    if (!window.wsManager) {
-                        throw new Error('WebSocket manager not initialized');
-                    }
-
-                    // If not connected, try to reconnect
-                    if (!window.wsManager.isConnected) {
-                        await window.wsManager.connect();
-                        // Wait a bit for the connection to establish
-                        await new Promise(resolve => setTimeout(resolve, 1000));
-                    }
-
-                    // Check connection again after potential reconnect
-                    if (!window.wsManager.isConnected) {
-                        throw new Error('Unable to establish WebSocket connection');
-                    }
-
-                    // Add user message to chat
-                    addMessageToChat(message, 'user');
-                    
-                    // Clear input
-                    userInput.value = '';
-                    
-                    // Show typing indicator
-                    addTypingIndicator();
-                    
-                    // Send message via WebSocket
-                    window.wsManager.sendMessage({
-                        type: 'chat_message',
-                        message: message,
-                        contract_id: window.CONTRACT_ID
-                    });
-                    
-                } catch (error) {
-                    console.error('Chat error:', error);
-                    removeTypingIndicator();
-                    addMessageToChat('Connection error. Please refresh the page and try again.', 'ai', true);
-                    
-                    // Re-enable form
-                    submitButton.disabled = false;
+                if (submitButton) submitButton.disabled = false;
+                if (userInput) {
                     userInput.disabled = false;
                     userInput.focus();
                 }
             });
-
-            // Set up WebSocket message handler if not already set
-            if (window.wsManager && !window.chatListenerSetup) {
-                window.wsManager.on('message', function(data) {
-                    console.log('WebSocket message received:', data);
-                    
-                    removeTypingIndicator();
-                    
-                    if (data.type === 'chat_reply' || data.type === 'chat_message') {
-                        if (data.message || data.reply) {
-                            addMessageToChat(data.message || data.reply, 'ai');
-                        }
-                    }
-                    
-                    // Re-enable form
-                    const submitButton = chatForm.querySelector('button[type="submit"]');
-                    if (submitButton) submitButton.disabled = false;
-                    if (userInput) {
-                        userInput.disabled = false;
-                        userInput.focus();
-                    }
-                });
-                window.chatListenerSetup = true;
-            }
+            window.chatMessageHandlerSetup = true;
         }
-    });
+    }
+});    
     
     // Add a window listener for handling navigation recovery
     window.addEventListener('load', function() {
@@ -2352,108 +2463,190 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
         
-        // Function to get CSRF token
-        function getCsrfToken() {
-            return document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
-                   document.cookie.split('; ')
-                    .find(row => row.startsWith('csrftoken='))
-                    ?.split('=')[1];
-        }
+        // Check if file exists and if user has proper access
+        checkContractAccess(contractId).then(accessResult => {
+            if (!accessResult.access_granted) {
+                console.error('Access denied to contract file');
+                showPerplexityError('Access denied: ' + (accessResult.message || 'You do not have permission to access this contract'));
+                
+                // If redirect URL provided, offer redirect button
+                if (accessResult.redirect_url) {
+                    showRedirectOption(accessResult.redirect_url);
+                }
+                return;
+            }
+            
+            // Function to get CSRF token
+            function getCsrfToken() {
+                return document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
+                       document.cookie.split('; ')
+                        .find(row => row.startsWith('csrftoken='))
+                        ?.split('=')[1];
+            }
+            
+            // Enhanced prompt that requests clean formatting without special characters
+            const enhancedPrompt = `
+            Provide comprehensive company information about ${companyName}. 
+            Format your response as plain text in clear sections:
         
-        // Enhanced prompt that requests clean formatting without special characters
-        const enhancedPrompt = `
-        Provide comprehensive company information about ${companyName}. 
-        Format your response as plain text in clear sections:
-    
-        COMPANY OVERVIEW
-        Include founding date, headquarters, business model, products/services.
-    
-        FINANCIAL INFORMATION
-        Include revenue, market valuation, and other financial metrics if available.
-    
-        KEY LEADERSHIP
-        Include CEO, founders, and other executives.
-    
-        INDUSTRY POSITION
-        Include market position, competitors, and industry standing.
-    
-        RECENT DEVELOPMENTS
-        Include recent news, product launches, or significant events.
-    
-        IMPORTANT: Do not use markdown formatting. Do not use # symbols, asterisks, or any other special formatting characters.
-        `;
+            COMPANY OVERVIEW
+            Include founding date, headquarters, business model, products/services.
         
-        // Make API request to backend endpoint
-        fetch(`/pages/contracts/${contractId}/status/`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': getCsrfToken()
-            },
-            body: JSON.stringify({ 
-                company_name: companyName,
-                clean_format: true,
-                prompt_override: enhancedPrompt
+            FINANCIAL INFORMATION
+            Include revenue, market valuation, and other financial metrics if available.
+        
+            KEY LEADERSHIP
+            Include CEO, founders, and other executives.
+        
+            INDUSTRY POSITION
+            Include market position, competitors, and industry standing.
+        
+            RECENT DEVELOPMENTS
+            Include recent news, product launches, or significant events.
+        
+            IMPORTANT: Do not use markdown formatting. Do not use # symbols, asterisks, or any other special formatting characters.
+            `;
+            
+            // Make API request to backend endpoint
+            fetch(`/pages/contracts/${contractId}/status/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken()
+                },
+                body: JSON.stringify({ 
+                    company_name: companyName,
+                    clean_format: true,
+                    prompt_override: enhancedPrompt,
+                    persist_data: true   // Explicitly request data persistence
+                })
             })
-        })
-        .then(response => {
-            if (!response.ok) {
-                throw new Error(`Server responded with ${response.status}: ${response.statusText}`);
-            }
-            return response.json();
-        })
-        .then(data => {
-            console.log('Company info API response:', data);
-            
-            // Check if the response contains an error message
-            if (data.status === 'error') {
-                throw new Error(data.message || 'Unknown error');
-            }
-            
-            displayCompanyInfoWithDelay(data);
-            
-            // Show the company insights card if it was previously hidden
-            const perplexityCard = document.getElementById('perplexity-card');
-            if (perplexityCard) {
-                perplexityCard.style.display = 'block';
-            }
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`Server responded with ${response.status}: ${response.statusText}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Company info API response:', data);
+                
+                // Check if the response contains an error message
+                if (data.status === 'error') {
+                    throw new Error(data.message || 'Unknown error');
+                }
+                
+                // Verify data was persisted to database (if response includes this flag)
+                if (data.data_persisted === false) {
+                    console.warn('Company data was not persisted to database. Some features may be limited.');
+                    // Still display the data but with a warning
+                    showPersistenceWarning();
+                }
+                
+                displayCompanyInfo(data);
+                
+                // Show the company insights card if it was previously hidden
+                const perplexityCard = document.getElementById('perplexity-card');
+                if (perplexityCard) {
+                    perplexityCard.style.display = 'block';
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching company information:', error);
+                showPerplexityError(error.message || 'Failed to retrieve company information');
+            });
         })
         .catch(error => {
-            console.error('Error fetching company information:', error);
-            showPerplexityError(error.message || 'Failed to retrieve company information');
+            console.error('Error checking access:', error);
+            showPerplexityError('Error checking access: ' + error.message);
         });
     }
     // Add the missing displayCompanyInfo function
-    function displayCompanyInfoWithDelay(data) {
-        // Get the content from the API response
-        const content = data.response || 
-                       (data.choices && data.choices[0] && data.choices[0].message && 
-                        data.choices[0].message.content);
+    function displayCompanyInfo(data) {
+        const loadingElement = document.getElementById('perplexity-loading');
+        const contentElement = document.getElementById('perplexity-content');
+        const tableBody = document.getElementById('perplexity-table-body');
+        const errorElement = document.getElementById('perplexity-error');
         
-        if (!content) {
-            showPerplexityError('Received empty response from API');
+        if (!contentElement || !tableBody) {
+            console.error('Missing DOM elements for displaying company info');
+            if (errorElement) {
+                errorElement.style.display = 'block';
+                document.getElementById('perplexity-error-message').textContent = 'Unable to display company information';
+            }
+            if (loadingElement) {
+                loadingElement.style.display = 'none';
+            }
             return;
         }
         
-        // Process immediately but only display after delay
-        const processedData = processCompanyData(data);
-        
-        // Show loading for 10 seconds
-        setTimeout(() => {
-            renderCompanyInfo(processedData);
-        }, 10000);
+        try {
+            // Hide loading and errors
+            if (loadingElement) {
+                loadingElement.style.display = 'none';
+            }
+            if (errorElement) {
+                errorElement.style.display = 'none';
+            }
+            
+            // Clear existing content
+            tableBody.innerHTML = '';
+            
+            // Get the content from the API response
+            const content = data.response?.choices?.[0]?.message?.content || 
+                           data.choices?.[0]?.message?.content || 
+                           "No company information available";
+            
+            // Process content for better section display
+            const sections = processMarkdownSections(content);
+            
+            // Add each section to the table
+            let hasContent = false;
+            for (const [sectionName, sectionContent] of Object.entries(sections)) {
+                if (sectionContent && sectionContent.trim()) {
+                    hasContent = true;
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="fw-bold">${sectionName}</td>
+                        <td>${sectionContent.replace(/\n/g, '<br>')}</td>
+                    `;
+                    tableBody.appendChild(row);
+                }
+            }
+            
+            // If no valid sections were found, add a default row
+            if (!hasContent) {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td colspan="2" class="text-center">No specific information found for this company</td>
+                `;
+                tableBody.appendChild(row);
+            }
+            
+            // Show the content
+            contentElement.style.display = 'block';
+            
+        } catch (error) {
+            console.error('Error displaying company info:', error);
+            if (errorElement) {
+                errorElement.style.display = 'block';
+                document.getElementById('perplexity-error-message').textContent = 'Error displaying company information';
+            }
+            if (loadingElement) {
+                loadingElement.style.display = 'none';
+            }
+        }
     }
-
+    // process company info
     function processCompanyData(data) {
         // Get and clean the content
         let content = data.response || 
-                    (data.choices && data.choices[0] && data.choices[0].message && 
-                     data.choices[0].message.content) || '';
+                     (data.choices && data.choices[0] && data.choices[0].message && 
+                      data.choices[0].message.content) || '';
         
         // Clean up markdown and special characters
         content = cleanMarkdownContent(content);
         
-        // Extract section data
+        // Extract section data with improved section detection
         const sections = extractSections(content);
         
         // Get sources if available
@@ -2465,7 +2658,8 @@ document.addEventListener('DOMContentLoaded', function() {
         
         return {
             sections: sections,
-            sourceLinks: sourceLinks
+            sourceLinks: sourceLinks,
+            source: data.source || 'perplexity'
         };
     }
     
@@ -2482,8 +2676,8 @@ document.addEventListener('DOMContentLoaded', function() {
         cleanedContent = cleanedContent.replace(/\*\*([^*]+)\*\*/g, '$1');
         cleanedContent = cleanedContent.replace(/\*([^*]+)\*/g, '$1');
         
-        // Remove square brackets from references like [1]
-        cleanedContent = cleanedContent.replace(/\[\d+\]/g, '');
+        // Remove square brackets from references like [1] or [1][2]
+        cleanedContent = cleanedContent.replace(/\[\d+\](?:\[\d+\])*/g, '');
         
         // Remove backticks (used for code)
         cleanedContent = cleanedContent.replace(/`([^`]+)`/g, '$1');
@@ -2493,10 +2687,17 @@ document.addEventListener('DOMContentLoaded', function() {
         cleanedContent = cleanedContent.replace(/\_([^_]+)\_/g, '$1');    // Italic with underscores
         cleanedContent = cleanedContent.replace(/\~\~([^~]+)\~\~/g, '$1'); // Strikethrough
         
+        // Remove HTML tags (basic pattern)
+        cleanedContent = cleanedContent.replace(/<[^>]*>/g, '');
+        
+        // Fix multiple newlines (more than 2) to maximum of 2
+        cleanedContent = cleanedContent.replace(/\n{3,}/g, '\n\n');
+        
+        // Fix multiple spaces to single space
+        cleanedContent = cleanedContent.replace(/[ \t]+/g, ' ');
+        
         return cleanedContent;
     }
-    
-    
     
     // Helper function to process markdown sections from response
     function extractSections(content) {
@@ -2511,59 +2712,135 @@ document.addEventListener('DOMContentLoaded', function() {
         // Normalize line endings
         content = content.replace(/\r\n/g, '\n');
         
-        // Define section names and their variations
+        // Define section patterns with more variations for robust matching
         const sectionPatterns = {
-            'Company Overview': [/company\s+overview/i, /about/i, /company\s+information/i],
-            'Financial Information': [/financial/i, /revenue/i, /profit/i],
-            'Key Leadership': [/leadership/i, /management/i, /executive/i, /team/i],
-            'Industry Position': [/industry/i, /market/i, /position/i, /competitive/i],
-            'Recent Developments': [/recent/i, /development/i, /news/i, /update/i]
+            'Company Overview': [
+                /\bCOMPANY\s+OVERVIEW\b/i, 
+                /\bCOMPANY\s+INFORMATION\b/i, 
+                /\bABOUT\s+THE\s+COMPANY\b/i,
+                /\bCOMPANY\s+PROFILE\b/i
+            ],
+            'Financial Information': [
+                /\bFINANCIAL\s+INFORMATION\b/i, 
+                /\bFINANCIALS?\b/i, 
+                /\bFINANCIAL\s+OVERVIEW\b/i, 
+                /\bFINANCIAL\s+PERFORMANCE\b/i,
+                /\bREVENUE\s+AND\s+FINANCES\b/i
+            ],
+            'Key Leadership': [
+                /\bKEY\s+LEADERSHIP\b/i, 
+                /\bLEADERSHIP\s+TEAM\b/i, 
+                /\bMANAGEMENT\b/i, 
+                /\bEXECUTIVES?\b/i,
+                /\bLEADERSHIP\s+AND\s+MANAGEMENT\b/i
+            ],
+            'Industry Position': [
+                /\bINDUSTRY\s+POSITION\b/i, 
+                /\bMARKET\s+POSITION\b/i, 
+                /\bCOMPETITI(VE|ON)\s+LANDSCAPE\b/i, 
+                /\bMARKET\s+STANDING\b/i,
+                /\bINDUSTRY\s+STANDING\b/i
+            ],
+            'Recent Developments': [
+                /\bRECENT\s+DEVELOPMENTS\b/i, 
+                /\bRECENT\s+NEWS\b/i, 
+                /\bLATEST\s+DEVELOPMENTS\b/i, 
+                /\bRECENT\s+UPDATES\b/i,
+                /\bLATEST\s+NEWS\b/i
+            ]
         };
         
-        // Split content into lines
-        const lines = content.split('\n');
+        // First attempt: Try to find sections by clear headers
         let currentSection = null;
-        const sectionsFound = new Set();
+        const lines = content.split('\n');
+        let sectionStartIndexes = {};
         
-        // First pass: identify section headings
+        // Find all section headers and their positions
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i].trim();
             if (!line) continue;
             
-            // Check if this is a section heading
-            for (const [section, patterns] of Object.entries(sectionPatterns)) {
+            // Check if line matches any section pattern
+            for (const [sectionName, patterns] of Object.entries(sectionPatterns)) {
                 if (patterns.some(pattern => pattern.test(line))) {
-                    sectionsFound.add(section);
-                    // Mark the line as a section heading
-                    lines[i] = `###SECTION_START###${section}###`;
+                    sectionStartIndexes[sectionName] = i;
                     break;
                 }
             }
         }
         
-        // Join back the content with marked section headings
-        content = lines.join('\n');
-        
-        // Split by section markers
-        const sectionMarkers = content.split(/###SECTION_START###/);
-        
-        // Process each section
-        for (let i = 1; i < sectionMarkers.length; i++) {
-            const marker = sectionMarkers[i];
-            const endOfHeading = marker.indexOf('###');
-            if (endOfHeading === -1) continue;
-            
-            const sectionName = marker.substring(0, endOfHeading);
-            const sectionContent = marker.substring(endOfHeading + 3).trim();
-            
-            if (sections[sectionName] !== undefined) {
-                sections[sectionName] = sectionContent;
+        // Now extract content between section headers
+        const sectionNames = Object.keys(sections);
+        for (let i = 0; i < sectionNames.length; i++) {
+            const sectionName = sectionNames[i];
+            if (sectionStartIndexes[sectionName] !== undefined) {
+                const startIdx = sectionStartIndexes[sectionName] + 1; // +1 to skip the header
+                const nextSection = sectionNames[i+1];
+                const endIdx = nextSection && sectionStartIndexes[nextSection] !== undefined ? 
+                             sectionStartIndexes[nextSection] : lines.length;
+                
+                // Extract and join lines for this section
+                sections[sectionName] = lines.slice(startIdx, endIdx).join('\n').trim();
             }
         }
         
-        // If sections weren't explicitly marked, try to infer from content
-        if (sectionsFound.size === 0) {
-            inferSectionsFromContent(content, sections);
+        // Second attempt: If no clear sections were found, try to identify content by keywords
+        let sectionsPopulated = Object.values(sections).some(content => content.trim() !== '');
+        
+        if (!sectionsPopulated && content.trim()) {
+            // Try paragraph-based extraction
+            const paragraphs = content.split(/\n\n+/);
+            
+            // Define keywords for each section
+            const keywords = {
+                'Company Overview': ['found', 'headquarter', 'based', 'established', 'business model', 'product', 'service', 'company', 'corporation', 'founded'],
+                'Financial Information': ['revenue', 'profit', 'billion', 'million', 'market cap', 'valuation', 'financial', 'earnings', 'fiscal', 'quarter', 'annual'],
+                'Key Leadership': ['CEO', 'founder', 'executive', 'president', 'chief', 'officer', 'director', 'chairman', 'leadership', 'founded by'],
+                'Industry Position': ['market', 'competitor', 'industry', 'leading', 'position', 'share', 'sector', 'competition', 'players', 'dominant'],
+                'Recent Developments': ['recent', 'announced', 'launched', 'released', 'introduced', 'acquired', 'expanded', 'news', 'latest', 'update', 'development']
+            };
+            
+            // Analyze each paragraph and assign to best matching section
+            for (const paragraph of paragraphs) {
+                if (!paragraph.trim()) continue;
+                
+                let bestMatch = null;
+                let bestScore = 0;
+                
+                // Score each section by counting keyword matches
+                for (const [section, sectionKeywords] of Object.entries(keywords)) {
+                    const paraLower = paragraph.toLowerCase();
+                    const score = sectionKeywords.reduce((count, keyword) => 
+                        count + (paraLower.includes(keyword.toLowerCase()) ? 1 : 0), 0);
+                    
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestMatch = section;
+                    }
+                }
+                
+                // If we found a decent match, add to that section
+                if (bestMatch && bestScore >= 1) {
+                    if (sections[bestMatch]) {
+                        sections[bestMatch] += '\n\n' + paragraph;
+                    } else {
+                        sections[bestMatch] = paragraph;
+                    }
+                } else {
+                    // If no good match, add to Overview as default
+                    if (sections['Company Overview']) {
+                        sections['Company Overview'] += '\n\n' + paragraph;
+                    } else {
+                        sections['Company Overview'] = paragraph;
+                    }
+                }
+            }
+        }
+        
+        // Third attempt: If still no content, put everything in Company Overview
+        sectionsPopulated = Object.values(sections).some(content => content.trim() !== '');
+        if (!sectionsPopulated && content.trim()) {
+            sections['Company Overview'] = content.trim();
         }
         
         return sections;
@@ -2640,7 +2917,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
             
-            // If no data was added, add a generic row
+            // If no data was added, add a generic row for each expected section
             if (!hasContent) {
                 const sections = ["Company Overview", "Financial Information", "Key Leadership", 
                                 "Industry Position", "Recent Developments"];
@@ -2658,15 +2935,113 @@ document.addEventListener('DOMContentLoaded', function() {
             // Show the content
             contentElement.style.display = 'block';
             
-            // Handle source links
-            handleSourceLinks(sourcesContainer, processedData.sourceLinks);
+            // Handle source links if the container exists
+            if (sourcesContainer) {
+                handleSourceLinks(sourcesContainer, processedData.sourceLinks);
+            }
             
         } catch (error) {
             console.error('Error rendering company info:', error);
             showPerplexityError('Error displaying company information');
         }
     }
+    // file  access check function
+    function checkContractAccess(contractId) {
+        return new Promise((resolve, reject) => {
+            // Use existing token if available (for shared links)
+            const token = new URLSearchParams(window.location.search).get('token');
+            
+            fetch(`/pages/contracts/${contractId}/status/?check_access=true${token ? '&token='+token : ''}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`Error checking access: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                // Check if contract file exists and user has access
+                if (data.status === 'error' && data.code === 'FILE_MISSING' && !data.is_admin) {
+                    resolve({
+                        access_granted: false,
+                        message: 'Contract file is missing. Only administrators can access contracts with missing files.',
+                        redirect_url: `/pages/dashboard/?error=file_missing&id=${contractId}`
+                    });
+                } else {
+                    resolve({
+                        access_granted: true
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Access check error:', error);
+                // Default to granting access if check fails to prevent blocking legitimate users
+                resolve({
+                    access_granted: true,
+                    warning: 'Access check failed, proceeding with limited functionality'
+                });
+            });
+        });
+    }
+    // show persistence warning
+    function showPersistenceWarning() {
+        // Create a warning message that data wasn't properly saved
+        const warningElement = document.createElement('div');
+        warningElement.className = 'alert alert-warning mt-2 mb-0 py-2';
+        warningElement.innerHTML = `
+            <small>
+                <i class="fas fa-exclamation-triangle me-1"></i>
+                Note: Company information may not have been saved to the database. 
+                Some features might be limited.
+            </small>
+        `;
+        
+        // Find appropriate place to show warning
+        const perplexityCard = document.getElementById('perplexity-card');
+        if (perplexityCard) {
+            const cardBody = perplexityCard.querySelector('.card-body');
+            if (cardBody) {
+                const contentElement = document.getElementById('perplexity-content');
+                if (contentElement && contentElement.style.display !== 'none') {
+                    contentElement.appendChild(warningElement);
+                } else {
+                    cardBody.appendChild(warningElement);
+                }
+            }
+        }
+    }
 
+    // show redirection option
+    function showRedirectOption(redirectUrl) {
+        // Create a redirect button for access denied scenarios
+        const redirectElement = document.createElement('div');
+        redirectElement.className = 'mt-3 text-center';
+        redirectElement.innerHTML = `
+            <p class="mb-2">You don't have access to view this contract information.</p>
+            <a href="${redirectUrl}" class="btn btn-primary">
+                <i class="fas fa-home me-1"></i>Go to Dashboard
+            </a>
+        `;
+        
+        // Find appropriate place to show redirect option
+        const perplexityCard = document.getElementById('perplexity-card');
+        if (perplexityCard) {
+            const cardBody = perplexityCard.querySelector('.card-body');
+            if (cardBody) {
+                // Clear existing content except for error message
+                const loadingElement = document.getElementById('perplexity-loading');
+                if (loadingElement) loadingElement.style.display = 'none';
+                
+                // Add redirect option
+                cardBody.appendChild(redirectElement);
+            }
+        }
+    }
     function handleSourceLinks(sourcesContainer, sourceLinks) {
         if (!sourcesContainer) return;
         
@@ -2685,28 +3060,35 @@ document.addEventListener('DOMContentLoaded', function() {
                     
                     // Extract domain from URL
                     if (url.includes('://')) {
-                        const urlObj = new URL(url);
-                        domain = urlObj.hostname.replace('www.', '');
+                        try {
+                            const urlObj = new URL(url);
+                            domain = urlObj.hostname.replace('www.', '');
+                        } catch (e) {
+                            // If URL parsing fails, use the original string
+                            domain = url.split('/')[2] || url;
+                        }
                     }
                     
                     // Skip duplicates
                     if (processedSources.has(domain)) return;
                     processedSources.add(domain);
                     
-                    // Create badge
+                    // Create badge - sanitize URL for security
+                    const safeUrl = url.startsWith('http') ? url : '#';
                     const sourceLink = document.createElement('a');
-                    sourceLink.href = url;
+                    sourceLink.href = safeUrl;
                     sourceLink.target = '_blank';
+                    sourceLink.rel = 'noopener noreferrer'; // Security best practice
                     sourceLink.className = 'badge bg-light text-primary text-decoration-none';
                     sourceLink.innerHTML = `<i class="fas fa-external-link-alt me-1"></i>${domain}`;
                     sourcesContainer.appendChild(sourceLink);
                 } catch (e) {
-                    console.warn('Invalid source URL:', source);
+                    console.warn('Invalid source URL:', source, e);
                 }
             });
         }
         
-        // Always add Perplexity badge
+        // Always add AI source badge
         const aiSource = document.createElement('span');
         aiSource.className = 'badge bg-primary';
         aiSource.innerHTML = sourceLinks && sourceLinks.length > 0 ? 

@@ -1,4 +1,4 @@
-// Modified version of websocket.js to fix connection issues
+// Modified version of websocket.js to fix connection issues and message duplication
 class WebSocketManager {
     constructor(contractId = null, options = {}) {
         this.contractId = contractId || "default";

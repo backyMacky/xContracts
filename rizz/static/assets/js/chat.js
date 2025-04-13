@@ -1,10 +1,3 @@
-/**
- * Improved Chat Functionality
- * 
- * This module fixes the issue with duplicate messages and improves the connection
- * status indicator visibility.
- */
-
 // Initialize chat when DOM content is loaded
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize chat if chat elements exist
@@ -33,7 +26,7 @@ function initializeChatSystem() {
         return;
     }
     
-    // Initialize WebSocket manager with better options
+    // Initialize WebSocket manager using the singleton pattern
     window.wsManager = WebSocketFactory.getInstance(contractId, {
         autoConnect: true,
         reconnectOnFailure: true,
@@ -52,61 +45,66 @@ function initializeChatSystem() {
     // Add connection status indicator with better visibility
     addConnectionStatusIndicator(messagesContainer);
     
-    // Set up WebSocket event handlers
-    wsManager.on('connected', function() {
-        console.log('WebSocket connected successfully');
-        updateConnectionStatus('connected');
-        enableChatInterface();
-        
-        // Show welcome message only if there are no existing messages
-        // FIX: Check for .welcome-message to avoid duplicate welcome messages
-        const hasWelcomeMessage = messagesContainer.querySelector('.welcome-message');
-        const hasUserMessages = messagesContainer.querySelector('.user-message');
-        if (!hasWelcomeMessage && !hasUserMessages) {
-            showWelcomeMessage();
-        }
-    });
-    
-    wsManager.on('disconnected', function() {
-        console.log('WebSocket disconnected');
-        updateConnectionStatus('disconnected');
-        
-        // Don't disable interface - we'll use fallback instead
-        window.chatUsingFallback = true;
-    });
-    
-    wsManager.on('message', function(data) {
-        console.log('Message received:', data);
-        removeTypingIndicator();
-        
-        // Process the message response
-        // FIX: This prevents adding duplicate messages to the chat
-        if ((data.type === 'chat_reply' || data.type === 'chat_message') && 
-            (data.message || data.reply)) {
+    // Set up WebSocket event handlers - IMPORTANT: Track listener setup to prevent duplicates
+    if (!window.chatListenerSetup) {
+        window.wsManager.on('connected', function() {
+            console.log('WebSocket connected successfully');
+            updateConnectionStatus('connected');
+            enableChatInterface();
             
-            const messageContent = data.message || data.reply;
-            
-            // Check if this message is already displayed (prevent duplicates)
-            const lastAssistantMessage = messagesContainer.querySelector('.ai-message:last-child .message-text');
-            if (!lastAssistantMessage || lastAssistantMessage.textContent !== messageContent) {
-                addMessageToChat(messageContent, 'ai');
-            } else {
-                console.log('Duplicate message detected, not adding to chat');
+            // Show welcome message only if there are no existing messages
+            // FIX: Check for .welcome-message to avoid duplicate welcome messages
+            const hasWelcomeMessage = messagesContainer.querySelector('.welcome-message');
+            const hasUserMessages = messagesContainer.querySelector('.user-message');
+            if (!hasWelcomeMessage && !hasUserMessages) {
+                showWelcomeMessage();
             }
-        }
+        });
         
-        // Re-enable the form
-        enableChatInterface();
-    });
-    
-    wsManager.on('error', function(error) {
-        console.error('WebSocket error:', error);
-        updateConnectionStatus('error');
-        window.chatUsingFallback = true;
+        window.wsManager.on('disconnected', function() {
+            console.log('WebSocket disconnected');
+            updateConnectionStatus('disconnected');
+            
+            // Don't disable interface - we'll use fallback instead
+            window.chatUsingFallback = true;
+        });
         
-        // Don't show error in chat - just enable fallback silently
-        enableChatInterface();
-    });
+        window.wsManager.on('message', function(data) {
+            console.log('Message received:', data);
+            removeTypingIndicator();
+            
+            // Process the message response
+            // FIX: This prevents adding duplicate messages to the chat
+            if ((data.type === 'chat_reply' || data.type === 'chat_message') && 
+                (data.message || data.reply)) {
+                
+                const messageContent = data.message || data.reply;
+                
+                // Check if this message is already displayed (prevent duplicates)
+                const lastAssistantMessage = messagesContainer.querySelector('.ai-message:last-child .message-text');
+                if (!lastAssistantMessage || lastAssistantMessage.textContent !== messageContent) {
+                    addMessageToChat(messageContent, 'ai');
+                } else {
+                    console.log('Duplicate message detected, not adding to chat');
+                }
+            }
+            
+            // Re-enable the form
+            enableChatInterface();
+        });
+        
+        window.wsManager.on('error', function(error) {
+            console.error('WebSocket error:', error);
+            updateConnectionStatus('error');
+            window.chatUsingFallback = true;
+            
+            // Don't show error in chat - just enable fallback silently
+            enableChatInterface();
+        });
+        
+        // Mark that we've set up listeners to prevent duplicates
+        window.chatListenerSetup = true;
+    }
     
     // Set up form submission
     chatForm.addEventListener('submit', function(e) {
@@ -147,9 +145,6 @@ function initializeChatSystem() {
             sendMessageViaHttp(message, contractId);
         }
     });
-    
-    // Initial connection status update
-    updateConnectionStatus('connecting');
 }
 
 // Add connection status indicator with better visibility
@@ -540,4 +535,3 @@ function sendMessageViaHttp(message, contractId) {
         enableChatInterface();
     });
 }
-        

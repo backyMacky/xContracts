@@ -43,7 +43,8 @@ from openpyxl.styles import Font, Border, Side
 # Local imports
 from django.conf import settings
 from rizz.pages.models import (
-    Contract, ContractDeliverable, ContractLearningFeedback, ExtractedData, 
+    Contract, ContractCompanyInfo, ContractDeliverable, 
+    ContractLearningFeedback, ExtractedData, 
     ExportedDocument, ContractClause
 )
 from rizz.pages.views.extraction import client as existing_client
@@ -355,42 +356,58 @@ class ContractStatusView(View):
                 'message': str(e)
             }, status=500)
     
+
     def call_perplexity_api(self, company_name, contract_id):
         """Call the Perplexity AI API to get company information with GPT fallback."""
         # Log the request
         logger.info(f"Attempting to fetch company information for: {company_name}")
-    
+
+        # Get the contract
+        try:
+            contract = Contract.objects.get(id=contract_id)
+        except Contract.DoesNotExist:
+            logger.error(f"Contract {contract_id} not found when fetching company info")
+            return {
+                "status": "error", 
+                "message": "Contract not found",
+                "choices": [{
+                    "message": {
+                        "content": f"Unable to retrieve information for {company_name} - contract not found."
+                    }
+                }]
+            }
+
         # Define Perplexity API endpoint and parameters
         url = "https://api.perplexity.ai/chat/completions"
-    
+
         # Enhanced prompt that specifically requests clean formatting without special characters
         prompt = f"""
         Provide comprehensive company information about {company_name}.
-        
+
         Format your response as plain text in clear sections:
 
         COMPANY OVERVIEW
         Include founding date, headquarters, business model, products/services.
-    
+
         FINANCIAL INFORMATION
         Include revenue, market valuation, and other financial metrics if available.
-    
+
         KEY LEADERSHIP
         Include CEO, founders, and other executives.
-    
+
         INDUSTRY POSITION
         Include market position, competitors, and industry standing.
-    
+
         RECENT DEVELOPMENTS
         Include recent news, product launches, or significant events.
-    
+
         IMPORTANT: 
         - Do not use markdown formatting or any special characters
         - Do not use # symbols, asterisks, or any other formatting characters
         - Do not include reference notations like [1] or [1][3]
         - Use simple plain text only
         """
-    
+
         payload = {
             "model": "sonar",
             "messages": [
@@ -408,46 +425,48 @@ class ContractStatusView(View):
             "top_p": 0.9,
             "stream": False
         }
-    
+
         headers = {
             "Authorization": f"Bearer {PERPLEXITY_API_KEY}",
             "Content-Type": "application/json",
             "Accept": "application/json"
         }
-    
+
         max_retries = 2
         retry_delay = 1  # seconds
-    
+        company_info = None
+
         # First attempt: Try the Perplexity API
         for attempt in range(max_retries + 1):
             try:
                 logger.info(f"Making Perplexity API request (attempt {attempt + 1}/{max_retries + 1})")
                 response = requests.post(url, json=payload, headers=headers, timeout=30)
-    
+
                 # Check for successful response
                 if response.status_code == 200:
                     logger.info("Perplexity API request successful")
                     # Process the response to further clean any special characters
                     perplexity_data = response.json()
-                    
+
                     # Further clean the content if present
                     if (perplexity_data.get('choices') and 
                         perplexity_data['choices'][0].get('message') and 
                         perplexity_data['choices'][0]['message'].get('content')):
-                        
+
                         content = perplexity_data['choices'][0]['message']['content']
-                        
+
                         # Clean specific formatting characters that might remain
                         content = content.replace('**', '')  # Remove bold markers
                         content = re.sub(r'\[\d+\](?:\[\d+\])*', '', content)  # Remove reference notations
                         content = content.replace('*', '')  # Remove italics markers
                         content = content.replace('_', '')  # Remove other underscores
                         content = re.sub(r'#+ ', '', content)  # Remove markdown headers
-                        
+
                         # Update the content in the response
                         perplexity_data['choices'][0]['message']['content'] = content
-                    
-                    return perplexity_data
+
+                    company_info = perplexity_data
+                    break
                 else:
                     error_msg = f"Perplexity API error: {response.status_code}"
                     if response.text:
@@ -456,9 +475,9 @@ class ContractStatusView(View):
                             error_msg += f" - {json.dumps(error_data)}"
                         except:
                             error_msg += f" - {response.text}"
-    
+
                     logger.warning(error_msg)
-    
+
                     # If not the last attempt, wait and retry
                     if attempt < max_retries:
                         time.sleep(retry_delay)
@@ -476,107 +495,209 @@ class ContractStatusView(View):
                     continue
                 # If we've run out of retries, move to fallback
                 break
-            
-        # Fallback: Use OpenAI GPT model with the same clean formatting request
-        logger.info("Perplexity API failed, using OpenAI GPT as fallback")
-    
-        try:
-            # Create the same prompt for GPT
-            clean_prompt = f"""
-            Provide factual information about the company: {company_name}
-            
-            Please format your response with these clear sections:
-    
-            COMPANY OVERVIEW
-            (Include founding date, headquarters, business type, and general description)
-    
-            FINANCIAL INFORMATION
-            (Include revenue, market valuation, and other key financial metrics if available)
-    
-            KEY LEADERSHIP
-            (Include CEO, founders, and other key executives)
-    
-            INDUSTRY POSITION
-            (Include market position, main competitors, and industry standing)
-    
-            RECENT DEVELOPMENTS
-            (Include recent news, product launches, mergers, or other significant events)
-    
-            IMPORTANT:
-            - Do not use markdown formatting or any special characters
-            - Do not use # symbols, asterisks, or any other formatting characters 
-            - Do not include reference notations like [1] or [1][3]
-            - Use simple plain text only
-            """
-    
-            response = client.chat.completions.create(
-                model="gpt-4o-mini",  # Use a smaller/faster model as this is a fallback
-                messages=[
-                    {"role": "system", "content": "You are a business intelligence researcher providing factual information about companies. Use plain text only without markdown, special characters, or reference notations."},
-                    {"role": "user", "content": clean_prompt}
-                ],
-                max_tokens=1000,
-                temperature=0.3
-            )
-    
-            # Format the response to match Perplexity API format
-            content = response.choices[0].message.content
-            
-            # Clean any remaining special characters
-            content = content.replace('**', '')  # Remove bold markers
-            content = re.sub(r'\[\d+\](?:\[\d+\])*', '', content)  # Remove reference notations
-            content = content.replace('*', '')  # Remove italics markers
-            content = content.replace('_', '')  # Remove other underscores
-            content = re.sub(r'#+ ', '', content)  # Remove markdown headers
-            
-            gpt_response = {
-                "choices": [
-                    {
-                        "message": {
-                            "content": content,
-                            "role": "assistant"
+
+        # If Perplexity API failed, fallback to OpenAI GPT
+        if not company_info:
+            logger.info("Perplexity API failed, using OpenAI GPT as fallback")
+
+            try:
+                # Create the same prompt for GPT
+                clean_prompt = f"""
+                Provide factual information about the company: {company_name}
+
+                Please format your response with these clear sections:
+
+                COMPANY OVERVIEW
+                (Include founding date, headquarters, business type, and general description)
+
+                FINANCIAL INFORMATION
+                (Include revenue, market valuation, and other key financial metrics if available)
+
+                KEY LEADERSHIP
+                (Include CEO, founders, and other key executives)
+
+                INDUSTRY POSITION
+                (Include market position, main competitors, and industry standing)
+
+                RECENT DEVELOPMENTS
+                (Include recent news, product launches, mergers, or other significant events)
+
+                IMPORTANT:
+                - Do not use markdown formatting or any special characters
+                - Do not use # symbols, asterisks, or any other formatting characters 
+                - Do not include reference notations like [1] or [1][3]
+                - Use simple plain text only
+                """
+
+                response = client.chat.completions.create(
+                    model="gpt-4o-mini",  # Use a smaller/faster model as this is a fallback
+                    messages=[
+                        {"role": "system", "content": "You are a business intelligence researcher providing factual information about companies. Use plain text only without markdown, special characters, or reference notations."},
+                        {"role": "user", "content": clean_prompt}
+                    ],
+                    max_tokens=1000,
+                    temperature=0.3
+                )
+
+                # Format the response to match Perplexity API format
+                content = response.choices[0].message.content
+
+                # Clean any remaining special characters
+                content = content.replace('**', '')  # Remove bold markers
+                content = re.sub(r'\[\d+\](?:\[\d+\])*', '', content)  # Remove reference notations
+                content = content.replace('*', '')  # Remove italics markers
+                content = content.replace('_', '')  # Remove other underscores
+                content = re.sub(r'#+ ', '', content)  # Remove markdown headers
+
+                company_info = {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": content,
+                                "role": "assistant"
+                            }
                         }
-                    }
-                ]
-            }
-    
-            logger.info("Successfully generated company information using GPT fallback")
-            return gpt_response
-    
-        except Exception as fallback_error:
-            logger.error(f"GPT fallback error: {str(fallback_error)}")
-    
-            # Final fallback: Return a simple error message with formatted structure
-            default_fallback = {
-                "choices": [
-                    {
-                        "message": {
-                            "content": f"""
+                    ],
+                    "source": "openai_fallback"
+                }
+
+                logger.info("Successfully generated company information using GPT fallback")
+
+            except Exception as fallback_error:
+                logger.error(f"GPT fallback error: {str(fallback_error)}")
+
+                # Final fallback: Return a simple error message with formatted structure
+                company_info = {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": f"""
     COMPANY OVERVIEW
     Information about {company_name} could not be retrieved at this time.
-    
+
     FINANCIAL INFORMATION
     Financial details are not available.
-    
+
     KEY LEADERSHIP
     Leadership information is not available.
-    
+
     INDUSTRY POSITION
     Industry position details are not available.
-    
+
     RECENT DEVELOPMENTS
     Recent developments are not available.
-    
+
     The contract analysis will continue with the information available.
     """,
-                            "role": "assistant"
+                                "role": "assistant"
+                            }
                         }
-                    }
-                ]
+                    ],
+                    "source": "error_fallback",
+                    "error": f"Failed to retrieve company information: {str(fallback_error)}"
+                }
+
+                logger.info("Returning default fallback company information due to all failures")
+
+        # Now that we have company_info (either from Perplexity, OpenAI, or error fallback),
+        # save it to the database using a transaction
+        try:
+            with transaction.atomic():
+                # Process the company_info to extract structured data
+                processed_data = self.process_company_info(company_info)
+
+                # Check if company information already exists
+                try:
+                    company_info_record = ContractCompanyInfo.objects.get(contract=contract)
+                    # Update existing record
+                    company_info_record.company_name = company_name
+                    company_info_record.raw_data = company_info
+                    company_info_record.processed_data = processed_data
+                    company_info_record.source = company_info.get('source', 'perplexity')
+                    company_info_record.last_updated = timezone.now()
+                    company_info_record.save()
+                    logger.info(f"Updated company information for {company_name} in contract {contract_id}")
+                except ContractCompanyInfo.DoesNotExist:
+                    # Create new record
+                    ContractCompanyInfo.objects.create(
+                        contract=contract,
+                        company_name=company_name,
+                        raw_data=company_info,
+                        processed_data=processed_data,
+                        source=company_info.get('source', 'perplexity'),
+                        last_updated=timezone.now()
+                    )
+                    logger.info(f"Created new company information for {company_name} in contract {contract_id}")
+
+                # Mark data as persisted
+                company_info['data_persisted'] = True
+
+        except Exception as db_error:
+            logger.error(f"Database error saving company info: {str(db_error)}")
+            # Add indication that data was not persisted
+            company_info['data_persisted'] = False
+            # Ensure the error doesn't prevent returning the company info
+
+        # Return the company information to the caller
+        return company_info
+
+    def process_company_info(self, company_info):
+        """Process and structure company information from API response"""
+        processed_data = {
+            'company_overview': '',
+            'financial_information': '',
+            'key_leadership': '',
+            'industry_position': '',
+            'recent_developments': ''
+        }
+
+        try:
+            if not company_info or not company_info.get('choices'):
+                return processed_data
+
+            content = company_info['choices'][0]['message']['content']
+
+            # Define section patterns
+            section_patterns = {
+                'company_overview': [r'COMPANY\s+OVERVIEW', r'ABOUT', r'COMPANY\s+INFORMATION'],
+                'financial_information': [r'FINANCIAL\s+INFORMATION', r'FINANCIALS', r'REVENUE', r'FINANCIAL'],
+                'key_leadership': [r'KEY\s+LEADERSHIP', r'LEADERSHIP', r'EXECUTIVES', r'MANAGEMENT'],
+                'industry_position': [r'INDUSTRY\s+POSITION', r'MARKET\s+POSITION', r'COMPETITION', r'INDUSTRY'],
+                'recent_developments': [r'RECENT\s+DEVELOPMENTS', r'RECENT', r'DEVELOPMENTS', r'NEWS']
             }
-    
-            logger.info("Returning default fallback company information due to all failures")
-            return default_fallback
+
+            # Split content into lines
+            lines = content.split('\n')
+            current_section = None
+
+            for line in lines:
+                line = line.strip()
+                if not line:
+                    continue
+
+                # Check if this line is a section header
+                section_found = False
+                for section, patterns in section_patterns.items():
+                    if any(re.search(pattern, line, re.IGNORECASE) for pattern in patterns):
+                        current_section = section
+                        section_found = True
+                        break
+
+                if section_found:
+                    continue
+
+                # Add content to current section
+                if current_section and current_section in processed_data:
+                    if processed_data[current_section]:
+                        processed_data[current_section] += '\n' + line
+                    else:
+                        processed_data[current_section] = line
+
+            return processed_data
+
+        except Exception as e:
+            logger.error(f"Error processing company info: {str(e)}")
+            return processed_data
 
 
     
@@ -1635,15 +1756,21 @@ class ExportDataView(View):
                         return obj.isoformat()
                     if obj is None:
                         return None
-
+    
                     try:
                         return super().default(obj)
                     except TypeError:
                         return str(obj)
-
-            # Create response with proper encoding
+    
+            # Fix: Create response with properly encoded content
             json_str = json.dumps(export_data, cls=CustomJSONEncoder, indent=2, ensure_ascii=False)
-            response = HttpResponse(json_str, content_type='application/json; charset=utf-8')
+            # Explicitly encode as UTF-8 bytes to ensure consistent handling
+            json_bytes = json_str.encode('utf-8')
+            
+            response = HttpResponse(
+                content=json_bytes,
+                content_type='application/json; charset=utf-8'
+            )
             response['Content-Disposition'] = f'attachment; filename="{filename}_analysis.json"'
             return response
 
@@ -1657,8 +1784,12 @@ class ExportDataView(View):
                 "timestamp": str(timezone.now())
             }
 
+            # Fix: Ensure error response is also properly encoded
+            error_json = json.dumps(error_data, indent=2, ensure_ascii=False)
+            error_bytes = error_json.encode('utf-8')
+            
             response = HttpResponse(
-                json.dumps(error_data, indent=2, ensure_ascii=False),
+                content=error_bytes,
                 content_type='application/json; charset=utf-8'
             )
             response['Content-Disposition'] = f'attachment; filename="{filename}_error.json"'
@@ -2128,7 +2259,7 @@ class ShareExportView(View):
             export_doc = ExportedDocument.objects.create(
                 contract=contract,
                 format=export_format,
-                expiry_date=timezone.now() + timedelta(hours=48),  # Updated to 48 hours
+                expiry_date=timezone.now() + timedelta(hours=48),
                 email_recipient=recipient_email
             )
     
@@ -2139,12 +2270,27 @@ class ShareExportView(View):
                 response = export_view.export_pdf(data, contract.file_name)
             elif export_format == 'csv':
                 response = export_view.export_csv(data, contract.file_name)
-            else:
+            elif export_format == 'json':
                 response = export_view.export_json(data, contract.file_name)
-    
-            # Save file to exported document
+            else:
+                return JsonResponse({
+                    'status': 'error',
+                    'message': f'Unsupported export format: {export_format}'
+                }, status=400)
+
+            # Save file to exported document with proper handling for each format
             file_name = f"{contract.file_name}_analysis.{export_format}"
-            export_doc.file.save(file_name, ContentFile(response.content))
+            
+            # Fix: Handle JSON responses properly
+            if export_format == 'json':
+                # For JSON, get the content and ensure it's UTF-8 encoded bytes
+                content = response.content
+                if isinstance(content, str):
+                    content = content.encode('utf-8')
+                export_doc.file.save(file_name, ContentFile(content))
+            else:
+                # For other formats, use the response content directly
+                export_doc.file.save(file_name, ContentFile(response.content))
             
             # Generate shared URL with the correct token
             shared_url = request.build_absolute_uri(

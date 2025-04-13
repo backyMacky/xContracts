@@ -3,7 +3,7 @@ from django.urls import path
 # Import views from new module structure
 from rizz.pages.views.utils import root_page_view, dynamic_pages_view
 from rizz.pages.views.upload import ContractUploadView, SuccessView
-from rizz.pages.views.extraction import ContractExtractionView
+from rizz.pages.views.extraction import AccessDeniedView, ContractAccessCheckView, ContractExtractionView
 from rizz.pages.views.contracts import (
     ContractDeleteView, ContractStatusView, ExportDataView, ShareExportView, 
     DownloadExportView, ContractRatingView, RecentContractsView
@@ -86,4 +86,7 @@ urlpatterns = [
     path('<str:template_name>/', dynamic_pages_view, name='dynamic_pages'),
 
     path('contracts/recent/', RecentContractsView.as_view(), name='recent_contracts'),
+    path('contracts/access-denied/', AccessDeniedView.as_view(), name='access_denied'),
+    path('contracts/<int:contract_id>/check-access/', ContractAccessCheckView.as_view(), name='check_contract_access'),
 ]
+

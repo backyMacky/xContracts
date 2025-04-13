@@ -3,7 +3,7 @@
  * Handles WebSocket connections for contract extraction with proper resource management
  */
 class EnhancedWebSocketManager {
-    // Singleton instance
+    // Singleton instance - CRITICAL: This fixes the duplicate events issue
     static instance = null;
     
     /**
@@ -529,14 +529,26 @@ class EnhancedWebSocketManager {
     }
     
     /**
-     * Add an event listener
+     * Add an event listener with duplicate detection to fix message duplication
      * @param {string} event - The event name
      * @param {function} callback - The callback function
      * @returns {EnhancedWebSocketManager} This instance for chaining
      */
     on(event, callback) {
         if (!this.eventHandlers[event]) this.eventHandlers[event] = [];
-        this.eventHandlers[event].push(callback);
+        
+        // Check for duplicate handlers to prevent multiple registrations
+        const isDuplicate = this.eventHandlers[event].some(existingCallback => 
+            existingCallback.toString() === callback.toString()
+        );
+        
+        if (!isDuplicate) {
+            this.eventHandlers[event].push(callback);
+            console.log(`[WebSocket] Added event handler for "${event}" event`);
+        } else {
+            console.warn(`[WebSocket] Skipping duplicate handler for "${event}" event`);
+        }
+        
         return this; // Allow chaining
     }
     

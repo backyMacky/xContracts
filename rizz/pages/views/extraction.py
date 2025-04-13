@@ -6,12 +6,16 @@ import logging
 import os
 import re
 import uuid
-from datetime import date, datetime, time, timedelta, timezone
+import asyncio
+from django.urls import reverse
+import datetime, time
+from datetime import date
+from datetime import timezone
 from dateutil.parser import parse as parse_date
 import asyncio
 import aiohttp
 from concurrent.futures import ThreadPoolExecutor
- 
+from datetime import date, datetime, timezone, timedelta 
 
 # Django imports
 from django.conf import settings
@@ -151,7 +155,15 @@ class ContractExtractionView(View):
                     
 
     def get(self, request, contract_id):
-        contract = get_object_or_404(Contract, id=contract_id)
+        # Perform access check first
+        access_result = self.check_file_access(request, contract_id)
+    
+        if not access_result.get('access_granted'):
+            # Redirect to access denied page
+            return redirect(access_result.get('redirect_url'))
+    
+        # Get the contract from the access check result
+        contract = access_result.get('contract')
         step = request.GET.get('step', '1')
     
         try:
@@ -3888,4 +3900,147 @@ class ContractExtractionView(View):
         text = ''.join(ch for ch in text if ch >= ' ' or ch in ['\n', '\t'])
     
         return text
+
+    # Check file  access
+    def check_file_access(self, request, contract_id):
+        """Check if the contract file exists and enforce admin-only access if not."""
+        try:
+            contract = get_object_or_404(Contract, id=contract_id)
+            
+            # Check if file exists
+            file_exists = False
+            if contract.file:
+                try:
+                    if os.path.exists(contract.file.path):
+                        file_exists = True
+                except Exception as e:
+                    logger.error(f"Error checking file existence: {str(e)}")
+            
+            # If file doesn't exist, enforce admin-only access
+            if not file_exists:
+                # Check if user is admin
+                is_admin = request.user.is_authenticated and request.user.is_staff
+                
+                # Check for valid token as alternative access method
+                token = request.GET.get('token')
+                has_valid_token = False
+                if token:
+                    # Check if token matches contract's view_token
+                    has_valid_token = (hasattr(contract, 'view_token') and 
+                                      contract.view_token == token)
+                
+                if not is_admin and not has_valid_token:
+                    return {
+                        'access_granted': False,
+                        'reason': 'file_missing',
+                        'message': 'Contract file is missing and you do not have admin access.',
+                        'redirect_url': reverse('pages:access_denied') + f'?reason=file_missing&id={contract_id}'
+                    }
+            
+            return {
+                'access_granted': True,
+                'contract': contract
+            }
+
+        except Contract.DoesNotExist:
+            return {
+                'access_granted': False,
+                'reason': 'not_found',
+                'message': 'Contract not found.',
+                'redirect_url': reverse('pages:access_denied') + '?reason=not_found'
+            }
+        except Exception as e:
+            logger.error(f"Error in access check: {str(e)}")
+            return {
+                'access_granted': False,
+                'reason': 'error',
+                'message': f'Error checking access: {str(e)}',
+                'redirect_url': reverse('pages:access_denied') + '?reason=error'
+            }
+    
+class AccessDeniedView(View):
+    """View to handle access denied scenarios"""
+    
+    def get(self, request):
+        reason = request.GET.get('reason', 'unknown')
+        contract_id = request.GET.get('id')
+        
+        context = {
+            'reason': reason,
+            'contract_id': contract_id,
+            'message': self.get_reason_message(reason)
+        }
+        
+        return render(request, 'contracts/access_denied.html', context)
+    
+    def get_reason_message(self, reason):
+        messages = {
+            'file_missing': 'The requested contract file is missing. Only administrators can access contracts with missing files.',
+            'not_found': 'The requested contract could not be found.',
+            'error': 'An error occurred while checking access permissions.',
+            'unknown': 'Access denied for unknown reason.'
+        }
+        return messages.get(reason, messages['unknown'])
+    
+
+# Contract Access
+class ContractAccessCheckView(View):
+    """API endpoint to check access rights for contracts"""
+    
+    def get(self, request, contract_id):
+        try:
+            contract = get_object_or_404(Contract, id=contract_id)
+            
+            # Check if file exists
+            file_exists = False
+            if contract.file:
+                try:
+                    if os.path.exists(contract.file.path):
+                        file_exists = True
+                except Exception as e:
+                    logger.error(f"Error checking file existence: {str(e)}")
+            
+            # Check admin status
+            is_admin = request.user.is_authenticated and request.user.is_staff
+            
+            # Check token
+            token = request.GET.get('token')
+            has_valid_token = False
+            if token:
+                has_valid_token = (hasattr(contract, 'view_token') and 
+                                  contract.view_token == token)
+            
+            if not file_exists and not is_admin and not has_valid_token:
+                return JsonResponse({
+                    'status': 'error',
+                    'code': 'FILE_MISSING',
+                    'message': 'Contract file is missing',
+                    'is_admin': is_admin,
+                    'access_granted': False
+                })
+            
+            return JsonResponse({
+                'status': 'success',
+                'file_exists': file_exists,
+                'is_admin': is_admin,
+                'has_token': has_valid_token,
+                'access_granted': True
+            })
+            
+        except Contract.DoesNotExist:
+            return JsonResponse({
+                'status': 'error',
+                'code': 'NOT_FOUND',
+                'message': 'Contract not found',
+                'access_granted': False
+            }, status=404)
+        except Exception as e:
+            logger.error(f"Error in access check API: {str(e)}")
+            return JsonResponse({
+                'status': 'error',
+                'code': 'SERVER_ERROR',
+                'message': str(e),
+                'access_granted': False
+            }, status=500)    
+
     

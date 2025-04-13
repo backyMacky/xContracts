@@ -983,3 +983,24 @@ class ExportedDocument(models.Model):
     def is_download_allowed(self):
         """Check if download is still allowed"""
         return not self.is_expired and timezone.now() < self.expiry_date
+    
+    # Company information
+class ContractCompanyInfo(models.Model):
+    """Model for storing company information retrieved from Perplexity API or other sources."""
+    contract = models.OneToOneField(Contract, on_delete=models.CASCADE, related_name='company_info')
+    company_name = models.CharField(max_length=255)
+    raw_data = models.JSONField(default=dict, help_text="Raw API response data")
+    processed_data = models.JSONField(default=dict, help_text="Processed and structured company information")
+    source = models.CharField(max_length=50, default='perplexity', help_text="Source of company information")
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_updated = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        app_label = 'pages'   
+        verbose_name = 'Contract Company Information'
+        verbose_name_plural = 'Contract Company Information'
+        indexes = [models.Index(fields=['company_name'])]
+        
+    def __str__(self):
+        return f"Company info for {self.company_name} - {self.contract.title or self.contract.file_name}"
+

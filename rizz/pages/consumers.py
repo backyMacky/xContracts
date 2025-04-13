@@ -110,6 +110,9 @@ class MetadataConsumer(AsyncWebsocketConsumer):
                     'message': 'Connection is working properly',
                     'timestamp': timezone.now().isoformat()
                 }))
+            # condition check for handshake
+            elif message_type == 'handshake':
+                await self.handle_handshake(data)
             else:
                 logger.warning(f"Unknown message type: {message_type}")
                 await self.send(text_data=json.dumps({
@@ -130,6 +133,31 @@ class MetadataConsumer(AsyncWebsocketConsumer):
                 'timestamp': timezone.now().isoformat()
             }))
 
+    async def handle_handshake(self, data):
+        """
+        Handle handshake message for client initialization
+        """
+        try:
+            client_info = data.get('client_info', {})
+            contract_id = data.get('contract_id')
+
+            logger.info(f"Received handshake from client for contract {contract_id}")
+
+            # Send handshake acknowledgment
+            await self.send(text_data=json.dumps({
+                'type': 'handshake_ack',
+                'status': 'success',
+                'message': 'Handshake successful',
+                'timestamp': timezone.now().isoformat()
+            }))
+        except Exception as e:
+            logger.error(f"Error processing handshake: {str(e)}")
+            await self.send(text_data=json.dumps({
+                'type': 'error',
+                'error_type': 'handshake_error',
+                'message': f'Error processing handshake: {str(e)}',
+                'timestamp': timezone.now().isoformat()
+            }))
 
     async def handle_chat_message(self, data):
         """
@@ -460,7 +488,16 @@ class PageConsumer(AsyncWebsocketConsumer):
                     'type': 'heartbeat',
                     'timestamp': timezone.now().isoformat()
                 }))
-                
+
+            elif message_type == 'handshake':
+                # Handle handshake
+                client_info = data.get('client_info', {})
+                await self.send(text_data=json.dumps({
+                    'type': 'handshake_ack',
+                    'status': 'success',
+                    'timestamp': timezone.now().isoformat()
+                }))
+
         except Exception as e:
             logger.error(f"Error processing WebSocket message: {str(e)}", exc_info=True)
             await self.send(text_data=json.dumps({
@@ -533,7 +570,16 @@ class ExtractionConsumer(AsyncWebsocketConsumer):
                     'type': 'heartbeat_response',
                     'timestamp': timezone.now().isoformat()
                 }))
-                
+
+            elif message_type == 'handshake':
+                # Handle handshake
+                client_info = data.get('client_info', {})
+                await self.send(text_data=json.dumps({
+                    'type': 'handshake_ack',
+                    'status': 'success',
+                    'timestamp': timezone.now().isoformat()
+                }))
+
         except json.JSONDecodeError:
             await self.send(text_data=json.dumps({
                 'type': 'error',

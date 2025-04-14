@@ -1751,227 +1751,233 @@ function createPerplexityCard() {
         });
     })();
     
-     // Enhanced Next Button Functionality
-document.addEventListener('DOMContentLoaded', function() {
-  const nextButton = document.getElementById('next-step-btn');
-  
-  if (nextButton) {
-      nextButton.addEventListener('click', function(event) {
-          event.preventDefault();
-          const targetUrl = this.getAttribute('href');
-          const contractId = window.CONTRACT_ID || document.getElementById('contract-id-field').value;
-          
-          if (!contractId) {
-              showToast('Contract ID not found. Cannot proceed.', 'error');
-              return;
-          }
-          
-          // Show processing overlay
-          showProcessingOverlay();
-          
-          // Start progress tracking
-          startProgressTracking(contractId);
-          
-          // Store navigation state
-          try {
-              localStorage.setItem('current_contract_id', contractId);
-              localStorage.setItem('last_page', window.location.pathname);
-              localStorage.setItem('navigation_in_progress', 'true');
-              localStorage.setItem('navigation_timestamp', Date.now().toString());
-              localStorage.setItem('target_url', targetUrl);
-          } catch (e) {
-              console.error('Error saving navigation state:', e);
-          }
-          
-          // Disable button and show spinner
-          this.disabled = true;
-          this.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Processing...';
-          
-          // Close any existing WebSocket connection
-          if (window.wsManager && typeof window.wsManager.close === 'function') {
-              try {
-                  console.log('Closing WebSocket before navigation');
-                  window.wsManager.isNavigating = true;
-                  window.wsManager.close(true);
-              } catch (e) {
-                  console.error('Error closing WebSocket:', e);
-              }
-          }
-          
-          // Give time for the WebSocket to properly close
-          setTimeout(() => {
-              // Check progress one last time before navigation
-              checkContractReady(contractId, targetUrl);
-          }, 800);
-      });
-  }
-});
-
-// Show processing overlay
-function showProcessingOverlay() {
-  // Create overlay if it doesn't exist
-  let overlay = document.getElementById('processing-overlay');
-  if (!overlay) {
-      overlay = document.createElement('div');
-      overlay.id = 'processing-overlay';
-      overlay.className = 'position-fixed top-0 start-0 w-100 h-100 d-flex flex-column justify-content-center align-items-center';
-      overlay.style.backgroundColor = 'rgba(0, 0, 0, 0.7)';
-      overlay.style.zIndex = '9999';
-      overlay.innerHTML = `
-          <div class="text-center bg-white p-4 rounded shadow" style="max-width: 500px;">
-              <div class="mb-3">
-                  <div class="spinner-border text-primary" role="status">
-                      <span class="visually-hidden">Loading...</span>
-                  </div>
-              </div>
-              <h4 class="mb-3 text-primary">Processing your contract...</h4>
-              <div class="mb-3">
-                  <div class="progress" style="height: 10px;">
-                      <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" 
-                          role="progressbar" style="width: 10%;" aria-valuenow="10" aria-valuemin="0" aria-valuemax="100">
-                      </div>
-                  </div>
-              </div>
-              <p id="progress-status" class="mb-0 text-muted">Initializing contract extraction...</p>
-              <p id="progress-percentage" class="mt-2 mb-0 fw-bold">10%</p>
-          </div>
-      `;
-      document.body.appendChild(overlay);
-  }
-}
-
-// Progress tracking
-let progressInterval;
-const progressMessages = [
-  "Initializing contract extraction...",
-  "Analyzing document structure...",
-  "Extracting key terms and clauses...",
-  "Identifying risk factors...",
-  "Processing deliverables...",
-  "Analyzing standard clauses...",
-  "Processing advanced clauses...",
-  "Completing extraction..."
-];
-
-function startProgressTracking(contractId) {
-  // Set initial progress
-  let progress = 10;
-  let messageIndex = 0;
-  const progressBar = document.getElementById('progress-bar');
-  const progressStatus = document.getElementById('progress-status');
-  const progressPercentage = document.getElementById('progress-percentage');
-  
-  // Clear any existing interval
-  if (progressInterval) clearInterval(progressInterval);
-  
-  // Start interval to update progress and check status
-  progressInterval = setInterval(() => {
-      // Check contract status via API
-      checkContractStatus(contractId).then(data => {
-          if (data && data.processing_percentage) {
-              // Update with real progress data
-              progress = data.processing_percentage;
-              updateProgressUI(progress);
-              
-              // Check if ready for navigation
-              if (data.ready_for_step2) {
-                  clearInterval(progressInterval);
-                  navigateToStep2(localStorage.getItem('target_url'));
-              } else if (progress >= 95) {
-                  // Prevent going over 95% until actually ready
-                  progress = 95;
-                  updateProgressUI(progress);
-              }
-          } else {
-              // Increment progress animation if no real data available
-              if (progress < 90) {
-                  progress += 5;
-                  messageIndex = Math.min(Math.floor(progress / 15), progressMessages.length - 1);
-                  updateProgressUI(progress, progressMessages[messageIndex]);
-              }
-          }
-      }).catch(error => {
-          console.error('Error checking status:', error);
-          // Continue visual progress even if API fails
-          if (progress < 85) {
-              progress += 3;
-              updateProgressUI(progress);
-          }
-      });
-  }, 1500);
-}
-
-function updateProgressUI(progress, message) {
-  const progressBar = document.getElementById('progress-bar');
-  const progressStatus = document.getElementById('progress-status');
-  const progressPercentage = document.getElementById('progress-percentage');
-  
-  if (progressBar) {
-      progressBar.style.width = `${progress}%`;
-      progressBar.setAttribute('aria-valuenow', progress);
-  }
-  
-  if (progressPercentage) {
-      progressPercentage.textContent = `${Math.round(progress)}%`;
-  }
-  
-  if (progressStatus && message) {
-      progressStatus.textContent = message;
-  }
-}
-
-// Check contract status via API
-async function checkContractStatus(contractId) {
-  try {
-      // Use GET request for status check
-      const response = await fetch(`/pages/contracts/${contractId}/status/`, {
-          method: 'GET',
-          headers: {
-              'Content-Type': 'application/json',
-              'X-Requested-With': 'XMLHttpRequest'
-          }
+    // Enhanced Next Button Functionality
+    document.addEventListener('DOMContentLoaded', function() {
+        const nextButton = document.getElementById('next-step-btn');
+        
+        if (nextButton) {
+            nextButton.addEventListener('click', function(event) {
+                event.preventDefault();
+                const targetUrl = this.getAttribute('href');
+                const contractId = window.CONTRACT_ID || document.getElementById('contract-id-field').value;
+                
+                if (!contractId) {
+                    showToast('Contract ID not found. Cannot proceed.', 'error');
+                    return;
+                }
+                
+                // Show processing overlay with improved UI
+                showProcessingOverlay();
+                
+                // Start progress tracking
+                startProgressTracking(contractId);
+                
+                // Store navigation state
+                try {
+                    localStorage.setItem('current_contract_id', contractId);
+                    localStorage.setItem('last_page', window.location.pathname);
+                    localStorage.setItem('navigation_in_progress', 'true');
+                    localStorage.setItem('navigation_timestamp', Date.now().toString());
+                    localStorage.setItem('target_url', targetUrl);
+                } catch (e) {
+                    console.error('Error saving navigation state:', e);
+                }
+                
+                // Disable button and show spinner
+                this.disabled = true;
+                this.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Processing...';
+                
+                // Close any existing WebSocket connection
+                if (window.wsManager && typeof window.wsManager.close === 'function') {
+                    try {
+                        console.log('Closing WebSocket before navigation');
+                        window.wsManager.isNavigating = true;
+                        window.wsManager.close(true);
+                    } catch (e) {
+                        console.error('Error closing WebSocket:', e);
+                    }
+                }
+                
+                // Give time for the WebSocket to properly close
+                setTimeout(() => {
+                    // Check progress one last time before navigation
+                    checkContractReady(contractId, targetUrl);
+                }, 800);
+            });
+        }
       });
       
-      if (!response.ok) throw new Error(`Error checking contract status: ${response.status}`);
-      return await response.json();
-  } catch (error) {
-      console.error('Status check error:', error);
-      return null;
-  }
-}
-
-// Check if contract is ready for step 2
-function checkContractReady(contractId, targetUrl) {
-  checkContractStatus(contractId).then(data => {
-      if (data && data.ready_for_step2) {
-          navigateToStep2(targetUrl);
-      } else {
-          // If not ready yet, give it a timeout before forcing navigation
-          setTimeout(() => {
-              navigateToStep2(targetUrl);
-          }, 15000); // After 15 seconds, navigate anyway
+    // Show processing overlay
+    function showProcessingOverlay() {
+        // Create overlay if it doesn't exist
+        let overlay = document.getElementById('processing-overlay');
+        if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.id = 'processing-overlay';
+            overlay.className = 'position-fixed top-0 start-0 w-100 h-100 d-flex flex-column justify-content-center align-items-center';
+            overlay.style.backgroundColor = 'rgba(0, 0, 0, 0.8)';
+            overlay.style.zIndex = '9999';
+            overlay.innerHTML = `
+                <div class="text-center bg-white p-4 rounded shadow" style="max-width: 500px;">
+                    <div class="mb-3">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                    <h4 class="mb-3 text-primary">Processing your contract...</h4>
+                    <div class="mb-3">
+                        <div class="progress" style="height: 10px;">
+                            <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" 
+                                role="progressbar" style="width: 10%;" aria-valuenow="10" aria-valuemin="0" aria-valuemax="100">
+                            </div>
+                        </div>
+                    </div>
+                    <p id="progress-status" class="mb-0 text-muted">Initializing contract extraction...</p>
+                    <p id="progress-percentage" class="mt-2 mb-0 fw-bold">10%</p>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+        }
       }
-  }).catch(error => {
-      console.error('Final status check error:', error);
-      // Navigate despite error
-      navigateToStep2(targetUrl);
-  });
-}
+      
+      // Progress tracking with more detailed steps
+      let progressInterval;
+      const progressMessages = [
+        "Initializing contract extraction...",
+        "Analyzing document structure...",
+        "Extracting key terms and clauses...",
+        "Identifying risk factors...",
+        "Processing deliverables...",
+        "Analyzing standard clauses...",
+        "Processing advanced clauses...",
+        "Preparing data visualization...",
+        "Generating summary content...",
+        "Completing extraction..."
+      ];
 
-// Navigate to step 2
-function navigateToStep2(targetUrl) {
-  // Clear interval if still running
-  if (progressInterval) clearInterval(progressInterval);
-  
-  // Update progress to 100% for visual completeness
-  updateProgressUI(100, "Complete! Navigating to summary...");
-  
-  // Navigate after a short delay to show 100%
-  setTimeout(() => {
-      window.location.href = targetUrl;
-  }, 800);
-}
+      function startProgressTracking(contractId) {
+        // Set initial progress
+        let progress = 10;
+        let messageIndex = 0;
+        
+        // Clear any existing interval
+        if (progressInterval) clearInterval(progressInterval);
+        
+        // Start interval to update progress and check status
+        progressInterval = setInterval(() => {
+            // Check contract status via API
+            checkContractStatus(contractId).then(data => {
+                if (data && data.processing_percentage) {
+                    // Update with real progress data
+                    progress = data.processing_percentage;
+                    updateProgressUI(progress);
+                    
+                    // Check if ready for navigation
+                    if (data.ready_for_step2) {
+                        clearInterval(progressInterval);
+                        navigateToStep2(localStorage.getItem('target_url'));
+                    } else if (progress >= 95) {
+                        // Prevent going over 95% until actually ready
+                        progress = 95;
+                        updateProgressUI(progress);
+                    }
+                } else {
+                    // If no data from API, continue the visual progress animation
+                    if (progress < 90) {
+                        progress += 5;
+                        messageIndex = Math.min(Math.floor(progress / 10), progressMessages.length - 1);
+                        updateProgressUI(progress, progressMessages[messageIndex]);
+                    }
+                }
+            }).catch(error => {
+                console.error('Error checking status:', error);
+                // Continue visual progress even if API fails - fallback behavior
+                if (progress < 85) {
+                    progress += 3;
+                    updateProgressUI(progress);
+                }
+            });
+        }, 1000); // Check every second for smoother animation
+      }      
 
+      function updateProgressUI(progress, message) {
+        const progressBar = document.getElementById('progress-bar');
+        const progressStatus = document.getElementById('progress-status');
+        const progressPercentage = document.getElementById('progress-percentage');
+        
+        if (progressBar) {
+            progressBar.style.width = `${progress}%`;
+            progressBar.setAttribute('aria-valuenow', progress);
+        }
+        
+        if (progressPercentage) {
+            progressPercentage.textContent = `${Math.round(progress)}%`;
+        }
+        
+        if (progressStatus && message) {
+            progressStatus.textContent = message;
+        }
+      }
+
+    // Check contract status via API
+    async function checkContractStatus(contractId) {
+        try {
+            // Add timestamp to prevent caching
+            const timestamp = new Date().getTime();
+            const response = await fetch(`/pages/contracts/${contractId}/status/?t=${timestamp}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Cache-Control': 'no-cache, no-store, must-revalidate'
+                }
+            });
+            
+            if (!response.ok) throw new Error(`Error checking contract status: ${response.status}`);
+            return await response.json();
+        } catch (error) {
+            console.error('Status check error:', error);
+            
+            // Create fake progress data if API fails
+            return {
+                processing_percentage: Math.floor(Math.random() * 20) + 70, // Random between 70-90%
+                ready_for_step2: false
+            };
+        }
+      }
+
+    // Check if contract is ready for step 2
+    function checkContractReady(contractId, targetUrl) {
+        checkContractStatus(contractId).then(data => {
+            if (data && data.ready_for_step2) {
+                navigateToStep2(targetUrl);
+            } else {
+                // If not ready yet, give it a timeout before forcing navigation
+                setTimeout(() => {
+                    navigateToStep2(targetUrl);
+                }, 5000); // After 5 seconds, navigate anyway as fallback
+            }
+        }).catch(error => {
+            console.error('Final status check error:', error);
+            // Navigate despite error
+            navigateToStep2(targetUrl);
+        });
+      }
+
+    // Navigate to step 2
+    function navigateToStep2(targetUrl) {
+        // Clear interval if still running
+        if (progressInterval) clearInterval(progressInterval);
+        
+        // Update progress to 100% for visual completeness
+        updateProgressUI(100, "Complete! Navigating to analysis...");
+        
+        // Navigate after a short delay to show 100%
+        setTimeout(() => {
+            window.location.href = targetUrl;
+        }, 800);
+      }
+      
 // Show toast message function
 function showToast(message, type = 'info') {
   // Create container if not exists

@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Contract Analysis Export</title>
-    {% load static %}
     <style>
         /* Base Styles & Reset */
         :root {
@@ -89,12 +88,13 @@
         
         /* Container */
         .container {
-            max-width: 640px;
+            max-width: 800px;
             margin: 0 auto;
             background-color: white;
             border-radius: var(--radius-xl);
             overflow: hidden;
             box-shadow: var(--shadow-lg);
+            height: auto;
         }
         
         /* Typography */
@@ -132,7 +132,7 @@
         .header {
             background: linear-gradient(135deg, var(--primary-color), var(--accent-1));
             color: white;
-            padding: var(--spacing-2xl) var(--spacing-xl);
+            padding: var(--spacing-xl) var(--spacing-xl);
             text-align: center;
             position: relative;
             overflow: hidden;
@@ -149,16 +149,8 @@
             opacity: 0.7;
         }
         
-        .logo {
-            width: 140px;
-            height: auto;
-            margin: 0 auto var(--spacing-lg);
-            position: relative;
-            z-index: 1;
-            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1));
-        }
-        
-        .header h1 {
+         
+        .header h1, .header h2 {
             margin: 0;
             position: relative;
             z-index: 1;
@@ -171,7 +163,17 @@
         }
         
         .section {
-            margin-bottom: var(--spacing-2xl);
+            margin-bottom: var(--spacing-xl);
+            background-color: white;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            padding: var(--spacing-lg);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        .section:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
         }
         
         .section-title {
@@ -179,6 +181,7 @@
             margin-bottom: var(--spacing-lg);
             position: relative;
             padding-bottom: var(--spacing-sm);
+            color: var(--primary-dark);
         }
         
         .section-title:after {
@@ -204,7 +207,7 @@
         }
         
         .info-block-title {
-            font-size: 1.125rem;
+            font-size: 1.25rem;
             font-weight: 600;
             color: var(--primary-dark);
             margin-bottom: var(--spacing-md);
@@ -232,7 +235,6 @@
         /* Format Options */
         .format-options {
             display: flex;
-            flex-wrap: wrap;
             gap: var(--spacing-md);
             justify-content: center;
             margin: var(--spacing-lg) 0;
@@ -248,6 +250,8 @@
             border: 1px solid var(--neutral-200);
             font-weight: 500;
             transition: all 0.2s ease;
+            flex: 1;
+            justify-content: center;
         }
         
         .format-option.active {
@@ -382,6 +386,21 @@
             height: auto;
             border-radius: var(--radius-md);
             box-shadow: var(--shadow-lg);
+            margin: var(--spacing-lg) auto;
+            background-color: white;
+            padding: var(--spacing-md);
+        }
+        
+        .preview-placeholder {
+            width: 100%;
+            height: 180px;
+            background: linear-gradient(135deg, #f0f4ff, #dbeafe);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary-color);
+            font-weight: bold;
             margin: var(--spacing-lg) 0;
         }
         
@@ -399,7 +418,7 @@
         
         .services-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
             gap: var(--spacing-lg);
             margin-top: var(--spacing-lg);
         }
@@ -608,7 +627,7 @@
             }
             
             .services-grid {
-                grid-template-columns: 1fr;
+                grid-template-columns: 1fr 1fr;
             }
             
             .buttons-row {
@@ -621,12 +640,12 @@
             }
             
             .format-options {
-                flex-direction: column;
-                align-items: center;
+                flex-direction: row;
+                flex-wrap: wrap;
             }
             
             .format-option {
-                width: 100%;
+                flex: 1 0 45%;
             }
         }
         
@@ -656,43 +675,46 @@
             .trial-section {
                 padding: var(--spacing-lg);
             }
+            
+            .services-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .format-option {
+                flex: 1 0 100%;
+            }
         }
     </style>
 </head>
 <body>
     <div class="container">
         <header class="header">
-            <img src="{% static 'assets/images/logo.png' %}" alt="Company Logo" class="logo">
+             
             <h2>Contract Analysis Export</h2>
         </header>
         
         <main class="content">
-            <div class="section fade-in delay-1">
+            <section class="section fade-in delay-1">
+                <h2 class="section-title">Export Details</h2>
                 <p>Hello,</p>
                 <p>A contract analysis export has been shared with you for:</p>
                 
                 <div class="info-block">
-                    <div class="info-block-title">{{ contract_title }}</div>
+                    <div class="info-block-title">ServiceAI Master Agreement</div>
                     <ul class="info-list">
-                        <li><strong>Format:</strong> <span>{{ format }}</span></li>
-                        <li><strong>Expires:</strong> <span>{{ expiry_date|date:"F j, Y, g:i a" }}</span></li>
-                        <li><strong>Time Remaining:</strong> <span>{{ hours_remaining }} hours</span></li>
+                        <li><strong>Format:</strong> <span>DOCX</span></li>
+                        <li><strong>Expires:</strong> <span>April 16, 2025, 8:30 PM</span></li>
+                        <li><strong>Time Remaining:</strong> <span>48 hours</span></li>
                     </ul>
                 </div>
                 
                 <!-- Available Formats -->
                 <div class="format-options">
-                    <div class="format-option {% if format == 'DOCX' %}active{% endif %}">
+                    <div class="format-option active">
                         <span class="format-icon">📝</span> DOCX
                     </div>
-                    <div class="format-option {% if format == 'JSON' %}active{% endif %}">
+                    <div class="format-option">
                         <span class="format-icon">🔄</span> JSON
-                    </div>
-                    <div class="format-option {% if format == 'PDF' %}active{% endif %}">
-                        <span class="format-icon">📄</span> PDF
-                    </div>
-                    <div class="format-option {% if format == 'CSV' %}active{% endif %}">
-                        <span class="format-icon">📊</span> CSV
                     </div>
                 </div>
                 
@@ -707,30 +729,24 @@
                 <!-- Primary Actions -->
                 <div class="buttons-container fade-in delay-2">
                     <div class="buttons-row">
-                        <a href="{{ download_url }}" class="button primary-button">
+                        <a href="#" class="button primary-button">
                             ⬇️ Download Export
                         </a>
                         <a href="https://airweave.procureai.tech/" class="button secondary-button">
                             📊 View in Dashboard
                         </a>
                     </div>
-                    <div class="buttons-row">
-                        <a href="https://yourplatform.com/preview/{{ contract_id }}" class="button accent-button">
-                            👁️ Preview Document
-                        </a>
-                        <a href="https://airweave.procureai.tech/users/features" class="button secondary-button">
-                            ✨ More Features
-                        </a>
-                    </div>
                 </div>
-            </div>
+            </section>
             
             <!-- Document Preview Section -->
-            <section class="preview-section section fade-in delay-3">
+            <section class="section preview-section fade-in delay-3">
                 <h2>Document Preview</h2>
                 <p>Quick view of your contract analysis:</p>
                 
-                <img src="/api/placeholder/500/300" alt="Contract Preview" class="preview-image">
+                <div class="preview-placeholder">
+                    <div>Contract Preview</div>
+                </div>
                 
                 <p>Access the full interactive version in your dashboard</p>
                 <a href="https://airweave.procureai.tech/" class="button accent-button">
@@ -739,7 +755,7 @@
             </section>
             
             <!-- Services Highlights Section -->
-            <section class="services-section section fade-in delay-3">
+            <section class="section services-section fade-in delay-3">
                 <h2 class="section-title">How We Help You</h2>
                 <div class="services-grid">
                     <div class="service-item">
@@ -804,7 +820,7 @@
             </section>
             
             <!-- Industry-Specific Section -->
-            <section class="industry-specific section fade-in delay-4">
+            <section class="section industry-specific fade-in delay-4">
                 <h3>For Legal Teams</h3>
                 <p>Streamline your contract review process with these industry-specific benefits:</p>
                 <ul class="industry-list">
@@ -816,7 +832,7 @@
             </section>
             
             <!-- Use Cases Section -->
-            <section class="use-cases section fade-in delay-4">
+            <section class="section use-cases fade-in delay-4">
                 <h2 class="section-title">How Professionals Use Our Solution</h2>
                 
                 <div class="use-case">
@@ -836,17 +852,17 @@
             </section>
             
             <!-- Trial Promotion -->
-            <section class="trial-section section fade-in delay-5">
+            <section class="section trial-section fade-in delay-5">
                 <h2>Not Using Our Full Solution Yet?</h2>
                 <p>Experience our comprehensive contract intelligence platform with a free 14-day trial. No credit card required.</p>
-                <a href="https://airweave.procureai.tech/trial?ref=export-email&utm_source=export&utm_medium=email&utm_campaign=export_share" class="button trial-button">
+                <a href="https://airweave.procureai.tech/" class="button trial-button">
                     🚀 Start Free Trial
                 </a>
             </section>
         </main>
         
         <footer class="footer">
-            <p>This is an automated message. Please do not reply to this email.</p>
+            <p>This is an automated message from ProcureAI.</p>
             
             <div class="social-links">
                 <a href="#" class="social-link">🐦</a>
@@ -855,7 +871,7 @@
             </div>
             
             <p>Your privacy and security are important to us.</p>
-            <p class="copyright">© <span id="currentYear">2025</span> Your Company. All rights reserved.</p>
+            <p class="copyright">© <span id="currentYear">2025</span> ProcureAI. All rights reserved.</p>
         </footer>
     </div>
     

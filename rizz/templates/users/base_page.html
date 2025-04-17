@@ -112,33 +112,33 @@
             background: white;
         }
         
-        /* Enhanced Dropdown Styling */
+        /* Enhanced Dropdown Styling - Add !important to override Bootstrap defaults */
         .dropdown-menu {
-            background: rgba(31, 41, 55, 0.98);
-            border-radius: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            padding: 0.5rem 0;
-            margin-top: 0.5rem;
-            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2);
-            backdrop-filter: blur(10px);
+            background: rgba(31, 41, 55, 0.98) !important;
+            border-radius: 8px !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            padding: 0.5rem 0 !important;
+            margin-top: 0.5rem !important;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2) !important;
+            backdrop-filter: blur(10px) !important;
         }
         
         .dropdown-item {
             color: rgba(255, 255, 255, 0.9) !important;
-            padding: 0.5rem 1.5rem;
-            font-weight: 500;
-            transition: all 0.2s ease;
+            padding: 0.5rem 1.5rem !important;
+            font-weight: 500 !important;
+            transition: all 0.2s ease !important;
         }
         
         .dropdown-item:hover, .dropdown-item:focus {
-            background-color: rgba(255, 255, 255, 0.1);
+            background-color: rgba(255, 255, 255, 0.1) !important;
             color: white !important;
             transform: translateX(5px);
         }
         
         .dropdown-divider {
-            border-color: rgba(255, 255, 255, 0.1);
-            margin: 0.3rem 0;
+            border-color: rgba(255, 255, 255, 0.1) !important;
+            margin: 0.3rem 0 !important;
         }
         
         /* Dropdown arrow */
@@ -335,6 +335,114 @@
             box-shadow: 0 5px 15px rgba(79, 70, 229, 0.4);
             color: white;
         }
+
+        /* Standardized Upload Process Navigation */
+        .upload-nav {
+            background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+            padding: 0.75rem 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .upload-step {
+            display: flex;
+            align-items: center;
+            padding: 0.5rem 1rem;
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+        }
+
+        .upload-step.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-weight: 600;
+        }
+
+        .upload-step-number {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.1);
+            margin-right: 0.5rem;
+        }
+
+        .upload-step.active .upload-step-number {
+            background-color: var(--primary);
+        }
+
+        /* Consistent Container Styling */
+        .upload-container {
+            max-width: 1140px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Consistent Form Elements */
+        .upload-form-control {
+            border: 1px solid var(--gray-light);
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .upload-form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1);
+        }
+
+        /* Consistent Button Styling */
+        .upload-btn {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            border: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Progress Indicator */
+        .upload-progress {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+
+        .upload-progress::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background-color: var(--gray-light);
+            transform: translateY(-50%);
+            z-index: 0;
+        }
+
+        .progress-step {
+            position: relative;
+            z-index: 1;
+            background: white;
+            padding: 0 1rem;
+        }
+
+        .progress-step.completed {
+            color: var(--success);
+        }
     </style>
     
     {% block head_scripts %}{% endblock %}
@@ -461,14 +569,16 @@
                                     <li><a class="dropdown-item" href="{% url 'users:user_profile' %}">
                                         <i class="bi bi-person me-2"></i>Your Profile
                                     </a></li>
-                                    <li><a class="dropdown-item" href="{% url 'users:user_settings' %}">
-                                        <i class="bi bi-gear me-2"></i>Settings
-                                    </a></li>
-                                    <li><a class="dropdown-item" href="{% url 'users:contract_history' %}">
-                                        <i class="bi bi-clock-history me-2"></i>Contract History
-                                    </a></li>
+                                    
+                                    
                                     
                                     {% if user.is_superuser %}
+                                    <li><a class="dropdown-item" href="{% url 'pages:shared_exports' %}">
+                                        <i class="bi bi-share me-2"></i>Shared Links
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="{% url 'pages:recent_contracts' %}">
+                                        <i class="bi bi-file-earmark-text me-2"></i>Recent Contracts
+                                    </a></li>
                                         <li><div class="dropdown-divider"></div></li>
                                         <li><a class="dropdown-item" href="{% url 'users:subscribers_list' %}">
                                             <i class="bi bi-people me-2"></i>Subscribers
@@ -505,117 +615,149 @@
     </header>
 
     <!-- Main Content Block -->
-    <main class="container-fluid mt-5 pt-2">
-        {% block page_content %}{% endblock %}
-    </main>
-
-    <!-- Footer Start -->
-<footer class="footer py-5 bg-dark text-white border-top border-secondary">
-    <div class="container">
-        <!-- Enhanced Footer Section with More Links -->
-        <div class="row g-4 mb-4">
-            <!-- Brand Column -->
-            <div class="col-lg-3 col-md-6">
-                <a class="footer-brand d-inline-flex align-items-center gap-2 mb-3" href="{% url 'users:home' %}">
-                    <i class="bi bi-rocket-takeoff-fill fs-2 text-primary"></i>
-                    <span class="fs-4 fw-bold text-white">Contract</span>
+    <main class="container-fluid mt-5 pt-0">
+    {% block page_content %}
+    <div class="upload-nav">
+        <div class="container">
+            <div class="d-flex justify-content-center">
+                <a href="{% url 'pages:upload_step1' %}" class="upload-step {% if step == 1 %}active{% endif %}">
+                    <span class="upload-step-number">1</span>
+                    Upload Document
                 </a>
-                <p class="text-white-50 mb-4">AI-powered contract analysis that transforms how businesses manage legal documents, detect risks, and ensure compliance.</p>
-                <div class="d-flex gap-3 mb-3">
-                    <a href="#" class="social-icon" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
-                    <a href="#" class="social-icon" title="Twitter"><i class="fab fa-twitter"></i></a>
-                    <a href="#" class="social-icon" title="Facebook"><i class="fab fa-facebook-f"></i></a>
-                </div>
-            </div>
-            
-            <!-- Contract Services Links -->
-            <div class="col-lg-2 col-md-6">
-                <h5 class="footer-heading mb-4">Contract Services</h5>
-                <ul class="list-unstyled footer-links">
-                    <li><a href="{% url 'pages:contract_upload' %}" class="footer-link"><i class="bi bi-upload me-1 small"></i>Upload Contract</a></li>
-                    <li><a href="{% url 'users:terms_conditions' %}" class="footer-link"><i class="bi bi-search me-1 small"></i>Term Extraction</a></li>
-                    <li><a href="{% url 'users:risk_assessment' %}" class="footer-link"><i class="bi bi-exclamation-triangle me-1 small"></i>Risk Assessment</a></li>
-                    <li><a href="{% url 'users:compliance_check' %}" class="footer-link"><i class="bi bi-check-circle me-1 small"></i>Compliance Check</a></li>
-                    <li><a href="{% url 'users:contract_analytics' %}" class="footer-link"><i class="bi bi-clipboard-data me-1 small"></i>Analytics</a></li>
-                </ul>
-            </div>
-            
-            <!-- Company Links -->
-            <div class="col-lg-2 col-md-6">
-                <h5 class="footer-heading mb-4">Company</h5>
-                <ul class="list-unstyled footer-links">
-                    <li><a href="{% url 'users:about' %}" class="footer-link"><i class="bi bi-info-circle me-1 small"></i>About Us</a></li>
-                    <li><a href="{% url 'users:features' %}" class="footer-link"><i class="bi bi-stars me-1 small"></i>Features</a></li>
-                    <li><a href="{% url 'users:how_it_works' %}" class="footer-link"><i class="bi bi-gear me-1 small"></i>How It Works</a></li>
-                    <li><a href="{% url 'users:contact_us' %}" class="footer-link"><i class="bi bi-envelope me-1 small"></i>Contact Us</a></li>
-                </ul>
-            </div>
-            
-            <!-- Resources Links -->
-            <div class="col-lg-2 col-md-6">
-                <h5 class="footer-heading mb-4">Resources</h5>
-                <ul class="list-unstyled footer-links">
-                    <li><a href="{% url 'users:documentation' %}" class="footer-link"><i class="bi bi-book me-1 small"></i>Documentation</a></li>
-                    <li><a href="{% url 'users:knowledge_base' %}" class="footer-link"><i class="bi bi-lightbulb me-1 small"></i>Knowledge Base</a></li>
-                    <li><a href="{% url 'users:help_center' %}" class="footer-link"><i class="bi bi-question-circle me-1 small"></i>Help Center</a></li>
-                    <li><a href="{% url 'users:sample_contracts' %}" class="footer-link"><i class="bi bi-file-earmark-text me-1 small"></i>Sample Contracts</a></li>
-                </ul>
-            </div>
-            
-            <!-- Legal & Support -->
-            <div class="col-lg-3 col-md-6">
-                <h5 class="footer-heading mb-4">Legal & Support</h5>
-                <ul class="list-unstyled footer-links mb-4">
-                    <li><a href="{% url 'users:terms_conditions' %}" class="footer-link"><i class="bi bi-file-text me-1 small"></i>Terms & Conditions</a></li>
-                    <li><a href="{% url 'users:privacy_policy' %}" class="footer-link"><i class="bi bi-shield-lock me-1 small"></i>Privacy Policy</a></li>
-                    <li><a href="{% url 'users:data_security' %}" class="footer-link"><i class="bi bi-file-earmark-lock me-1 small"></i>Data Security</a></li>
-                    <li><a href="{% url 'users:compliance_check' %}" class="footer-link"><i class="bi bi-patch-check me-1 small"></i>Compliance</a></li>
-                </ul>
-                
-                <!-- Newsletter Subscription -->
-                <h5 class="footer-heading mb-3">Stay Updated</h5>
-                <p class="text-white-50 mb-3 small">Subscribe for contract analysis tips and product updates.</p>
-                <div class="newsletter-form">
-                    <form id="subscribe-form">
-                        {% csrf_token %}
-                        <div class="input-group mb-2">
-                            <input type="email" id="subscribe-email" name="email" class="form-control bg-dark border-secondary text-white" placeholder="Your email address" aria-label="Email address" required>
-                            <button id="subscribe-btn" class="btn btn-primary px-3 fw-medium" type="submit">
-                                <i class="bi bi-arrow-right"></i>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-                
-            </div>
-        </div>
-        
-        <!-- Divider -->
-        <hr class="border-secondary my-4">
-        
-        <!-- Bottom Footer with expanded content -->
-        <div class="row align-items-center">
-            <div class="col-md-4 mb-3 mb-md-0">
-                <p class="text-white-50 mb-0">
-                    © <span id="year"></span> Prompt. All rights reserved.
-                </p>
-            </div>
-            <div class="col-md-8 text-md-end">
-                <div class="d-flex flex-wrap justify-content-md-end justify-content-center gap-3">
-                    <a href="{% url 'users:terms_conditions' %}" class="footer-link small">Terms</a>
-                    <span class="text-secondary">|</span>
-                    <a href="{% url 'users:privacy_policy' %}" class="footer-link small">Privacy</a>
-                    <span class="text-secondary">|</span>
-                    <a href="{% url 'users:security' %}" class="footer-link small">Security</a>
-                    <span class="text-secondary">|</span>
-                    <a href="{% url 'users:contact_us' %}" class="footer-link small">Contact</a>
-                    <span class="text-secondary">|</span>
-                    <a href="{% url 'users:system_status' %}" class="footer-link small">Status</a>
-                </div>
+                <a href="{% url 'pages:upload_step2' %}" class="upload-step {% if step == 2 %}active{% endif %}">
+                    <span class="upload-step-number">2</span>
+                    Configure Analysis
+                </a>
             </div>
         </div>
     </div>
-</footer>
+
+    <div class="upload-container">
+        <div class="upload-progress">
+            <div class="progress-step {% if step >= 1 %}completed{% endif %}">
+                <i class="fas fa-file-upload"></i>
+                <span>Upload</span>
+            </div>
+            <div class="progress-step {% if step >= 2 %}completed{% endif %}">
+                <i class="fas fa-cog"></i>
+                <span>Configure</span>
+            </div>
+        </div>
+
+        <!-- Page specific content goes here -->
+        {% block upload_content %}{% endblock %}
+    </div>
+    {% endblock %}
+</main>
+
+    <!-- Footer Start -->
+    <footer class="footer py-5 bg-dark text-white border-top border-secondary">
+        <div class="container">
+            <!-- Enhanced Footer Section with More Links -->
+            <div class="row g-4 mb-4">
+                <!-- Brand Column -->
+                <div class="col-lg-3 col-md-6">
+                    <a class="footer-brand d-inline-flex align-items-center gap-2 mb-3" href="{% url 'users:home' %}">
+                        <i class="bi bi-rocket-takeoff-fill fs-2 text-primary"></i>
+                        <span class="fs-4 fw-bold text-white">Contract</span>
+                    </a>
+                    <p class="text-white-50 mb-4">AI-powered contract analysis that transforms how businesses manage legal documents, detect risks, and ensure compliance.</p>
+                    <div class="d-flex gap-3 mb-3">
+                        <a href="#" class="social-icon" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="#" class="social-icon" title="Twitter"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="social-icon" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+                    </div>
+                </div>
+                
+                <!-- Contract Services Links -->
+                <div class="col-lg-2 col-md-6">
+                    <h5 class="footer-heading mb-4">Contract Services</h5>
+                    <ul class="list-unstyled footer-links">
+                        <li><a href="{% url 'pages:contract_upload' %}" class="footer-link"><i class="bi bi-upload me-1 small"></i>Upload Contract</a></li>
+                        <li><a href="{% url 'users:terms_conditions' %}" class="footer-link"><i class="bi bi-search me-1 small"></i>Term Extraction</a></li>
+                        <li><a href="{% url 'users:risk_assessment' %}" class="footer-link"><i class="bi bi-exclamation-triangle me-1 small"></i>Risk Assessment</a></li>
+                        <li><a href="{% url 'users:compliance_check' %}" class="footer-link"><i class="bi bi-check-circle me-1 small"></i>Compliance Check</a></li>
+                        <li><a href="{% url 'users:contract_analytics' %}" class="footer-link"><i class="bi bi-clipboard-data me-1 small"></i>Analytics</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Company Links -->
+                <div class="col-lg-2 col-md-6">
+                    <h5 class="footer-heading mb-4">Company</h5>
+                    <ul class="list-unstyled footer-links">
+                        <li><a href="{% url 'users:about' %}" class="footer-link"><i class="bi bi-info-circle me-1 small"></i>About Us</a></li>
+                        <li><a href="{% url 'users:features' %}" class="footer-link"><i class="bi bi-stars me-1 small"></i>Features</a></li>
+                        <li><a href="{% url 'users:how_it_works' %}" class="footer-link"><i class="bi bi-gear me-1 small"></i>How It Works</a></li>
+                        <li><a href="{% url 'users:contact_us' %}" class="footer-link"><i class="bi bi-envelope me-1 small"></i>Contact Us</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Resources Links -->
+                <div class="col-lg-2 col-md-6">
+                    <h5 class="footer-heading mb-4">Resources</h5>
+                    <ul class="list-unstyled footer-links">
+                        <li><a href="{% url 'users:documentation' %}" class="footer-link"><i class="bi bi-book me-1 small"></i>Documentation</a></li>
+                        <li><a href="{% url 'users:knowledge_base' %}" class="footer-link"><i class="bi bi-lightbulb me-1 small"></i>Knowledge Base</a></li>
+                        <li><a href="{% url 'users:help_center' %}" class="footer-link"><i class="bi bi-question-circle me-1 small"></i>Help Center</a></li>
+                        <li><a href="{% url 'users:sample_contracts' %}" class="footer-link"><i class="bi bi-file-earmark-text me-1 small"></i>Sample Contracts</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Legal & Support -->
+                <div class="col-lg-3 col-md-6">
+                    <h5 class="footer-heading mb-4">Legal & Support</h5>
+                    <ul class="list-unstyled footer-links mb-4">
+                        <li><a href="{% url 'users:terms_conditions' %}" class="footer-link"><i class="bi bi-file-text me-1 small"></i>Terms & Conditions</a></li>
+                        <li><a href="{% url 'users:privacy_policy' %}" class="footer-link"><i class="bi bi-shield-lock me-1 small"></i>Privacy Policy</a></li>
+                        <li><a href="{% url 'users:data_security' %}" class="footer-link"><i class="bi bi-file-earmark-lock me-1 small"></i>Data Security</a></li>
+                        <li><a href="{% url 'users:compliance_check' %}" class="footer-link"><i class="bi bi-patch-check me-1 small"></i>Compliance</a></li>
+                    </ul>
+                    
+                    <!-- Newsletter Subscription -->
+                    <h5 class="footer-heading mb-3">Stay Updated</h5>
+                    <p class="text-white-50 mb-3 small">Subscribe for contract analysis tips and product updates.</p>
+                    <div class="newsletter-form">
+                        <form id="subscribe-form" method="post" action="{% url 'users:subscribe_newsletter' %}">
+                            {% csrf_token %}
+                            <div class="input-group mb-2">
+                                <input type="email" id="subscribe-email" name="email" class="form-control bg-dark border-secondary text-white" placeholder="Your email address" aria-label="Email address" required>
+                                <button id="subscribe-btn" class="btn btn-primary px-3 fw-medium" type="submit">
+                                    <i class="bi bi-arrow-right"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                </div>
+            </div>
+            
+            <!-- Divider -->
+            <hr class="border-secondary my-4">
+            
+            <!-- Bottom Footer with expanded content -->
+            <div class="row align-items-center">
+                <div class="col-md-4 mb-3 mb-md-0">
+                    <p class="text-white-50 mb-0">
+                        <!-- Modified to show current year directly from Django or with fallback to JS -->
+                        © <span id="year">{% now "Y" %}</span> Prompt. All rights reserved.
+                    </p>
+                </div>
+                <div class="col-md-8 text-md-end">
+                    <div class="d-flex flex-wrap justify-content-md-end justify-content-center gap-3">
+                        <a href="{% url 'users:terms_conditions' %}" class="footer-link small">Terms</a>
+                        <span class="text-secondary">|</span>
+                        <a href="{% url 'users:privacy_policy' %}" class="footer-link small">Privacy</a>
+                        <span class="text-secondary">|</span>
+                        <a href="{% url 'users:security' %}" class="footer-link small">Security</a>
+                        <span class="text-secondary">|</span>
+                        <a href="{% url 'users:contact_us' %}" class="footer-link small">Contact</a>
+                        <span class="text-secondary">|</span>
+                        <a href="{% url 'users:system_status' %}" class="footer-link small">Status</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
 
 <!-- Back to top -->
 <a href="#" class="btn-back-to-top"><i class="fas fa-arrow-up"></i></a>
@@ -649,9 +791,15 @@
         function setFooterYear() {
             const yearElement = document.getElementById("year");
             if (yearElement) {
-                yearElement.textContent = new Date().getFullYear();
+                // Only set the year if it's not already set by the Django template
+                if (!yearElement.textContent || yearElement.textContent.trim() === "") {
+                    yearElement.textContent = new Date().getFullYear();
+                }
+            } else {
+                console.warn("Year element not found in the DOM");
             }
         }
+        
         
         // Handle dropdown hover effect on desktop
         function handleDropdownHover() {
@@ -856,118 +1004,9 @@ function validateEmail(email) {
     const re = /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
     return re.test(String(email).toLowerCase());
 }
-
-// Handle newsletter subscription
-function handleSubscription() {
-    const subscribeForm = document.getElementById("subscribe-form");
-    const subscribeButton = document.getElementById("subscribe-btn");
-    const emailInput = document.getElementById("subscribe-email");
-    const feedbackDiv = document.getElementById("subscribe-feedback");
-    
-    if (subscribeForm && subscribeButton && emailInput) {
-        subscribeForm.addEventListener("submit", async function(event) {
-            event.preventDefault();
-            
-            // Get email value
-            const email = emailInput.value.trim();
-            
-            // Validate email format
-            if (!validateEmail(email)) {
-                // Show error with SweetAlert
-                Swal.fire({
-                    title: 'Invalid Email',
-                    text: 'Please enter a valid email address.',
-                    icon: 'error',
-                    confirmButtonColor: '#3b82f6'
-                });
-                return;
-            }
-            
-            // Show loading state
-            subscribeButton.disabled = true;
-            subscribeButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-            
-            try {
-                // Get CSRF token
-                const csrftoken = getCsrfToken();
-                
-                // Create form data
-                const formData = new FormData();
-                formData.append('email', email);
-                
-                // Send AJAX request
-                const response = await fetch('/users/subscribe/', {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': csrftoken
-                    },
-                    body: formData
-                });
-                
-                // Parse response
-                const data = await response.json();
-                
-                // Reset button
-                subscribeButton.disabled = false;
-                subscribeButton.innerHTML = '<i class="bi bi-arrow-right"></i>';
-                
-                if (response.ok) {
-                    // Show success message with SweetAlert
-                    Swal.fire({
-                        title: 'Success!',
-                        text: data.message || 'Thank you for subscribing to our newsletter!',
-                        icon: 'success',
-                        confirmButtonColor: '#3b82f6',
-                        timer: 3000,
-                        timerProgressBar: true
-                    });
-                    
-                    // Clear input
-                    emailInput.value = '';
-                    
-                    // Show success message in feedback div
-                    if (feedbackDiv) {
-                        feedbackDiv.innerHTML = `<span class="text-success">${data.message}</span>`;
-                        setTimeout(() => {
-                            feedbackDiv.innerHTML = '';
-                        }, 5000);
-                    }
-                } else {
-                    throw new Error(data.message || 'Subscription failed');
-                }
-            } catch (error) {
-                // Reset button
-                subscribeButton.disabled = false;
-                subscribeButton.innerHTML = '<i class="bi bi-arrow-right"></i>';
-                
-                // Show error with SweetAlert
-                Swal.fire({
-                    title: 'Subscription Failed',
-                    text: error.message || 'An error occurred while subscribing. Please try again.',
-                    icon: 'error',
-                    confirmButtonColor: '#3b82f6'
-                });
-                
-                // Show error in feedback div
-                if (feedbackDiv) {
-                    feedbackDiv.innerHTML = `<span class="text-danger">${error.message}</span>`;
-                    setTimeout(() => {
-                        feedbackDiv.innerHTML = '';
-                    }, 5000);
-                }
-            }
-        });
-    }
-}
-        // Handle window resize for responsive adjustments
-        window.addEventListener('resize', function() {
-            // Re-initialize features that are dependent on screen size
-            handleDropdownHover();
-        });
-
-         // Wait for document to be fully loaded
+    // Wait for document to be fully loaded
     document.addEventListener('DOMContentLoaded', function() {
-        // Get the subscription form
+        // Get the subscription form in the footer
         const subscribeForm = document.getElementById('subscribe-form');
         
         // Only proceed if the form exists
@@ -981,53 +1020,75 @@ function handleSubscription() {
                 const email = document.getElementById('subscribe-email').value;
                 const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
                 
-                // Create a FormData object
-                const formData = new FormData();
-                formData.append('email', email);
-                
                 // Get the submit button
                 const submitBtn = document.getElementById('subscribe-btn');
+                const buttonText = submitBtn.querySelector('.button-text');
+                const spinner = submitBtn.querySelector('.spinner-border') || document.createElement('span');
+                
+                // If spinner doesn't exist yet, create it
+                if (!submitBtn.querySelector('.spinner-border')) {
+                    spinner.className = 'spinner-border spinner-border-sm ms-2';
+                    spinner.setAttribute('role', 'status');
+                    submitBtn.appendChild(spinner);
+                    spinner.style.display = 'none';
+                }
                 
                 // Show loading state
                 submitBtn.disabled = true;
-                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                if (buttonText) buttonText.textContent = 'Processing...';
+                spinner.style.display = 'inline-block';
                 
                 // Send AJAX request
                 fetch('/users/subscribe/', {
                     method: 'POST',
                     headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
                         'X-CSRFToken': csrfToken
                     },
-                    body: formData
+                    body: new URLSearchParams({
+                        'email': email
+                    })
                 })
-                .then(response => response.json())
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
                 .then(data => {
-                    // Reset button
+                    // Reset form
+                    subscribeForm.reset();
+                    
+                    // Reset button state
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<i class="bi bi-arrow-right"></i>';
+                    if (buttonText) buttonText.textContent = 'Subscribe';
+                    spinner.style.display = 'none';
                     
-                    // Show success popup
+                    // Show success popup with SweetAlert2 - exactly like free trial
                     Swal.fire({
-                        title: 'Success!',
-                        text: data.message || 'Thank you for subscribing!',
+                        title: 'Subscription Successful!',
+                        text: data.message || 'Your newsletter subscription has been activated successfully.',
                         icon: 'success',
-                        confirmButtonColor: '#3B82F6'
+                        confirmButtonText: 'Continue',
+                        confirmButtonColor: '#4F46E5',
+                        timer: 5000,
+                        timerProgressBar: true,
+                        allowOutsideClick: false
                     });
-                    
-                    // Clear the input
-                    document.getElementById('subscribe-email').value = '';
                 })
                 .catch(error => {
-                    // Reset button
+                    // Reset button state
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<i class="bi bi-arrow-right"></i>';
+                    if (buttonText) buttonText.textContent = 'Subscribe';
+                    spinner.style.display = 'none';
                     
                     // Show error popup
                     Swal.fire({
-                        title: 'Error',
-                        text: 'Something went wrong. Please try again.',
+                        title: 'Oops!',
+                        text: 'There was an error with your subscription. Please try again.',
                         icon: 'error',
-                        confirmButtonColor: '#3B82F6'
+                        confirmButtonText: 'Try Again',
+                        confirmButtonColor: '#4F46E5'
                     });
                     
                     console.error('Subscription error:', error);

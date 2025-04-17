@@ -74,16 +74,23 @@
         background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
         box-shadow: 0 8px 16px -4px rgba(79, 70, 229, 0.2);
     }
-
+    main.container-fluid.mt-5.pt-2 {
+        margin-top: 3.5rem !important; /* Reduce the top margin */
+        padding-top: 0 !important; /* Remove additional padding */
+    }
+    
     /* Hero Section */
     .hero-gradient {
         background: radial-gradient(50% 50% at 50% 50%, rgba(79, 70, 229, 0.05) 0%, rgba(79, 70, 229, 0) 100%);
     }
 
     .hero-container {
-        position: relative;
-        overflow: hidden;
+        position: relative !important;
+        overflow: visible !important;
+        padding-top: 1rem !important;
+        margin-top: 0 !important;
     }
+    
 
     .hero-shape {
         position: absolute;
@@ -94,14 +101,25 @@
         z-index: -1;
     }
     .hero-section {
-        width: 80%;
-        min-height: 80vh; /* Ensures it takes full screen height */
+        width: 100% !important; /* Ensure full width */
+        min-height: 60vh !important; /* Reduce minimum height */
+        padding-top: 0 !important; /* Remove top padding */
+        margin-top: 0 !important; /* Remove top margin */
         display: flex;
         align-items: center;
         justify-content: center;
         text-align: center;
     }
     
+    section.hero-section.text-center.text-white.pt-5.py-3 {
+        min-height: auto !important;
+        padding-top: 1rem !important;
+        padding-bottom: 1rem !important;
+    }
+
+    #imageCarousel {
+        margin-top: 0 !important;
+    }
 
     .shape-1 {
         height: 300px;
@@ -316,12 +334,79 @@
             padding-top: 2rem;
         }
     }
+
+    /* Responsive form styles */
+#freeTrialForm .input-group {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    width: 100%;
+}
+
+#freeTrialForm input.form-control {
+    flex: 1 1 auto;
+    width: 1%;
+    min-width: 0;
+}
+
+#freeTrialForm button {
+    white-space: nowrap;
+}
+
+/* Medium screens and up (default styling) */
+@media (min-width: 768px) {
+    #freeTrialForm button {
+        padding-left: 1.5rem !important;
+        padding-right: 1.5rem !important;
+    }
+}
+
+/* Small screens */
+@media (max-width: 767.98px) {
+    #freeTrialForm .input-group {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    #freeTrialForm input.form-control,
+    #freeTrialForm button {
+        width: 100%;
+        border-radius: 0.375rem !important;
+    }
+    
+    #freeTrialForm button {
+        padding: 0.5rem 1rem !important;
+        font-size: 0.9rem !important;
+    }
+    
+    #freeTrialForm .button-text {
+        font-size: 0.9rem;
+    }
+}
+
+/* Extra small screens */
+@media (max-width: 575.98px) {
+    #freeTrialForm button {
+        padding: 0.375rem 0.75rem !important;
+        font-size: 0.875rem !important;
+    }
+    
+    #freeTrialForm input.form-control {
+        font-size: 0.875rem;
+        padding: 0.375rem 0.75rem;
+    }
+    
+    #freeTrialForm .form-control-lg {
+        height: auto;
+    }
+}
+
 </style>
 {% endblock %}
 
 {% block page_content %}
 
-<section class="hero-section text-center text-white pt-5 py-3" style="background: linear-gradient(135deg,rgb(130, 126, 191),rgb(162, 178, 173)); min-height: 100px;">
+<section class="hero-section text-center text-white py-5" style="background: linear-gradient(135deg,rgb(130, 126, 191),rgb(162, 178, 173)); min-height: auto;">
     <div class="container">
         <h4 class="display-4 fw-bold animate__animated animate__fadeInDown">AI-POWERED LEGAL ANALYZER</h4>
         <p class="lead animate__animated animate__fadeInUp">
@@ -331,8 +416,8 @@
 </section>
 
 <!-- Hero Section -->
-<section class="hero-section w-100 min-h-screen hero-gradient d-flex align-items-center justify-content-center">
-    <div class="hero-container container position-relative">
+<section class="hero-section w-100 hero-gradient d-flex align-items-center justify-content-center" style="min-height: 70vh; padding-top: 0; margin-top: 0;">
+    <div class="hero-container container position-relative" style="margin-top: 0; padding-top: 0;">
         
         <!-- Background Shapes -->
         <div class="hero-shape shape-1"></div>
@@ -483,8 +568,8 @@
                                        class="form-control form-control-lg shadow-none" 
                                        placeholder="Enter Your Email" 
                                        required>
-                                <button type="submit" class="btn btn-lg px-4" style="background-color: var(--primary); color: white; font-weight: 600;">
-                                    <span class="button-text">Start Free Trial</span>
+                                <button type="submit" class="btn btn-lg" style="background-color: var(--primary); color: white; font-weight: 600;">
+                                    <span class="button-text">Start</span>
                                     <span class="spinner-border spinner-border-sm d-none ms-2" role="status"></span>
                                 </button>
                             </div>

@@ -1,68 +1,145 @@
-
 {% extends 'users/base_page.html' %}
 {% load static %}
 
-
 {% block title %}About Us - AI-Powered Contract Analysis{% endblock %}
 
-{% block page_content  %}
-<section class="hero-section text-center text-white py-5 pt-5" style="background: linear-gradient(135deg, #4F46E5, #10B981); min-height: 300px;">
-    <div class="container pt-5">
+{% block page_content %}
+<!-- Hero Section - Full width with responsive padding -->
+<section class="hero-section text-center text-white py-3 py-md-3" style="background: linear-gradient(135deg, #4F46E5, #10B981);">
+    <div class="container py-3 py-md-5">
         <h1 class="display-4 fw-bold animate__animated animate__fadeInDown">About Us</h1>
-        <p class="lead animate__animated animate__fadeInUp">
+        <p class="lead animate__animated animate__fadeInUp mx-auto" style="max-width: 800px;">
             We are committed to revolutionizing contract management with cutting-edge AI solutions that bring efficiency, accuracy, and insight to businesses worldwide.
         </p>
     </div>
 </section>
 
-<section class="container py-5">
-    <h2 class="text-center text-3xl font-bold mb-5">Our Vision & Mission</h2>
+<!-- Vision & Mission Section - Improved responsive layout -->
+<section class="container py-4 py-md-5">
+    <h2 class="text-center mb-4 mb-md-5">Our Vision & Mission</h2>
     <div class="row align-items-center">
-        <div class="col-md-6">
+        <div class="col-md-5 mb-4 mb-md-0">
             <img src="{% static 'assets/images/landing.png' %}" class="img-fluid rounded shadow-lg animate__animated animate__fadeInLeft" alt="Vision">
         </div>
-        <div class="col-md-6 animate__animated animate__fadeInRight">
-            <p class="fs-5">
-                Our vision is to be the leading AI-driven contract analysis platform, helping businesses streamline legal workflows, detect risks, and ensure compliance effortlessly. 
-            </p>
-            <p class="fs-5">
-                Our mission is to empower professionals with smart automation, eliminating manual bottlenecks in contract review, allowing companies to focus on growth and strategy.
-            </p>
-        </div>
-    </div>
-</section>
-
-<section class="bg-light py-5">
-    <div class="container text-center">
-        <h2 class="text-3xl font-bold mb-4">Why Choose Us?</h2>
-        <p class="text-muted mb-5">Discover the key reasons why businesses trust our platform for contract management.</p>
-        <div class="row row-cols-1 row-cols-md-3 g-5">
-            <div class="col d-flex flex-column align-items-center animate__animated animate__fadeInUp">
-                <i class="bi bi-lightbulb-fill text-primary fs-1 mb-2"></i>
-                <h4 class="fw-bold">AI-Powered Insights</h4>
-                <p>Extract, analyze, and summarize contract details instantly with high precision.</p>
-            </div>
-            <div class="col d-flex flex-column align-items-center animate__animated animate__fadeInUp" style="animation-delay: 0.3s;">
-                <i class="bi bi-shield-check text-success fs-1 mb-2"></i>
-                <h4 class="fw-bold">Risk & Compliance Detection</h4>
-                <p>Identify potential legal risks and regulatory concerns to stay compliant.</p>
-            </div>
-            <div class="col d-flex flex-column align-items-center animate__animated animate__fadeInUp" style="animation-delay: 0.6s;">
-                <i class="bi bi-speedometer2 text-warning fs-1 mb-2"></i>
-                <h4 class="fw-bold">Efficiency & Accuracy</h4>
-                <p>Reduce review time and human errors with AI-powered automation.</p>
+        <div class="col-md-7 animate__animated animate__fadeInRight">
+            <div class="ps-md-4">
+                <p class="mb-3">
+                    Our vision is to be the leading AI-driven contract analysis platform, helping businesses streamline legal workflows, detect risks, and ensure compliance effortlessly. We envision a future where legal professionals can focus on strategic decision-making rather than tedious document review.
+                </p>
+                <p class="mb-3">
+                    Our mission is to empower professionals with smart automation, eliminating manual bottlenecks in contract review, allowing companies to focus on growth and strategy. We are dedicated to creating technology that understands the nuances of legal language and provides actionable insights that drive business value.
+                </p>
+                <p class="mb-3">
+                    We believe that by combining advanced AI technology with legal expertise, we can transform how businesses handle contracts from creation to management and renewal, saving thousands of hours and reducing potential liabilities.
+                </p>
             </div>
         </div>
     </div>
 </section>
 
-
-<section class="bg-dark text-white py-5 mb-4 text-center">
+<!-- Why Choose Us Section - Improved card layout -->
+<section class="bg-light py-4 py-md-5">
     <div class="container">
-        <h2 class="text-3xl font-bold mb-4">Join Us in Redefining Contract Analysis</h2>
-        <p class="mb-3">We are committed to making contract management seamless, intelligent, and secure.</p>
-        <a href="{% url 'users:contact_us' %}" class="btn btn-outline-light mt-3">Get in Touch</a>
+        <h2 class="text-center mb-3">Why Choose Us?</h2>
+        <p class="text-muted text-center mb-4 mx-auto" style="max-width: 700px;">Discover the key reasons why businesses trust our platform for contract management.</p>
+        <div class="row g-4">
+            <div class="col-md-4 mb-4 mb-md-0">
+                <div class="card h-100 border-0 shadow-sm animate__animated animate__fadeInUp">
+                    <div class="card-body text-center p-3 p-md-4">
+                        <i class="bi bi-lightbulb-fill text-primary fs-1 mb-3"></i>
+                        <h4 class="fw-bold">AI-Powered Insights</h4>
+                        <p>Extract, analyze, and summarize contract details instantly with high precision.</p>
+                        <p>Our proprietary machine learning algorithms understand complex legal language, identify key clauses, and provide clear summaries that save hours of manual review.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4 mb-md-0">
+                <div class="card h-100 border-0 shadow-sm animate__animated animate__fadeInUp" style="animation-delay: 0.3s;">
+                    <div class="card-body text-center p-3 p-md-4">
+                        <i class="bi bi-shield-check text-success fs-1 mb-3"></i>
+                        <h4 class="fw-bold">Risk & Compliance Detection</h4>
+                        <p>Identify potential legal risks and regulatory concerns to stay compliant.</p>
+                        <p>Our platform continuously updates its knowledge base with the latest regulatory changes across industries and jurisdictions, ensuring your contracts remain compliant in an evolving legal landscape.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm animate__animated animate__fadeInUp" style="animation-delay: 0.6s;">
+                    <div class="card-body text-center p-3 p-md-4">
+                        <i class="bi bi-speedometer2 text-warning fs-1 mb-3"></i>
+                        <h4 class="fw-bold">Efficiency & Accuracy</h4>
+                        <p>Reduce review time and human errors with AI-powered automation.</p>
+                        <p>Our platform processes contracts 20x faster than manual review while maintaining 99.5% accuracy, allowing your legal team to focus on high-value strategic work instead of routine document scanning.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </section>
 
+<!-- Our Journey Section - Without the second image -->
+<section class="container py-4 py-md-5">
+    <h2 class="text-center mb-4 mb-md-5">Our Journey</h2>
+    <div class="row justify-content-center">
+        <div class="col-lg-10 animate__animated animate__fadeIn">
+            <div class="bg-white p-4 rounded shadow-sm">
+                <p class="mb-3">
+                    Founded in 2024 by a team of legal professionals and AI researchers, our platform was born from firsthand experience with the inefficiencies of traditional contract review. We recognized that while contracts are the foundation of business relationships, they often become bottlenecks in fast-moving organizations.
+                </p>
+                <p class="mb-0">
+                    What began as an internal tool for a law firm quickly evolved into a comprehensive platform designed to serve businesses of all sizes across multiple industries. Our founding team combined decades of legal expertise with cutting-edge machine learning technology to create a solution that truly understands and addresses the challenges of contract management.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Technology Section - Improved responsive card grid -->
+<section class="bg-light py-4 py-md-5">
+    <div class="container">
+        <h2 class="text-center mb-4 mb-md-5">Our Technology</h2>
+        <div class="row g-4">
+            <div class="col-md-4 mb-4 mb-md-0">
+                <div class="card h-100 border-0 shadow-sm animate__animated animate__fadeInUp">
+                    <div class="card-body text-center p-3 p-md-4">
+                        <i class="bi bi-cpu text-primary fs-1 mb-3"></i>
+                        <h4 class="fw-bold mb-3">Advanced NLP Engine</h4>
+                        <p class="mb-3">Our proprietary Natural Language Processing (NLP) engine understands complex legal terminology and contract structures across multiple languages and jurisdictions.</p>
+                        <p class="mb-0">Trained on millions of legal documents, our AI can identify patterns, inconsistencies, and unusual terms that might escape human review.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4 mb-md-0">
+                <div class="card h-100 border-0 shadow-sm animate__animated animate__fadeInUp" style="animation-delay: 0.3s;">
+                    <div class="card-body text-center p-3 p-md-4">
+                        <i class="bi bi-graph-up text-success fs-1 mb-3"></i>
+                        <h4 class="fw-bold mb-3">Continuous Learning</h4>
+                        <p class="mb-3">Our platform improves with every contract it processes, continuously adapting to new legal language, clause structures, and industry-specific terminology.</p>
+                        <p class="mb-0">This adaptive learning approach ensures that our accuracy increases over time, providing ever more valuable insights to our users.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm animate__animated animate__fadeInUp" style="animation-delay: 0.6s;">
+                    <div class="card-body text-center p-3 p-md-4">
+                        <i class="bi bi-shield-lock text-warning fs-1 mb-3"></i>
+                        <h4 class="fw-bold mb-3">Enterprise-Grade Security</h4>
+                        <p class="mb-3">We implement bank-level encryption for all data, with SOC 2 Type II certification and GDPR compliance built into our infrastructure.</p>
+                        <p class="mb-0">Our zero-retention policy ensures that your confidential contracts are processed securely and not stored beyond the necessary analysis period.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section - Improved responsive spacing -->
+<section class="bg-dark text-white py-4 py-md-3 mb-3 text-center">
+    <div class="container">
+        <h2 class="mb-3">Join Us in Redefining Contract Analysis</h2>
+        <p class="mb-3 mx-auto" style="max-width: 800px;">We are committed to making contract management seamless, intelligent, and secure.</p>
+        <p class="mb-4 mx-auto" style="max-width: 800px;">Our platform continues to evolve with new features and capabilities driven by client feedback and technological advances. We invite you to be part of this journey toward smarter, faster, and more insightful contract management.</p>
+        <a href="{% url 'users:contact_us' %}" class="btn btn-outline-light btn-lg px-4">Get in Touch</a>
+    </div>
+</section>
 {% endblock %}

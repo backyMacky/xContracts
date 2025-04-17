@@ -1,0 +1,348 @@
+/* Enhanced Navigation Bar Styling - Complete Version */
+.navbar-custom {
+    background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    padding: 0.75rem 0;
+    transition: all 0.3s ease;
+}
+
+/* Brand logo styling */
+.navbar-brand {
+    font-size: 1.5rem;
+    font-weight: 700;
+    transition: transform 0.3s ease;
+}
+
+.navbar-brand:hover {
+    transform: translateY(-2px);
+}
+
+/* Main navigation links */
+.navbar-custom .nav-link {
+    color: rgba(255, 255, 255, 0.9) !important;
+    padding: 0.5rem 1rem;
+    border-radius: 0.25rem;
+    font-weight: 500;
+    position: relative;
+    transition: all 0.2s ease;
+}
+
+.navbar-custom .nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 0;
+    height: 2px;
+    background: white;
+    transition: all 0.3s ease;
+    transform: translateX(-50%);
+}
+
+.navbar-custom .nav-link:hover {
+    color: #ffffff !important;
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.navbar-custom .nav-link:hover::after {
+    width: 60%;
+}
+
+.navbar-custom .nav-link.active {
+    color: #ffffff !important;
+    font-weight: 600;
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.navbar-custom .nav-link.active::after {
+    width: 60%;
+}
+
+/* Dropdown menus */
+.dropdown-menu-dark {
+    background: rgba(13, 20, 36, 0.95);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    border-radius: 0.5rem;
+    padding: 0.5rem;
+    margin-top: 0.5rem;
+    animation: fadeIn 0.3s ease;
+}
+
+.dropdown-item {
+    color: rgba(255, 255, 255, 0.8);
+    border-radius: 0.25rem;
+    padding: 0.6rem 1rem;
+    transition: all 0.2s ease;
+}
+
+.dropdown-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    transform: translateX(3px);
+}
+
+.dropdown-divider {
+    border-color: rgba(255, 255, 255, 0.1);
+    margin: 0.5rem 0;
+}
+
+/* User avatar placeholder */
+.avatar-placeholder {
+    width: 32px;
+    height: 32px;
+    background-color: rgba(255, 255, 255, 0.2);
+    color: white;
+    font-size: 1rem;
+}
+
+/* Buttons styling */
+.btn-outline-light {
+    border-width: 2px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.btn-outline-light:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.btn-light {
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-light:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Mobile menu toggle button */
+.navbar-toggler {
+    color: white;
+    border: none;
+    padding: 0.5rem;
+}
+
+.navbar-toggler:focus {
+    box-shadow: none;
+}
+
+/* Animation keyframes */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Media queries for responsive design */
+@media (max-width: 992px) {
+    .navbar-custom {
+        padding: 0.5rem 0;
+    }
+    
+    .navbar-collapse {
+        background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+        border-radius: 0 0 1rem 1rem;
+        box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+        padding: 1rem;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        z-index: 1000;
+    }
+    
+    .navbar-custom .nav-link {
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.25rem;
+    }
+    
+    .dropdown-menu-dark {
+        position: static;
+        width: 100%;
+        margin-top: 0;
+        margin-bottom: 0.5rem;
+        padding: 0.5rem;
+        background: rgba(26, 35, 126, 0.5);
+        border: none;
+        box-shadow: none;
+    }
+
+    /* Additional styling for mobile */
+    .navbar-nav .dropdown-menu {
+        padding-left: 1rem;
+    }
+
+    .user-dropdown .dropdown-menu {
+        position: absolute;
+        width: auto;
+    }
+}
+
+/* Add spacing for main content after fixed navbar */
+body {
+    padding-top: 4.5rem;
+}
+
+@media (max-width: 576px) {
+    .navbar-brand {
+        font-size: 1.2rem;
+    }
+    
+    .navbar-brand i {
+        font-size: 1.5rem;
+    }
+    
+    .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.75rem;
+    }
+}
+
+/* Improved transition effects for smooth mobile menu */
+.navbar-collapse {
+    transition: all 0.3s ease-in-out;
+}
+
+.navbar-collapse.collapsing {
+    height: auto;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+/* Hover effects and active state for mobile */
+@media (max-width: 992px) {
+    .navbar-custom .nav-link:hover,
+    .navbar-custom .nav-link.active {
+        background-color: rgba(255, 255, 255, 0.15);
+        border-radius: 0.5rem;
+        padding-left: 1.5rem;
+    }
+    
+    .navbar-custom .nav-link:hover::after,
+    .navbar-custom .nav-link.active::after {
+        width: 0; /* Disable underline effect on mobile */
+    }
+    
+    .dropdown-item:hover {
+        transform: translateX(5px);
+    }
+}
+
+/* Improved dropdown animation */
+.dropdown-menu.show {
+    animation: slideDown 0.3s ease forwards;
+}
+
+@keyframes slideDown {
+    from { 
+        opacity: 0; 
+        transform: translateY(-10px); 
+    }
+    to { 
+        opacity: 1; 
+        transform: translateY(0); 
+    }
+}
+
+/* Add notification indicator for navbar items */
+.notification-indicator {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #ff5252;
+    border: 2px solid #1a237e;
+}
+
+/* Navbar shadow on scroll */
+.navbar-custom.scrolled {
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    padding: 0.5rem 0;
+}
+
+/* Theme toggle button in navbar */
+.theme-toggle-btn {
+    background: none;
+    border: none;
+    color: white;
+    padding: 0.25rem 0.5rem;
+    border-radius: 50%;
+    transition: all 0.3s ease;
+}
+
+.theme-toggle-btn:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+    transform: rotate(45deg);
+}
+
+/* Add glossy effect to navbar */
+.navbar-custom::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent);
+}
+
+/* Ripple effect for buttons */
+.btn {
+    position: relative;
+    overflow: hidden;
+}
+
+.ripple-effect {
+    position: absolute;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.7);
+    pointer-events: none;
+    transform: scale(0);
+    animation: ripple 0.6s linear;
+}
+
+@keyframes ripple {
+    to {
+        transform: scale(4);
+        opacity: 0;
+    }
+}
+
+/* Fix for dropdown position in user menu */
+.dropdown-menu-end {
+    right: 0;
+    left: auto;
+}
+
+/* Ensure proper spacing in dropdown items with icons */
+.dropdown-item i {
+    width: 1.5rem;
+    text-align: center;
+    margin-right: 0.5rem;
+}
+
+/* Add transition for active menu items */
+.navbar-custom .nav-item {
+    position: relative;
+}
+
+/* Extra small devices adjustments */
+@media (max-width: 375px) {
+    .navbar-brand {
+        font-size: 1rem;
+    }
+    
+    .navbar-brand i {
+        font-size: 1.2rem;
+    }
+    
+    .btn-sm {
+        padding: 0.2rem 0.4rem;
+        font-size: 0.7rem;
+    }
+}

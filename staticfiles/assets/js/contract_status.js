@@ -93,115 +93,168 @@ const ContractStatus = {
         console.log("ContractStatus: Navigation setup complete");
     },
     
-    // Handle next button click
-    handleNextClick: function(event) {
-        const button = this;
-        const contractId = window.CONTRACT_ID;
-        
-        // Log click event
-        TransitionLogger.logEvent('button_clicked', { 
-            contractId: contractId,
-            currentUrl: window.location.href,
-            targetUrl: button.getAttribute("href")
+    // Handle next button click with better WebSocket handling
+handleNextClick: function(event) {
+    const button = this;
+    const contractId = window.CONTRACT_ID;
+    
+    // Log click event
+    TransitionLogger.logEvent('button_clicked', { 
+        contractId: contractId,
+        currentUrl: window.location.href,
+        targetUrl: button.getAttribute("href")
+    });
+    
+    console.log("[ContractStatus] Next button clicked, validating contract ID:", contractId);
+    
+    if (!contractId) {
+        TransitionLogger.logEvent('error', {
+            message: 'No contract ID found',
+            location: window.location.pathname
         });
-        
-        console.log("[ContractStatus] Next button clicked, validating contract ID:", contractId);
-        
-        if (!contractId) {
-            TransitionLogger.logEvent('error', {
-                message: 'No contract ID found',
-                location: window.location.pathname
-            });
-            console.error("ContractStatus: No contract ID found");
-            // Don't proceed with navigation
-            event.preventDefault();
-            return;
-        }
-        
-        // Start validating the contract before navigation
-        TransitionLogger.logEvent('validation_started', { contractId: contractId });
-        
-        // Prevent default navigation for now
+        console.error("ContractStatus: No contract ID found");
+        // Don't proceed with navigation
         event.preventDefault();
-        
-        // Show loading indicator
-        button.classList.add("loading");
-        
-        // If websocket connection exists, prepare it for navigation
-        this.prepareWebSocketForNavigation();
-        
-        // Validate contract
-        ContractStatus.validateContract(contractId)
-            .then(isValid => {
-                if (isValid) {
-                    // Contract is valid, proceed with navigation
-                    TransitionLogger.logEvent('navigation_authorized', { 
-                        contractId: contractId,
+        return;
+    }
+    
+    // Start validating the contract before navigation
+    TransitionLogger.logEvent('validation_started', { contractId: contractId });
+    
+    // Prevent default navigation for now
+    event.preventDefault();
+    
+    // Show loading indicator
+    button.classList.add("loading");
+    
+    // If websocket connection exists, prepare it for navigation
+    this.prepareWebSocketForNavigation();
+    
+    // Validate contract
+    ContractStatus.validateContract(contractId)
+        .then(isValid => {
+            if (isValid) {
+                // Contract is valid, proceed with navigation
+                TransitionLogger.logEvent('navigation_authorized', { 
+                    contractId: contractId,
+                    destination: button.getAttribute("href")
+                });
+                
+                // Store current page in localStorage for reference
+                localStorage.setItem('last_page', window.location.pathname);
+                
+                // Ensure WebSocket is properly closed before navigation
+                return this.finalizeWebSocketForNavigation().then(() => {
+                    // Navigate to the target page
+                    TransitionLogger.logEvent('navigation_starting', {
                         destination: button.getAttribute("href")
                     });
-                    
-                    // Store current page in localStorage for reference
-                    localStorage.setItem('last_page', window.location.pathname);
-                    
-                    // Ensure WebSocket is properly closed before navigation
-                    this.finalizeWebSocketForNavigation();
-                    
-                    // Apply a small delay to ensure WebSocket cleanup completes
-                    setTimeout(() => {
-                        // Navigate to the target page
-                        window.location.href = button.getAttribute("href");
-                    }, 100);
-                } else {
-                    // Contract validation failed
-                    TransitionLogger.logEvent('validation_failed', { contractId: contractId });
-                    button.classList.remove("loading");
-                    console.error("ContractStatus: Contract validation failed");
-                }
-            })
-            .catch(error => {
-                // Error during validation
-                TransitionLogger.logEvent('validation_error', { 
-                    contractId: contractId,
-                    error: error.message
+                    window.location.href = button.getAttribute("href");
                 });
+            } else {
+                // Contract validation failed
+                TransitionLogger.logEvent('validation_failed', { contractId: contractId });
                 button.classList.remove("loading");
-                console.error("ContractStatus: Error validating contract:", error);
+                console.error("ContractStatus: Contract validation failed");
+                return Promise.resolve();
+            }
+        })
+        .catch(error => {
+            // Error during validation
+            TransitionLogger.logEvent('validation_error', { 
+                contractId: contractId,
+                error: error.message
             });
+            button.classList.remove("loading");
+            console.error("ContractStatus: Error validating contract:", error);
+            return Promise.resolve();
+        });
     },
     
     // Prepare WebSocket for navigation to avoid 502 errors
     prepareWebSocketForNavigation: function() {
         // Signal to WebSocket manager that navigation is about to happen
-        if (window.wsManager && typeof window.wsManager.close === 'function') {
+        if (window.wsManager) {
             console.log("[ContractStatus] Preparing WebSocket for navigation");
-            // Set the navigation flag but don't close yet to allow pending operations to complete
-            window.wsManager.isNavigating = true;
-        }
-    },
-    
-    // Finalize WebSocket before actual navigation
-    finalizeWebSocketForNavigation: function() {
-        // Actually close the WebSocket connection cleanly
-        if (window.wsManager && typeof window.wsManager.close === 'function') {
-            console.log("[ContractStatus] Closing WebSocket before navigation");
-            window.wsManager.close(true);
             
-            // Log the WebSocket state
-            if (window.wsManager.getState) {
-                const state = window.wsManager.getState();
-                TransitionLogger.logEvent('websocket_closed', { 
-                    state: state,
-                    forNavigation: true
+            // Set the navigation flag but don't close yet to allow pending operations to complete
+            if (typeof window.wsManager.isNavigating !== 'undefined') {
+                window.wsManager.isNavigating = true;
+            }
+            
+            // Use WebSocketFactory cleanup if available
+            if (window.WebSocketFactory && typeof window.WebSocketFactory.cleanup === 'function') {
+                // This is the proper way to clean up before navigation
+                TransitionLogger.logEvent('websocket_preparation', {
+                    message: "Using WebSocketFactory cleanup"
                 });
             }
         }
     },
     
+    // Finalize WebSocket before actual navigation
+    finalizeWebSocketForNavigation: function() {
+        return new Promise(resolve => {
+            // Actually close the WebSocket connection cleanly
+            if (window.wsManager && typeof window.wsManager.close === 'function') {
+                console.log("[ContractStatus] Closing WebSocket before navigation");
+                
+                try {
+                    // Set the navigation flag
+                    if (typeof window.wsManager.isNavigating !== 'undefined') {
+                        window.wsManager.isNavigating = true;
+                    }
+                    
+                    // First check if WebSocketFactory is available for proper cleanup
+                    if (window.WebSocketFactory && typeof window.WebSocketFactory.cleanup === 'function') {
+                        window.WebSocketFactory.cleanup();
+                        TransitionLogger.logEvent('websocket_cleanup', {
+                            method: "WebSocketFactory.cleanup()"
+                        });
+                    } else {
+                        // Fall back to direct close method
+                        window.wsManager.close(true);
+                    }
+                    
+                    // Log the WebSocket state
+                    if (window.wsManager.getState) {
+                        const state = window.wsManager.getState();
+                        TransitionLogger.logEvent('websocket_closed', { 
+                            state: state,
+                            forNavigation: true
+                        });
+                    }
+                    
+                    // Remove WebSocket manager reference
+                    TransitionLogger.logEvent('websocket_cleanup', {
+                        message: "Removing WebSocket manager reference"
+                    });
+                    
+                    // Give time for close event to be sent before navigation
+                    setTimeout(() => {
+                        // Final cleanup
+                        window.wsManager = null;
+                        resolve();
+                    }, 100);
+                } catch (e) {
+                    console.error("[ContractStatus] Error closing WebSocket:", e);
+                    TransitionLogger.logEvent('websocket_error', {
+                        message: "Error closing WebSocket",
+                        error: e.message
+                    });
+                    // Continue with navigation even if there's an error
+                    resolve();
+                }
+            } else {
+                resolve();
+            }
+        });
+    },
     // Validate contract with server
     validateContract: function(contractId) {
         return new Promise((resolve, reject) => {
             // Make API call to validate contract
-            fetch(`/api/contracts/${contractId}/validate/`)
+            fetch(`/pages/contracts/${contractId}/status/`)
                 .then(response => {
                     if (!response.ok) {
                         throw new Error(`Server returned ${response.status}`);
@@ -212,10 +265,11 @@ const ContractStatus = {
                     TransitionLogger.logEvent('validation_response', { 
                         contractId: contractId,
                         status: data.status,
-                        isValid: data.isValid
+                        isValid: data.status === 'success' 
                     });
                     
-                    resolve(data.isValid);
+                    // Consider contract valid if server returned success status
+                    resolve(data.status === 'success');
                 })
                 .catch(error => {
                     TransitionLogger.logEvent('validation_request_error', { 
@@ -253,25 +307,4 @@ window.addEventListener('beforeunload', () => {
     
     // Force save to storage
     TransitionLogger.saveToStorage();
-});
-
-// Set up WebSocket listener for response if not already set up
-if (window.wsManager && !window.chatListenerSetup) {
-    ContractDebug.log('CHAT', 'Setting up WebSocket chat listener');
-    window.wsManager.on('message', function(data) {
-        ContractDebug.log('CHAT', 'WebSocket message received', data);
-        
-        // Handle chat response
-        if (data.type === 'chat_reply' || data.type === 'chat_message') {
-            // Remove typing indicator if it exists
-            const typingIndicator = document.querySelector('.typing-indicator');
-            if (typingIndicator) typingIndicator.remove();
-            
-            // Add AI response
-            if (data.message || data.reply) {
-                addChatMessage(data.message || data.reply, 'ai');
-            }
-        }
-    });
-    window.chatListenerSetup = true;
-} 
+}); 

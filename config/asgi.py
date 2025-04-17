@@ -1,17 +1,22 @@
 import os
 from django.core.asgi import get_asgi_application
 from channels.routing import ProtocolTypeRouter, URLRouter
-from rizz.routing import websocket_urlpatterns  # Import centralized WebSocket routes
 from channels.auth import AuthMiddlewareStack
 
-# Now it matches wsgi.py settings
+# Set Django settings module
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.production')
 
+# Initialize Django ASGI application early to ensure the AppRegistry is populated
+django_asgi_app = get_asgi_application()
+
+# Import WebSocket routes after Django is initialized
+from rizz.routing import websocket_urlpatterns
+
 application = ProtocolTypeRouter({
-    "http": get_asgi_application(),
+    "http": django_asgi_app,
     "websocket": AuthMiddlewareStack(
         URLRouter(
-            websocket_urlpatterns  # Single WebSocket entry point for all apps
+            websocket_urlpatterns
         )
     ),
 })

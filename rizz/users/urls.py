@@ -1,5 +1,4 @@
-
-from django.urls import path
+from django.urls import path, reverse_lazy
 from django.contrib.auth import views as auth_views
 from rizz.pages.views import ContractAnalyticsView
 from rizz.users.views import (
@@ -15,7 +14,7 @@ from rizz.users.views import (
     AdminProfileUpdateView, TrialSessionView, UserProfileView, UserSettingsView
 )
 
-#Name of the installed app
+# Name of the installed app
 app_name = 'users'
 
 urlpatterns = [
@@ -27,9 +26,6 @@ urlpatterns = [
     path('signup/', CustomSignUpView.as_view(), name='signup'),
     path('logout/', LogoutView.as_view(), name='logout'),
 
-    # Subscription URL
-    path('subscribe/', SubscribeNewsletterView.as_view(), name='subscribe_newsletter'), 
-    
     path('how-it-works/', HowItWorksView.as_view(), name='how_it_works'),
     path('features/', FeaturesView.as_view(), name='features'),
     path('about/', AboutPageView.as_view(), name='about'),
@@ -55,6 +51,9 @@ urlpatterns = [
     path('profile/<int:pk>/', UserDetailView.as_view(), name='user_detail'),
     path('profile/update/', ProfileUpdateView.as_view(), name='profile_update'),
      
+    # User settings
+    path('settings/', UserSettingsView.as_view(), name='user_settings'),
+    
     # Admin management
     path('admin/manage/', ManageAdminsView.as_view(), name='manage_admins'),
 
@@ -62,12 +61,12 @@ urlpatterns = [
     path('password_change/', auth_views.PasswordChangeView.as_view(template_name='users/password_change_form.html'), name='password_change'),
     path('password_change/done/', auth_views.PasswordChangeDoneView.as_view(template_name='users/password_change_done.html'), name='password_change_done'),
     path('admin/manage/', ManageAdminsView.as_view(), name='manage_admins'),
-    path('password_reset/', auth_views.PasswordResetView.as_view(template_name='users/password_reset_form.html'), name='password_reset'),
-    path('password_reset/done/', auth_views.PasswordResetDoneView.as_view(template_name='users/password_reset_done.html'), name='password_reset_done'),
-    path('reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(template_name='users/password_reset_confirm.html'), name='password_reset_confirm'),
-    path('reset/done/', auth_views.PasswordResetCompleteView.as_view(template_name='users/password_reset_complete.html'), name='password_reset_complete'),
+    path('password_reset/', auth_views.PasswordResetView.as_view(template_name='users/password_reset_form.html',success_url=reverse_lazy('users:password_reset_done'),email_template_name='registration/password_reset_email.html',subject_template_name='registration/password_reset_subject.txt',), name='password_reset'),
 
-    
+    path('password_reset/done/', auth_views.PasswordResetDoneView.as_view(template_name='users/password_reset_done.html',), name='password_reset_done'),
+    path('reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(template_name='users/password_reset_confirm.html',success_url=reverse_lazy('users:password_reset_complete'),), name='password_reset_confirm'),
+    path('reset/done/', auth_views.PasswordResetCompleteView.as_view(template_name='users/password_reset_complete.html',), name='password_reset_complete'),
+
     path('start-free-trial/', StartFreeTrialView.as_view(), name='start_free_trial'),
     path('emails/manage/', ManageEmailsView.as_view(), name='manage_emails'),
     path('emails/update/<int:pk>/', UpdateEmailView.as_view(), name='update_email'),
@@ -85,9 +84,8 @@ urlpatterns = [
 
     # Resources URLs
     path('sample-contracts/', SampleContractsView.as_view(), name='sample_contracts'),
-    path('settings/', UserSettingsView.as_view(), name='user_settings'),
+    
+    # Contract History
     path('contract-history/', ContractHistoryView.as_view(), name='contract_history'),
     path('analytics/', ContractAnalyticsView.as_view(), name='contract_analytics'),
-
 ]
-

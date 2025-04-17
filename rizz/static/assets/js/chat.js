@@ -1,14 +1,17 @@
-// Debug module for logging
-const debug = {
-    enabled: true,
-    log: function(category, message, data) {
-        if (!this.enabled) return;
-        console.log(`[${category}] ${message}`, data || '');
-    },
-    error: function(category, message, error) {
-        console.error(`[${category}] ${message}`, error || '');
+/**
+ * Improved Chat Functionality
+ * 
+ * This module fixes the issue with duplicate messages and improves the connection
+ * status indicator visibility.
+ */
+
+// Initialize chat when DOM content is loaded
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize chat if chat elements exist
+    if (hasChatElements()) {
+        initializeChatSystem();
     }
-};
+});
 
 // Function to check if chat elements exist
 function hasChatElements() {
@@ -18,144 +21,292 @@ function hasChatElements() {
     return !!(chatForm && messagesContainer && userInput);
 }
 
-// Function to extract contract ID from URL
-function extractContractIdFromUrl() {
-    debug.log('CHAT', 'Attempting to extract contract ID from URL');
-    const matches = window.location.pathname.match(/\/contracts\/(\d+)/);
-    if (matches) {
-        debug.log('CHAT', 'Extracted contract ID from URL path', matches[1]);
-        return matches[1];
+// Initialize the chat system with better UI and fixed duplicate messages
+function initializeChatSystem() {
+    console.log('Initializing chat system');
+    
+    // Get contract ID
+    const contractId = resolveContractId();
+    if (!contractId) {
+        console.error('Contract ID not found - cannot initialize chat');
+        showErrorMessage('Could not initialize chat - missing contract ID');
+        return;
     }
-    return null;
+    
+    // Initialize WebSocket manager with better options
+    window.wsManager = WebSocketFactory.getInstance(contractId, {
+        autoConnect: true,
+        reconnectOnFailure: true,
+        reconnectInterval: 3000,
+        maxReconnectAttempts: 2,
+        heartbeatEnabled: true,
+        heartbeatInterval: 30000 // 30 seconds
+    });
+    
+    // Get DOM elements
+    const chatForm = document.getElementById('context-form');
+    const userInput = document.getElementById('user-message');
+    const messagesContainer = document.getElementById('chat-messages');
+    const submitButton = chatForm.querySelector('button[type="submit"]');
+    
+    // Add connection status indicator with better visibility
+    addConnectionStatusIndicator(messagesContainer);
+    
+    // Set up WebSocket event handlers
+    wsManager.on('connected', function() {
+        console.log('WebSocket connected successfully');
+        updateConnectionStatus('connected');
+        enableChatInterface();
+        
+        // Show welcome message only if there are no existing messages
+        // FIX: Check for .welcome-message to avoid duplicate welcome messages
+        const hasWelcomeMessage = messagesContainer.querySelector('.welcome-message');
+        const hasUserMessages = messagesContainer.querySelector('.user-message');
+        if (!hasWelcomeMessage && !hasUserMessages) {
+            showWelcomeMessage();
+        }
+    });
+    
+    wsManager.on('disconnected', function() {
+        console.log('WebSocket disconnected');
+        updateConnectionStatus('disconnected');
+        
+        // Don't disable interface - we'll use fallback instead
+        window.chatUsingFallback = true;
+    });
+    
+    wsManager.on('message', function(data) {
+        console.log('Message received:', data);
+        removeTypingIndicator();
+        
+        // Process the message response
+        // FIX: This prevents adding duplicate messages to the chat
+        if ((data.type === 'chat_reply' || data.type === 'chat_message') && 
+            (data.message || data.reply)) {
+            
+            const messageContent = data.message || data.reply;
+            
+            // Check if this message is already displayed (prevent duplicates)
+            const lastAssistantMessage = messagesContainer.querySelector('.ai-message:last-child .message-text');
+            if (!lastAssistantMessage || lastAssistantMessage.textContent !== messageContent) {
+                addMessageToChat(messageContent, 'ai');
+            } else {
+                console.log('Duplicate message detected, not adding to chat');
+            }
+        }
+        
+        // Re-enable the form
+        enableChatInterface();
+    });
+    
+    wsManager.on('error', function(error) {
+        console.error('WebSocket error:', error);
+        updateConnectionStatus('error');
+        window.chatUsingFallback = true;
+        
+        // Don't show error in chat - just enable fallback silently
+        enableChatInterface();
+    });
+    
+    // Set up form submission
+    chatForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const message = userInput.value.trim();
+        if (!message) return;
+        
+        // Disable form while processing
+        submitButton.disabled = true;
+        userInput.disabled = true;
+        
+        // Add user message to chat
+        addMessageToChat(message, 'user');
+        
+        // Clear input and focus
+        userInput.value = '';
+        
+        // Show typing indicator
+        addTypingIndicator();
+        
+        // Send message via WebSocket if connected, otherwise use HTTP fallback
+        if (wsManager.isConnected() && !window.chatUsingFallback) {
+            // Send via WebSocket
+            const success = wsManager.sendMessage({
+                type: 'chat_message',
+                message: message,
+                contract_id: contractId
+            });
+            
+            // If WebSocket send fails, use HTTP fallback
+            if (!success) {
+                window.chatUsingFallback = true;
+                sendMessageViaHttp(message, contractId);
+            }
+        } else {
+            // Use HTTP fallback
+            sendMessageViaHttp(message, contractId);
+        }
+    });
+    
+    // Initial connection status update
+    updateConnectionStatus('connecting');
 }
 
-// Function to resolve contract ID from multiple sources
+// Add connection status indicator with better visibility
+function addConnectionStatusIndicator(container) {
+    // Check if indicator already exists
+    if (document.getElementById('ws-status')) {
+        return;
+    }
+    
+    const statusContainer = document.createElement('div');
+    statusContainer.id = 'ws-status';
+    statusContainer.className = 'd-flex align-items-center justify-content-end mb-2';
+    statusContainer.style.opacity = '0.9'; // Increased opacity for better visibility
+    statusContainer.style.transition = 'opacity 0.3s ease';
+    
+    // Create status indicator with dot
+    const statusIndicator = document.createElement('div');
+    statusIndicator.className = 'd-flex align-items-center gap-2 px-2 py-1 bg-light rounded-pill shadow-sm';
+    
+    const statusDot = document.createElement('div');
+    statusDot.className = 'status-dot rounded-circle';
+    statusDot.style.width = '10px'; // Increased size for better visibility
+    statusDot.style.height = '10px'; // Increased size for better visibility
+    statusDot.style.backgroundColor = '#FFA500'; // Orange for connecting
+    
+    const statusText = document.createElement('span');
+    statusText.className = 'status-text text-dark small font-weight-bold'; // Make text darker and bold
+    statusText.textContent = 'Connecting...';
+    
+    statusIndicator.appendChild(statusDot);
+    statusIndicator.appendChild(statusText);
+    statusContainer.appendChild(statusIndicator);
+    
+    // Add to the container
+    const parent = container.parentElement;
+    if (parent) {
+        parent.insertBefore(statusContainer, container);
+    }
+}
+
+// Update connection status indicator with enhanced visibility
+function updateConnectionStatus(status) {
+    const statusContainer = document.getElementById('ws-status');
+    if (!statusContainer) return;
+    
+    const statusDot = statusContainer.querySelector('.status-dot');
+    const statusText = statusContainer.querySelector('.status-text');
+    
+    if (!statusDot || !statusText) return;
+    
+    switch (status) {
+        case 'connected':
+            statusDot.style.backgroundColor = '#22c55e'; // Green
+            statusText.textContent = 'Connected';
+            statusText.style.color = '#22c55e'; // Match text color to dot for emphasis
+            statusContainer.style.opacity = '0.9'; // Keep visible when connected
+            break;
+        case 'disconnected':
+            statusDot.style.backgroundColor = '#ef4444'; // Red
+            statusText.textContent = 'Disconnected (Using Fallback)';
+            statusText.style.color = '#ef4444'; // Match text color to dot for emphasis
+            statusContainer.style.opacity = '0.9'; // More visible when disconnected
+            break;
+        case 'connecting':
+            statusDot.style.backgroundColor = '#FFA500'; // Orange
+            statusText.textContent = 'Connecting...';
+            statusText.style.color = '#FFA500'; // Match text color to dot for emphasis
+            statusContainer.style.opacity = '0.9';
+            break;
+        case 'error':
+            statusDot.style.backgroundColor = '#ef4444'; // Red
+            statusText.textContent = 'Using Fallback Mode';
+            statusText.style.color = '#ef4444'; // Match text color to dot for emphasis
+            statusContainer.style.opacity = '0.9';
+            break;
+        default:
+            statusDot.style.backgroundColor = '#3b82f6'; // Blue
+            statusText.textContent = 'Status Unknown';
+            statusText.style.color = '#3b82f6'; // Match text color to dot for emphasis
+            statusContainer.style.opacity = '0.9';
+    }
+}
+
+// Extract contract ID from various sources
 function resolveContractId() {
-    debug.log('CHAT', 'Resolving contract ID from multiple sources');
+    console.log('Resolving contract ID from multiple sources');
     
     // Try all possible sources for contract ID
     const hiddenField = document.getElementById('contract-id-field')?.value;
-    const chatConfig = window.ChatConfig?.contractId;
+    const templateVar = document.querySelector('[data-contract-id]')?.dataset.contractId;
     const windowVar = window.CONTRACT_ID;
+    const urlParam = new URLSearchParams(window.location.search).get('contract_id');
+    const urlPath = window.location.pathname;
+    const urlMatch = urlPath.match(/\/contracts\/(\d+)/);
+    const pathContractId = urlMatch ? urlMatch[1] : null;
     const localStorageValue = localStorage.getItem('current_contract_id');
     const sessionStorageValue = sessionStorage.getItem('current_contract_id');
-    const urlParam = new URLSearchParams(window.location.search).get('contract_id') || extractContractIdFromUrl();
     
-    debug.log('CHAT', 'Available contract ID sources', {
-        hiddenField,
-        chatConfig,
-        windowVar,
-        localStorage: localStorageValue,
-        sessionStorage: sessionStorageValue,
-        urlParam
+    console.log('Available sources', {
+        hiddenField, templateVar, windowVar, urlParam, pathContractId, 
+        localStorageValue, sessionStorageValue
     });
     
     // Prioritize in this order
     const resolvedId = hiddenField || 
-                      chatConfig || 
-                      urlParam || 
-                      windowVar || 
-                      localStorageValue || 
-                      sessionStorageValue;
+                     pathContractId || 
+                     urlParam || 
+                     windowVar || 
+                     localStorageValue || 
+                     sessionStorageValue || 
+                     templateVar;
     
     if (!resolvedId || resolvedId === "undefined" || resolvedId === "") {
-        debug.error('CHAT', 'Failed to resolve valid contract ID from any source');
+        console.error('Failed to resolve valid contract ID from any source');
         return null;
     }
     
-    debug.log('CHAT', 'Resolved contract ID', resolvedId);
+    // Success - store in all available storage mechanisms for redundancy
+    console.log('Successfully resolved contract ID', resolvedId);
+    
+    // Store in window variable
+    window.CONTRACT_ID = resolvedId;
+    
+    try {
+        localStorage.setItem('current_contract_id', resolvedId);
+        sessionStorage.setItem('current_contract_id', resolvedId);
+    } catch (e) {
+        console.error('Failed to save contract ID to storage', e);
+    }
+    
     return resolvedId;
 }
 
-// Add sound effects for chat interactions
-let chatSounds = null;
-
-// Initialize sound effects only if chat elements exist
-function initializeChatSounds() {
-    if (!hasChatElements()) return;
-    
-    chatSounds = {
-        messageSent: new Audio('/static/assets/sounds/message-sent.mp3'),
-        messageReceived: new Audio('/static/assets/sounds/message-received.mp3'),
-        typing: new Audio('/static/assets/sounds/typing.mp3')
-    };
-}
-
-// Add haptic feedback for mobile devices
-function vibrate(duration = 50) {
-    if ('vibrate' in navigator) {
-        navigator.vibrate(duration);
-    }
-}
-
-// Add message to chat with typing effect
+// Add message to chat with improved visuals
 function addMessageToChat(message, type, isError = false) {
     const messagesContainer = document.getElementById('chat-messages');
-    if (!messagesContainer) {
-        console.error('Chat messages container not found');
-        return;
-    }
+    if (!messagesContainer) return;
     
     // Create message element
     const messageElement = document.createElement('div');
     messageElement.className = `chat-message ${type}-message`;
     
+    // Add welcome-message class if this is the first AI message
+    if (type === 'ai' && !messagesContainer.querySelector('.ai-message')) {
+        messageElement.classList.add('welcome-message');
+    }
+    
+    messageElement.style.opacity = '0';
+    messageElement.style.transform = 'translateY(10px)';
+    messageElement.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+    
     // Create message content
     const contentElement = document.createElement('div');
     contentElement.className = 'message-content';
     
-    // Add message text with typing effect for AI messages
+    // Add sender name with avatar for AI messages
     if (type === 'ai') {
-        const textElement = document.createElement('div');
-        textElement.className = 'message-text';
-        contentElement.appendChild(textElement);
-        
-        // Type out the message character by character
-        let currentIndex = 0;
-        const typingSpeed = 30; // milliseconds per character
-        
-        function typeNextCharacter() {
-            if (currentIndex < message.length) {
-                textElement.textContent += message[currentIndex];
-                currentIndex++;
-                setTimeout(typeNextCharacter, typingSpeed);
-            }
-        }
-        
-        typeNextCharacter();
-    } else {
-        // For user messages, display immediately
-        contentElement.textContent = message;
-    }
-    
-    messageElement.appendChild(contentElement);
-    messagesContainer.appendChild(messageElement);
-    
-    // Scroll to bottom
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
-}
-
-  // Improved typing indicator with error handling
-function addTypingIndicator() {
-    const messagesContainer = document.getElementById('chat-messages');
-    if (!messagesContainer) {
-        debug.error('CHAT', 'Chat messages container not found');
-        return null;
-    }
-    
-    try {
-        // Remove any existing typing indicator
-        removeTypingIndicator();
-        
-        // Create message wrapper like a regular message
-        const messageElement = document.createElement('div');
-        messageElement.className = 'chat-message ai-message typing-message';
-        
-        // Create message content element
-        const contentElement = document.createElement('div');
-        contentElement.className = 'message-content';
-        
-        // Add sender name with avatar for AI messages
         const senderContainer = document.createElement('div');
         senderContainer.className = 'd-flex align-items-center mb-2';
         
@@ -170,355 +321,199 @@ function addTypingIndicator() {
         senderContainer.appendChild(avatarElement);
         senderContainer.appendChild(nameElement);
         contentElement.appendChild(senderContainer);
-        
-        // Add typing animation
-        const typingContainer = document.createElement('div');
-        typingContainer.className = 'typing-animation';
-        
-        // Add three dots for typing animation
-        for (let i = 0; i < 3; i++) {
-            const dot = document.createElement('span');
-            dot.className = 'typing-dot';
-            typingContainer.appendChild(dot);
-        }
-        
-        contentElement.appendChild(typingContainer);
-        messageElement.appendChild(contentElement);
-        messagesContainer.appendChild(messageElement);
-        
-        // Scroll to bottom
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
-        
-        return messageElement;
-    } catch (error) {
-        debug.error('CHAT', 'Error adding typing indicator', error);
-        return null;
+    } else {
+        const nameElement = document.createElement('div');
+        nameElement.className = 'fw-bold mb-1';
+        nameElement.textContent = 'You';
+        contentElement.appendChild(nameElement);
     }
-}
-
-// Improved typing indicator removal with error handling
-function removeTypingIndicator() {
-    try {
-        const messagesContainer = document.getElementById('chat-messages');
-        if (!messagesContainer) return;
-        
-        const indicators = messagesContainer.querySelectorAll('.typing-message');
-        indicators.forEach(indicator => {
-            indicator.remove();
-        });
-    } catch (error) {
-        debug.error('CHAT', 'Error removing typing indicator', error);
+    
+    // Add message text
+    const textElement = document.createElement('div');
+    textElement.className = 'message-text';
+    
+    if (isError) {
+        textElement.classList.add('text-danger');
     }
+    
+    // Format the message (support for simple markdown)
+    textElement.innerHTML = formatMessage(message);
+    
+    contentElement.appendChild(textElement);
+    
+    // Add timestamp
+    const timeElement = document.createElement('small');
+    timeElement.className = 'text-muted d-block mt-2';
+    timeElement.textContent = new Date().toLocaleTimeString();
+    contentElement.appendChild(timeElement);
+    
+    messageElement.appendChild(contentElement);
+    messagesContainer.appendChild(messageElement);
+    
+    // Trigger reflow for animation
+    messageElement.offsetHeight;
+    
+    // Animate in
+    messageElement.style.opacity = '1';
+    messageElement.style.transform = 'translateY(0)';
+    
+    // Scroll to bottom
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
 }
 
-// Add message reactions
-function addMessageReactions(messageDiv) {
-    const reactions = ['👍', '👎', '❤️', '🤔', '💡'];
-    const reactionsContainer = document.createElement('div');
-    reactionsContainer.className = 'message-reactions';
+// Format message with simple markdown support
+function formatMessage(message) {
+    if (!message) return '';
     
-    reactions.forEach(reaction => {
-        const button = document.createElement('button');
-        button.className = 'reaction-btn';
-        button.innerHTML = reaction;
-        button.onclick = () => {
-            button.classList.toggle('active');
-            // Animate the reaction
-            button.style.transform = 'scale(1.2)';
-            setTimeout(() => {
-                button.style.transform = 'scale(1)';
-            }, 200);
-        };
-        reactionsContainer.appendChild(button);
-    });
+    // Convert line breaks
+    let formatted = message.replace(/\n/g, '<br>');
     
-    messageDiv.querySelector('.message-bubble').appendChild(reactionsContainer);
+    // Convert bold
+    formatted = formatted.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    
+    // Convert italic
+    formatted = formatted.replace(/\*(.*?)\*/g, '<em>$1</em>');
+    
+    // Convert bullet points
+    formatted = formatted.replace(/^[\s]*•[\s]+(.*)/gm, '<li>$1</li>');
+    formatted = formatted.replace(/^[\s]*-[\s]+(.*)/gm, '<li>$1</li>');
+    
+    // Wrap lists
+    if (formatted.includes('<li>')) {
+        formatted = formatted.replace(/(<li>.*<\/li>)+/g, '<ul>$&</ul>');
+    }
+    
+    return formatted;
 }
 
-// Add WebSocket connection check function
-function isWebSocketReady() {
-    return window.wsManager && 
-           typeof window.wsManager.sendMessage === 'function' && 
-           window.wsManager.socket && 
-           window.wsManager.socket.readyState === WebSocket.OPEN;
-}
-
-// Function to handle messages from WebSocket
-function handleWebSocketMessage(data) {
-    debug.log('CHAT', 'Received WebSocket message', data);
+// Add typing indicator
+function addTypingIndicator() {
+    const messagesContainer = document.getElementById('chat-messages');
+    if (!messagesContainer) return;
     
-    // Remove typing indicator
+    // Remove any existing typing indicator
     removeTypingIndicator();
     
-    // Process different message types
-    if (data.type === 'chat_reply' || data.type === 'message') {
-        const message = data.message || data.reply || 'No response received';
-        addMessageToChat(message, 'ai');
-        
-        // Play sound if available
-        if (chatSounds && chatSounds.messageReceived) {
-            chatSounds.messageReceived.play().catch(e => {
-                debug.log('CHAT', 'Could not play message sound', e);
-            });
-        }
-    } else if (data.type === 'error') {
-        addMessageToChat(`Error: ${data.message || 'Unknown error'}`, 'ai', true);
+    // Create typing indicator
+    const indicator = document.createElement('div');
+    indicator.className = 'typing-indicator';
+    
+    // Create dots container
+    const dotsContainer = document.createElement('div');
+    dotsContainer.className = 'typing-dots d-flex align-items-center p-2 bg-light rounded-3 shadow-sm';
+    dotsContainer.style.gap = '4px';
+    dotsContainer.style.width = 'fit-content';
+    
+    // Add three dots
+    for (let i = 0; i < 3; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'typing-dot bg-primary rounded-circle';
+        dot.style.width = '8px';
+        dot.style.height = '8px';
+        dot.style.opacity = '0.7';
+        dot.style.animation = `typing-dot 1s infinite ease-in-out ${i * 0.2}s`;
+        dotsContainer.appendChild(dot);
     }
     
-    // Re-enable form
-    const submitButton = document.querySelector('#context-form button[type="submit"]');
-    const userInput = document.getElementById('user-message');
-    if (submitButton) submitButton.disabled = false;
-    if (userInput) userInput.disabled = false;
-}
-
-// Update initializeChat to properly set up WebSocket listeners
-function initializeChat() {
-    debug.log('CHAT', 'Initializing chat functionality');
-    
-    // Check if already initialized
-    if (window.chatInitialized) {
-        debug.log('CHAT', 'Chat already initialized, skipping');
-        return;
-    }
-    
-    // Check if chat elements exist
-    if (!hasChatElements()) {
-        debug.log('CHAT', 'Chat elements not found - skipping initialization');
-        return;
-    }
-    
-    // First, ensure we have a valid contract ID
-    const contractId = resolveContractId();
-    if (!contractId) {
-        debug.error('CHAT', 'No valid contract ID available - chat functionality limited');
-        showChatError("Chat functionality limited: No valid contract ID found");
-        return;
-    }
-    
-    // Ensure CONTRACT_ID is globally available for other components
-    window.CONTRACT_ID = contractId;
-    
-    // Store in storage for persistence
-    try {
-        localStorage.setItem('current_contract_id', contractId);
-        sessionStorage.setItem('current_contract_id', contractId);
-    } catch (e) {
-        debug.error('CHAT', 'Error storing contract ID in storage', e);
-    }
-    
-    debug.log('CHAT', 'Using contract ID for chat', contractId);
-    
-    const chatForm = document.getElementById('context-form');
-    const messagesContainer = document.getElementById('chat-messages');
-    const userInput = document.getElementById('user-message');
-    
-    // Add visual indicator for WebSocket status
-    addWebSocketStatusIndicator(messagesContainer);
-    
-    // Initialize sound effects
-    initializeChatSounds();
-    
-    // Set up form submission handler with improved error handling
-    chatForm.addEventListener('submit', handleChatSubmit);
-    
-    // Update WebSocket connection status display
-    updateWebSocketStatus();
-    
-    // Periodically check WebSocket status
-    setInterval(updateWebSocketStatus, 5000);
-    
-    // Set up WebSocket message listener
-    if (window.wsManager) {
-        debug.log('CHAT', 'Setting up WebSocket message listener');
-        window.wsManager.on('message', handleWebSocketMessage);
-        
-        // Set up connection event listeners
-        window.wsManager.on('connected', function() {
-            updateWebSocketStatus();
-            debug.log('CHAT', 'WebSocket connected successfully');
-        });
-        
-        window.wsManager.on('disconnected', function() {
-            updateWebSocketStatus();
-            debug.log('CHAT', 'WebSocket disconnected');
-        });
-    } else {
-        debug.error('CHAT', 'WebSocket manager not available');
-    }
-    
-    // Mark chat as initialized
-    window.chatInitialized = true;
-    debug.log('CHAT', 'Chat initialized successfully');
-}
-
-// Add visual indicator for WebSocket status
-function addWebSocketStatusIndicator(container) {
-    if (!container) return;
-    
-    const statusIndicator = document.createElement('div');
-    statusIndicator.id = 'ws-status';
-    statusIndicator.className = 'ws-status-indicator';
-    statusIndicator.innerHTML = '<span class="status-dot"></span><span class="status-text">Connecting...</span>';
-    statusIndicator.style.cssText = 'position: absolute; top: 10px; right: 10px; font-size: 12px; padding: 5px; border-radius: 4px; background: rgba(0,0,0,0.1); display: flex; align-items: center; gap: 5px;';
-    
-    const dot = statusIndicator.querySelector('.status-dot');
-    dot.style.cssText = 'width: 8px; height: 8px; border-radius: 50%; background: orange; display: inline-block;';
-    
-    // Add to parent container (with positioning)
-    const parentContainer = container.parentElement;
-    if (parentContainer) {
-        if (getComputedStyle(parentContainer).position === 'static') {
-            parentContainer.style.position = 'relative';
-        }
-        parentContainer.appendChild(statusIndicator);
-    }
-}
-
-// Update WebSocket connection status display
-function updateWebSocketStatus() {
-    const statusIndicator = document.getElementById('ws-status');
-    if (!statusIndicator) return;
-    
-    const statusDot = statusIndicator.querySelector('.status-dot');
-    const statusText = statusIndicator.querySelector('.status-text');
-    
-    let isConnected = false;
-    let statusMessage = 'Disconnected';
-    let color = 'red';
-    
-    if (window.wsManager && window.wsManager.socket) {
-        switch(window.wsManager.socket.readyState) {
-            case WebSocket.CONNECTING:
-                statusMessage = 'Connecting...';
-                color = 'orange';
-                break;
-            case WebSocket.OPEN:
-                statusMessage = 'Connected';
-                color = 'green';
-                isConnected = true;
-                break;
-            case WebSocket.CLOSING:
-                statusMessage = 'Closing...';
-                color = 'orange';
-                break;
-            case WebSocket.CLOSED:
-                statusMessage = 'Disconnected';
-                color = 'red';
-                break;
-        }
-    }
-    
-    statusDot.style.background = color;
-    statusText.textContent = statusMessage;
-    
-    // Update form elements based on connection status
-    const submitButton = document.querySelector('#context-form button[type="submit"]');
-    if (submitButton) {
-        submitButton.disabled = !isConnected;
-        submitButton.title = isConnected ? 'Send message' : 'Connection unavailable';
-    }
-}
-
-// Update the chat form submission handler
-function handleChatSubmit(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    const form = e.target;
-    const userInput = form.querySelector('#user-message');
-    const submitButton = form.querySelector('button[type="submit"]');
-    
-    if (!userInput) {
-        debug.error('CHAT', 'User input element not found');
-        return;
-    }
-    
-    const message = userInput.value.trim();
-    if (!message) return;
-    
-    // Disable form while processing
-    if (submitButton) submitButton.disabled = true;
-    userInput.disabled = true;
-    
-    // Add user message to chat immediately
-    addMessageToChat(message, 'user');
-    
-    // Play sound effect
-    if (chatSounds && chatSounds.messageSent) {
-        chatSounds.messageSent.play().catch(e => {});
-    }
-    
-    // Add haptic feedback for mobile
-    vibrate(50);
-    
-    // Clear input
-    userInput.value = '';
-    
-    // Show typing indicator
-    addTypingIndicator();
-    
-    // Get contract ID with more robust checks
-    const contractId = window.CONTRACT_ID || resolveContractId();
-    
-    debug.log('CHAT', 'Sending message', { contractId, messageLength: message.length });
-    
-    if (!contractId) {
-        debug.error('CHAT', 'No valid contract ID found');
-        removeTypingIndicator();
-        addMessageToChat('Error: Unable to process message - contract ID not found', 'ai', true);
-        
-        // Re-enable form
-        if (submitButton) submitButton.disabled = false;
-        userInput.disabled = false;
-        return;
-    }
-    
-    // Try WebSocket first
-    if (isWebSocketReady()) {
-        debug.log('CHAT', 'Sending message via WebSocket', {contractId: contractId, messageLength: message.length});
-        
-        try {
-            const success = window.wsManager.sendMessage({
-                type: 'chat_message',
-                message: message,
-                contract_id: contractId,
-                timestamp: new Date().toISOString()
-            });
-            
-            debug.log('CHAT', 'WebSocket message sent status', { success });
-            
-            // If WebSocket message sending failed, fall back to HTTP
-            if (!success) {
-                debug.log('CHAT', 'WebSocket message send failed, falling back to HTTP');
-                useFallbackHttp(contractId, message, submitButton, userInput);
+    // Add animation keyframes if not already present
+    if (!document.getElementById('typing-dot-animation')) {
+        const style = document.createElement('style');
+        style.id = 'typing-dot-animation';
+        style.textContent = `
+            @keyframes typing-dot {
+                0%, 100% { transform: translateY(0); }
+                50% { transform: translateY(-5px); }
             }
-        } catch (error) {
-            debug.error('CHAT', 'Error sending WebSocket message', error);
-            removeTypingIndicator();
-            addMessageToChat('Error sending message. Trying alternative method...', 'ai', true);
-            
-            // Try HTTP fallback
-            useFallbackHttp(contractId, message, submitButton, userInput);
-        }
-    } else {
-        // WebSocket not available, use fetch API as fallback
-        debug.log('CHAT', 'WebSocket not available, using fetch fallback');
-        useFallbackHttp(contractId, message, submitButton, userInput);
+        `;
+        document.head.appendChild(style);
+    }
+    
+    indicator.appendChild(dotsContainer);
+    messagesContainer.appendChild(indicator);
+    
+    // Scroll to bottom
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    
+    return indicator;
+}
+
+// Remove typing indicator
+function removeTypingIndicator() {
+    const indicator = document.querySelector('.typing-indicator');
+    if (indicator) {
+        indicator.remove();
     }
 }
 
-// Separate function for HTTP fallback to avoid code duplication
-function useFallbackHttp(contractId, message, submitButton, userInput) {
-    debug.log('CHAT', 'Using HTTP fallback for message', { contractId, messageLength: message.length });
+// Enable chat interface
+function enableChatInterface() {
+    const chatForm = document.getElementById('context-form');
+    const userInput = document.getElementById('user-message');
+    const submitButton = chatForm?.querySelector('button[type="submit"]');
+    
+    if (submitButton) submitButton.disabled = false;
+    if (userInput) {
+        userInput.disabled = false;
+        userInput.focus();
+    }
+}
+
+// Show welcome message
+function showWelcomeMessage() {
+    const welcomeMessage = `
+        Hello! I'm here to help you understand this contract better. I can:
+        
+        • Explain contract terms and conditions
+        • Highlight important clauses and deadlines
+        • Answer questions about deliverables
+        • Provide insights about the agreement
+    `;
+    
+    addMessageToChat(welcomeMessage, 'ai');
+}
+
+// Show error message
+function showErrorMessage(message) {
+    const errorContainer = document.createElement('div');
+    errorContainer.className = 'alert alert-danger';
+    errorContainer.textContent = message;
+    
+    const chatContainer = document.getElementById('chat-messages');
+    if (chatContainer) {
+        chatContainer.appendChild(errorContainer);
+    }
+}
+
+// Send message via HTTP fallback
+function sendMessageViaHttp(message, contractId) {
+    console.log('Using HTTP fallback to send message');
+    
+    // Get CSRF token
+    function getCsrfToken() {
+        const tokenElement = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (tokenElement) return tokenElement.value;
+        
+        // Try to get from cookie
+        const cookies = document.cookie.split('; ');
+        for (const cookie of cookies) {
+            const [name, value] = cookie.split('=');
+            if (name === 'csrftoken') return value;
+        }
+        
+        return '';
+    }
     
     fetch(`/pages/contracts/${contractId}/context/`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'X-CSRFToken': getCsrfToken()
+            'X-CSRFToken': getCsrfToken(),
+            'X-Requested-With': 'XMLHttpRequest'
         },
-        body: JSON.stringify({ message: message })
+        body: JSON.stringify({
+            message: message,
+            using_fallback: true
+        })
     })
     .then(response => {
         if (!response.ok) {
@@ -527,133 +522,22 @@ function useFallbackHttp(contractId, message, submitButton, userInput) {
         return response.json();
     })
     .then(data => {
-        // Remove typing indicator
         removeTypingIndicator();
         
-        // Add AI response
-        if (data.response || data.message) {
-            addMessageToChat(data.response || data.message, 'ai');
+        if (data.status === 'success') {
+            addMessageToChat(data.response || 'No response received', 'ai');
         } else {
-            addMessageToChat('Received empty response from server', 'ai', true);
+            addMessageToChat(data.message || 'Error processing your message', 'ai', true);
         }
+        
+        // Re-enable form
+        enableChatInterface();
     })
     .catch(error => {
-        debug.error('CHAT', 'Error in fetch fallback', error);
+        console.error('Error in HTTP fallback:', error);
         removeTypingIndicator();
-        addMessageToChat(`Error: ${error.message}`, 'ai', true);
-    })
-    .finally(() => {
-        // Re-enable form
-        if (submitButton) submitButton.disabled = false;
-        if (userInput) userInput.disabled = false;
+        addMessageToChat('Sorry, there was an error processing your message. Please try again.', 'ai', true);
+        enableChatInterface();
     });
 }
-
-// Get CSRF token from cookies
-function getCsrfToken() {
-    const csrfCookie = document.cookie.split(';').find(cookie => cookie.trim().startsWith('csrftoken='));
-    if (csrfCookie) {
-        return csrfCookie.split('=')[1];
-    }
-    // Try to get from hidden input
-    const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
-    return csrfInput ? csrfInput.value : '';
-}
-
-// Show visible error in chat container
-function showChatError(message) {
-    const chatContainer = document.getElementById('chat-messages');
-    if (!chatContainer) return;
-    
-    const errorDiv = document.createElement('div');
-    errorDiv.className = 'alert alert-danger';
-    errorDiv.textContent = message;
-    
-    // Insert at top of container
-    if (chatContainer.firstChild) {
-        chatContainer.insertBefore(errorDiv, chatContainer.firstChild);
-    } else {
-        chatContainer.appendChild(errorDiv);
-    }
-}
-
-// Add this right after the WebSocket is initialized
-if (window.wsManager) {
-    // Add manual connect method
-    window.wsManager.manualConnect = function() {
-        console.log('Manually connecting WebSocket...');
-        this.reconnectAttempts = 0;
-        this.connect();
-    };
-    
-    // Add a retry button to the UI
-    const chatContainer = document.querySelector('#chat-messages');
-    if (chatContainer) {
-        const retryButton = document.createElement('button');
-        retryButton.className = 'btn btn-sm btn-warning mt-2';
-        retryButton.innerHTML = '<i class="fas fa-sync-alt me-1"></i>Reconnect';
-        retryButton.onclick = function() {
-            if (window.wsManager && window.wsManager.manualConnect) {
-                window.wsManager.manualConnect();
-                this.disabled = true;
-                setTimeout(() => this.disabled = false, 5000);
-            }
-        };
-        chatContainer.parentElement.appendChild(retryButton);
-    }
-}
-
-setTimeout(function() {
-    // Force enable all form buttons
-    const submitButtons = document.querySelectorAll('button[type="submit"]');
-    submitButtons.forEach(button => {
-        button.disabled = false;
-        button.title = 'Send message';
-    });
-    
-    console.log('Forcibly enabled submit buttons');
-}, 3000);
-
-
-// Wait for WebSocket to be ready before initializing chat
-document.addEventListener('DOMContentLoaded', function() {
-    // Only proceed if chat elements exist
-    if (!hasChatElements()) {
-        console.log('Chat elements not found - skipping initialization');
-        return;
-    }
-    
-    // Check if WebSocket is already initialized
-    if (window.wsManager) {
-        initializeChat();
-    } else {
-        // Wait for WebSocket to be ready
-        const checkInterval = setInterval(function() {
-            if (window.wsManager) {
-                clearInterval(checkInterval);
-                initializeChat();
-            }
-        }, 100);
         
-        // Timeout after 5 seconds
-        setTimeout(function() {
-            clearInterval(checkInterval);
-            // Initialize chat even without WebSocket
-            initializeChat();
-        }, 5000);
-    }
-});
-
-// Function to scroll to a section smoothly
-window.scrollToSection = function(sectionId) {
-    debug.log('SCROLL', `Scrolling to section: ${sectionId}`);
-    const section = document.getElementById(sectionId);
-    if (section) {
-        section.scrollIntoView({ 
-            behavior: 'smooth',
-            block: 'start'
-        });
-    } else {
-        debug.error('SCROLL', `Section not found: ${sectionId}`);
-    }
-};

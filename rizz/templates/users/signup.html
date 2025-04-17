@@ -61,6 +61,38 @@
             padding-bottom: 1rem !important;
         }
     }
+
+    /* Updated password visibility toggle styles for signup page */
+    .password-field-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+    
+    .password-toggle-icon {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #6c757d;
+        z-index: 10;
+        /* Ensure proper padding so it doesn't overlap with text */
+        padding: 0.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    /* Adjust the password input field to accommodate the icon */
+    .password-field-wrapper input[type="password"],
+    .password-field-wrapper input[type="text"] {
+        padding-right: 40px; /* Add more right padding to prevent text from going under the icon */
+    }
+    
+    .password-toggle-icon:hover {
+        color: #0d6efd;
+    }
 </style>
 {% endblock %}
 {% block page_content %}
@@ -136,7 +168,10 @@
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label for="{{ form.password1.id_for_label }}" class="form-label">Password</label>
-                                    {{ form.password1 }}
+                                    <div class="input-group">
+                                        {{ form.password1 }}
+                                         
+                                    </div>
                                     {% if form.password1.errors %}
                                     <div class="invalid-feedback d-block">
                                         {% for error in form.password1.errors %}
@@ -154,7 +189,10 @@
                                 
                                 <div class="col-md-6 mb-3">
                                     <label for="{{ form.password2.id_for_label }}" class="form-label">Confirm Password</label>
-                                    {{ form.password2 }}
+                                    <div class="input-group">
+                                        {{ form.password2 }}
+                                         
+                                    </div>
                                     {% if form.password2.errors %}
                                     <div class="invalid-feedback d-block">
                                         {% for error in form.password2.errors %}
@@ -275,6 +313,37 @@
                 } else {
                     passwordStrengthDiv.classList.add('d-none');
                 }
+            });
+        }
+        
+        // Password visibility toggle functionality
+        const togglePassword1 = document.getElementById('togglePassword1');
+        const passwordField1 = document.getElementById('{{ form.password1.id_for_label }}');
+        
+        if (togglePassword1 && passwordField1) {
+            togglePassword1.addEventListener('click', function() {
+                // Toggle password visibility
+                const type = passwordField1.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordField1.setAttribute('type', type);
+                
+                // Toggle eye icon
+                this.querySelector('i').classList.toggle('fa-eye');
+                this.querySelector('i').classList.toggle('fa-eye-slash');
+            });
+        }
+        
+        const togglePassword2 = document.getElementById('togglePassword2');
+        const passwordField2 = document.getElementById('{{ form.password2.id_for_label }}');
+        
+        if (togglePassword2 && passwordField2) {
+            togglePassword2.addEventListener('click', function() {
+                // Toggle password visibility
+                const type = passwordField2.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordField2.setAttribute('type', type);
+                
+                // Toggle eye icon
+                this.querySelector('i').classList.toggle('fa-eye');
+                this.querySelector('i').classList.toggle('fa-eye-slash');
             });
         }
         

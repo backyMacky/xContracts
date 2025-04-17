@@ -3,7 +3,110 @@
 {% block title %}Contract Analysis - Step 1{% endblock %}
 {% block extra_css %}
 <style>
-    /* Floating Navigation Menu */
+    /* Base styles */
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+    
+    body {
+        font-family: system-ui, -apple-system, sans-serif;
+        line-height: 1.6;
+        overflow-x: hidden;
+        font-size: 16px;
+        width: 100%;
+        padding: 0;
+        margin: 0;
+    }
+    
+    h1, h2, h3, h4, h5, h6 {
+        line-height: 1.3;
+        margin-bottom: 0.5rem;
+    }
+    
+    /* Fixed Container styles - THIS IS THE CRITICAL FIX */
+    .container {
+        width: 100%;
+        max-width: 100%; /* Allows full width */
+        padding-left: 15px;
+        padding-right: 15px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+    
+    /* Container-fluid for full width layout */
+    .container-fluid {
+        width: 100%;
+        padding-right: 15px;
+        padding-left: 15px;
+        margin-right: auto;
+        margin-left: auto;
+    }
+    
+    /* Row for flex grid system */
+    .row {
+        display: flex;
+        flex-wrap: wrap;
+        margin-right: -15px;
+        margin-left: -15px;
+        width: 100%;
+    }
+    
+    /* Column layout */
+    .col-12 {
+        flex: 0 0 100%;
+        max-width: 100%;
+        position: relative;
+        width: 100%;
+        padding-right: 15px;
+        padding-left: 15px;
+    }
+    
+    .col-md-6 {
+        position: relative;
+        width: 100%;
+        padding-right: 15px;
+        padding-left: 15px;
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+    
+    /* Enhanced Form elements */
+    input, select, textarea {
+        width: 100%;
+        padding: 10px;
+        margin-bottom: 15px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 16px; /* Better for mobile input */
+    }
+    
+    /* Improved Tables with horizontal scroll for small screens */
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1rem 0;
+        table-layout: fixed;
+    }
+    
+    th, td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid #ddd;
+        word-wrap: break-word; /* Prevent text overflow */
+        overflow-wrap: break-word;
+    }
+    
+    /* Responsive table container */
+    .table-responsive {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    
+    /* Enhanced Floating Navigation Menu with better mobile support */
     .floating-nav {
         position: fixed;
         right: 20px;
@@ -19,161 +122,204 @@
         gap: 15px;
         width: auto;
         max-width: 80px;
-    }
-    /* More specific selector for floating nav items */
-.floating-nav .nav-item {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: white;
-    color: #4F46E5;
-    border: 2px solid #4F46E5;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    position: relative;
-}
-
-/* More specific selector for badges within the floating navigation */
-.floating-nav .badge {
-    font-size: 0.85rem;
-    padding: 0.5em 0.8em;
-    border-radius: 4px;
-}
-
-/* Add these consistent navigation styles */
-.navbar {
-    background: white;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-}
-
-.navbar-brand {
-    color: var(--primary, #4F46E5);
-    font-weight: 600;
-}
-
-.nav-link {
-    color: var(--dark, #1F2937);
-    font-weight: 500;
-    transition: color 0.2s ease;
-}
-
-.nav-link:hover, .nav-link.active {
-    color: var(--primary, #4F46E5);
-}
-
-/* Override button styles consistently */
-.btn-primary {
-    background-color: var(--primary, #4F46E5);
-    border-color: var(--primary, #4F46E5);
-}
-
-.btn-primary:hover {
-    background-color: var(--primary-dark, #3730A3);
-    border-color: var(--primary-dark, #3730A3);
-}
-
-.btn-secondary {
-    background-color: var(--gray, #6B7280);
-    border-color: var(--gray, #6B7280);
-}
-
-/* Ensure dropdowns match the theme */
-.dropdown-menu {
-    border-radius: 8px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-    border: 1px solid var(--gray-light, #E5E7EB);
-}
-
-.dropdown-item:hover {
-    background-color: rgba(79, 70, 229, 0.05);
-}
-    .nav-item i {
-        font-size: 22px;
-    }
-    .nav-item:hover, .nav-item.active {
-        background: #4F46E5;
-        color: white;
-        transform: scale(1.1);
-    }
-    .nav-item .nav-tooltip {
-        position: absolute;
-        right: 70px;
-        background: #4F46E5;
-        color: white;
-        padding: 8px 15px;
-        border-radius: 5px;
-        font-size: 14px;
-        white-space: nowrap;
-        opacity: 0;
-        visibility: hidden;
         transition: all 0.3s ease;
     }
-    .nav-item:hover .nav-tooltip {
-        opacity: 1;
-        visibility: visible;
-    }
-    /* Section IDs for scroll targets */
-    #deliverables-section,
-    #standard-clauses-section,
-    #conversation-section,
-    #rethink-section {
-        scroll-margin-top: 20px;
-    }
-    /* Smooth scroll behavior */
-    html {
-        scroll-behavior: smooth;
-    }
-    .link-icon {
-        display: inline-flex;
+    
+    .floating-nav .nav-item {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
         align-items: center;
         justify-content: center;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        background: rgba(13, 110, 253, 0.1);
-        margin: 0 4px;
+        background: white;
+        color: #4F46E5;
+        border: 2px solid #4F46E5;
+        cursor: pointer;
         transition: all 0.3s ease;
     }
     
-    .link-icon:hover {
-        background: rgba(13, 110, 253, 0.2);
-        transform: translateY(-2px);
+    .floating-nav .nav-item:hover {
+        background: #4F46E5;
+        color: white;
     }
     
-    .link-icon i {
-        font-size: 14px;
-        color: #0d6efd;
+    .floating-nav .nav-item.active {
+        background: #4F46E5;
+        color: white;
     }
     
-    /* Tooltip customization */
-    .tooltip {
-        font-size: 12px;
+    .floating-nav .badge {
+        font-size: 0.85rem;
+        padding: 0.5em 0.8em;
+        border-radius: 4px;
     }
     
-    .tooltip-inner {
-        background-color: #0d6efd;
-        padding: 8px 12px;
-        border-radius: 6px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    /* Improved Grid and Flex layouts */
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin: 20px 0;
+        width: 100%;
     }
     
-    .tooltip.bs-tooltip-top .arrow::before {
-        border-top-color: #0d6efd;
+    .flex {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        align-items: stretch;
+        width: 100%;
     }
     
-    /* Chat typing indicator */
+    /* Utilities */
+    .d-flex {
+        display: flex !important;
+    }
+    
+    .justify-content-between {
+        justify-content: space-between !important;
+    }
+    
+    .align-items-center {
+        align-items: center !important;
+    }
+    
+    .flex-wrap {
+        flex-wrap: wrap !important;
+    }
+    
+    .gap-2 {
+        gap: 0.5rem !important;
+    }
+    
+    .mb-4 {
+        margin-bottom: 1.5rem !important;
+    }
+    
+    .pb-2 {
+        padding-bottom: 0.5rem !important;
+    }
+    
+    .border-bottom {
+        border-bottom: 1px solid #dee2e6 !important;
+    }
+    
+    .pt-5 {
+        padding-top: 3rem !important;
+    }
+    
+    .mb-3 {
+        margin-bottom: 1rem !important;
+    }
+    
+    .text-primary {
+        color: #4F46E5 !important;
+    }
+    
+    .fw-bold {
+        font-weight: 700 !important;
+    }
+    
+    .mb-0 {
+        margin-bottom: 0 !important;
+    }
+    
+    .me-2 {
+        margin-right: 0.5rem !important;
+    }
+    
+    /* Card styles */
+    .card {
+        background: #fff;
+        border-radius: 0.5rem;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .card-header {
+        padding: 1rem;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .card-body {
+        padding: 1rem;
+        flex: 1;
+    }
+    
+    /* Background utilities */
+    .bg-gradient-primary {
+        background: linear-gradient(to right, #4F46E5, #6366F1);
+    }
+    
+    .bg-success {
+        background-color: #22c55e !important;
+    }
+    
+    .bg-info {
+        background-color: #3b82f6 !important;
+    }
+    
+    .bg-warning {
+        background-color: #f59e0b !important;
+    }
+    
+    .text-white {
+        color: white !important;
+    }
+    
+    .text-dark {
+        color: #333 !important;
+    }
+    
+    /* Chat container styles */
+    .chat-container {
+        background: #f8f9fa;
+        border-radius: 0.5rem;
+        overflow: hidden;
+        width: 100%;
+    }
+    
+    .chat-message {
+        padding: 1rem;
+        border-radius: 0.5rem;
+        margin-bottom: 1rem;
+        background: white;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    
+    .user-message {
+        background: #e9ecef;
+    }
+    
+    .ai-message {
+        background: #f0f8ff;
+    }
+    
+    /* Typing indicator */
+    .typing-indicator {
+        padding: 0.5rem 1rem;
+        display: flex;
+        align-items: center;
+    }
+    
+    .typing-dots {
+        display: flex;
+        gap: 4px;
+    }
+    
     .typing-dot {
-        display: inline-block;
         width: 8px;
         height: 8px;
+        background: #4F46E5;
         border-radius: 50%;
-        background-color: #4F46E5;
-        margin: 0 2px;
         opacity: 0.6;
-        animation: typing-animation 1.4s infinite ease-in-out both;
+        animation: typing-dot 1s infinite ease-in-out;
     }
     
     .typing-dot:nth-child(1) {
@@ -188,365 +334,471 @@
         animation-delay: 0.4s;
     }
     
-    @keyframes typing-animation {
-        0%, 80%, 100% { 
-            transform: scale(0.6);
-            opacity: 0.4;
-        }
-        40% { 
-            transform: scale(1);
-            opacity: 1;
-        }
-    }
-    
-    /* Chat messages styling */
-    #chat-messages {
-        height: 300px;
-        overflow-y: auto;
-        padding: 1rem;
-        background: #f8f9fa;
-        border-radius: 0.5rem;
-        margin-bottom: 1rem;
-    }
-    
-    /* Chat messages */
-    .chat-message {
-        margin-bottom: 1rem;
-        opacity: 0;
-        animation: fadeIn 0.3s ease forwards;
-        display: flex;
-        align-items: flex-start;
-    }
-    
-    .user-message {
-        justify-content: flex-end;
-    }
-    
-    .ai-message {
-        justify-content: flex-start;
-    }
-    
-    .message-content {
-        max-width: 80%;
-        padding: 0.75rem 1.25rem;
-        border-radius: 1rem;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        position: relative;
-        line-height: 1.5;
-    }
-    
-    .user-message .message-content {
-        background: #4F46E5;
-        color: white;
-        border-bottom-right-radius: 0.25rem;
-    }
-    
-    .ai-message .message-content {
-        background: white;
-        color: #212529;
-        border-bottom-left-radius: 0.25rem;
-        border: 1px solid rgba(0, 0, 0, 0.05);
-    }
-    
-    .message-text {
-        white-space: pre-wrap;
-        word-break: break-word;
-        font-size: 0.95rem;
-    }
-    
-    /* Typing indicator */
-    .typing-indicator {
-        display: flex;
-        justify-content: flex-start;
-        margin-bottom: 1rem;
-        opacity: 0;
-        animation: fadeIn 0.3s ease forwards;
-        padding: 0.5rem 0;
-    }
-    
-    .typing-dots {
-        display: flex;
-        gap: 0.5rem;
-        padding: 0.75rem 1.25rem;
-        background: white;
-        border-radius: 1rem;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    }
-    
-    .typing-dot {
-        width: 8px;
-        height: 8px;
-        background: #4F46E5;
-        border-radius: 50%;
-        animation: typing 1s infinite;
-    }
-    
-    @keyframes typing {
+    @keyframes typing-dot {
         0%, 100% {
             transform: translateY(0);
-            opacity: 0.4;
         }
         50% {
             transform: translateY(-5px);
-            opacity: 1;
         }
     }
     
-    /* Chat form */
-    #context-form {
-        display: flex;
-        gap: 0.5rem;
-    }
-    
-    #user-message {
-        flex: 1;
-        padding: 0.75rem 1rem;
-        border: 1px solid #dee2e6;
-        border-radius: 1rem;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-    
-    #user-message:focus {
-        outline: none;
-        border-color: #007bff;
-        box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
-    }
-    
-    #context-form button {
-        padding: 0.75rem 1.5rem;
-        border-radius: 1rem;
-        transition: all 0.2s ease;
-    }
-    
-    #context-form button:disabled {
-        opacity: 0.7;
-        cursor: not-allowed;
-    }
-
-    /* Add these styles to your existing CSS */
-    .welcome-message .message-content {
-        background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-        border: 1px solid rgba(0, 123, 255, 0.1);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-    }
-
-    .welcome-message .ai-avatar {
-        width: 32px;
-        height: 32px;
-        background: rgba(0, 123, 255, 0.1);
-        border-radius: 50%;
-        display: flex;
+    /* Form button styles */
+    .btn {
+        display: inline-flex;
         align-items: center;
         justify-content: center;
+        padding: 0.5rem 1rem;
+        border-radius: 0.25rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: 1px solid transparent;
+        font-size: 1rem;
+    }
+    
+    .btn-primary {
+        background-color: #4F46E5;
+        color: white;
+    }
+    
+    .btn-primary:hover {
+        background-color: #4338ca;
+    }
+    
+    .btn-secondary {
+        background-color: #6c757d;
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        background-color: #5a6268;
+    }
+    
+    .btn-outline-primary {
+        color: #4F46E5;
+        border-color: #4F46E5;
+        background-color: transparent;
+    }
+    
+    .btn-outline-primary:hover {
+        background-color: #4F46E5;
+        color: white;
+    }
+    
+    .btn-outline-success {
+        color: #22c55e;
+        border-color: #22c55e;
+        background-color: transparent;
+    }
+    
+    .btn-outline-success:hover {
+        background-color: #22c55e;
+        color: white;
+    }
+    
+    .btn-outline-info {
+        color: #3b82f6;
+        border-color: #3b82f6;
+        background-color: transparent;
+    }
+    
+    .btn-outline-info:hover {
+        background-color: #3b82f6;
+        color: white;
+    }
+    
+    .btn-outline-warning {
+        color: #f59e0b;
+        border-color: #f59e0b;
+        background-color: transparent;
+    }
+    
+    .btn-outline-warning:hover {
+        background-color: #f59e0b;
+        color: white;
+    }
+    
+    .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.875rem;
+    }
+    
+    /* Badge styles */
+    .badge {
+        display: inline-block;
+        padding: 0.35em 0.65em;
+        font-size: 0.75em;
+        font-weight: 700;
+        line-height: 1;
+        text-align: center;
+        white-space: nowrap;
+        vertical-align: baseline;
+        border-radius: 0.25rem;
+    }
+    
+    .bg-primary {
+        background-color: #4F46E5;
+        color: white;
+    }
+    
+    .bg-success {
+        background-color: #22c55e;
+        color: white;
+    }
+    
+    .bg-warning {
+        background-color: #f59e0b;
+        color: #1f2937;
+    }
+    
+    .bg-info {
+        background-color: #3b82f6;
+        color: white;
+    }
+    
+    .rounded-pill {
+        border-radius: 50rem !important;
+    }
+    
+    .px-3 {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+    
+    .py-2 {
+        padding-top: 0.5rem !important;
+        padding-bottom: 0.5rem !important;
+    }
+    
+    /* Toast styles */
+    .toast-container {
+        position: fixed;
+        bottom: 1rem;
+        right: 1rem;
+        z-index: 1070;
+    }
+    
+    .toast {
+        max-width: 350px;
+        overflow: hidden;
+        background-color: rgba(255, 255, 255, 0.95);
+        background-clip: padding-box;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.1);
+        backdrop-filter: blur(10px);
+        border-radius: 0.25rem;
+        margin-bottom: 0.75rem;
+        opacity: 0;
+        transition: opacity 0.3s ease, transform 0.3s ease;
+        transform: translateY(20px);
+    }
+    
+    .toast.show {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    
+    /* Accessibility improvements */
+    :focus {
+        outline: 2px solid #4F46E5;
+        outline-offset: 2px;
+    }
+    
+    /* Media Queries with improved ranges */
+    /* Large screens (1200px and up) */
+    @media screen and (min-width: 1200px) {
+        .container {
+            max-width: 1400px; /* Maximum container width on large screens */
+            padding: 0 40px;
+        }
+        
+        body {
+            font-size: 18px;
+        }
+        
+        .col-md-6 {
+            flex: 0 0 50%;
+            max-width: 50%;
+        }
+    }
+    
+    /* Medium screens (tablets, 768px to 1199px) */
+    @media screen and (min-width: 768px) and (max-width: 1199px) {
+        .container {
+            padding: 0 20px;
+        }
+        
+        .col-md-6 {
+            flex: 0 0 50%;
+            max-width: 50%;
+        }
+        
+        .floating-nav {
+            right: 15px;
+            max-width: 70px;
+            padding: 12px;
+        }
+    
+        .floating-nav .nav-item {
+            width: 50px;
+            height: 50px;
+        }
+        
+        table {
+            font-size: 0.95rem;
+        }
+        
+        .d-flex.gap-2 {
+            flex-wrap: wrap;
+        }
+    }
+    
+    /* Small screens (mobile landscape, 481px to 767px) */
+    @media screen and (max-width: 767px) {
+        body {
+            font-size: 14px;
+        }
+    
+        .container {
+            padding: 0 15px;
+        }
+    
+        .grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .flex {
+            flex-direction: column;
+        }
+    
+        .floating-nav {
+            right: 10px;
+            max-width: 60px;
+            padding: 10px;
+            gap: 10px;
+        }
+    
+        .floating-nav .nav-item {
+            width: 45px;
+            height: 45px;
+        }
+    
+        .floating-nav .badge {
+            font-size: 0.75rem;
+            padding: 0.3em 0.5em;
+        }
+        
+        .d-flex.gap-2 {
+            gap: 0.25rem !important;
+        }
+        
+        .btn-sm {
+            padding: 0.2rem 0.4rem;
+            font-size: 0.75rem;
+        }
+        
+        .card-header h5, .card-header h6 {
+            font-size: 1rem;
+        }
+        
+        /* Ensure columns stack on mobile */
+        .col-md-6 {
+            flex: 0 0 100%;
+            max-width: 100%;
+        }
+    }
+    
+    /* Extra small screens (mobile portrait, up to 480px) */
+    @media screen and (max-width: 480px) {
+        .container {
+            padding: 0 10px;
+        }
+    
+        h1 {
+            font-size: 1.5rem;
+        }
+    
+        h2 {
+            font-size: 1.3rem;
+        }
+        
+        h4 {
+            font-size: 1.2rem;
+        }
+        
+        h5, h6 {
+            font-size: 1rem;
+        }
+    
+        .floating-nav {
+            position: fixed;
+            bottom: 0;
+            right: 0;
+            left: 0;
+            top: auto;
+            transform: none;
+            flex-direction: row;
+            justify-content: space-around;
+            border-radius: 0;
+            max-width: none;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            z-index: 1050;
+        }
+    
+        .floating-nav .nav-item {
+            width: 40px;
+            height: 40px;
+            font-size: 0.9rem;
+        }
+        
+        /* Adjust bottom padding to account for fixed nav */
+        body {
+            padding-bottom: 70px;
+        }
+        
+        /* Improve button layout */
+        .d-flex.gap-2 {
+            display: grid !important;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.25rem !important;
+        }
+        
+        /* Make sure tables scroll horizontally */
+        .table-responsive {
+            margin-bottom: 0.75rem;
+        }
+        
+        /* Improve button text wrapping */
+        .btn {
+            white-space: nowrap;
+            font-size: 0.875rem;
+        }
+        
+        /* Better form inputs for small screens */
+        input, select, textarea {
+            font-size: 16px; /* Prevents iOS zoom */
+        }
+        
+        /* Adjust chat interface */
+        .chat-container {
+            height: 250px !important;
+        }
+    }
+    
+    /* Handle landscape orientation on mobile */
+    @media screen and (max-height: 500px) and (orientation: landscape) {
+        .floating-nav {
+            flex-direction: row;
+            top: auto;
+            bottom: 0;
+            right: 0;
+            left: 0;
+            transform: none;
+            max-width: none;
+            width: 100%;
+            justify-content: center;
+            border-radius: 0;
+        }
+        
+        /* Add padding for floating nav */
+        body {
+            padding-bottom: 60px;
+        }
+        
+        /* Reduce card padding */
+        .card-body {
+            padding: 0.75rem;
+        }
+    }
+    
+    /* Print styles */
+    @media print {
+        .floating-nav {
+            display: none;
+        }
+        
+        body {
+            font-size: 12pt;
+            padding: 0;
+        }
+        
+        .container {
+            max-width: 100%;
+            width: 100%;
+            padding: 0;
+        }
+        
+        /* Remove shadows and backgrounds for printing */
+        .card {
+            box-shadow: none;
+            border: 1px solid #ddd;
+        }
+        
+        /* Ensure tables print properly */
+        table {
+            page-break-inside: avoid;
+        }
+        
+        /* Hide buttons and interactive elements */
+        button:not([type="submit"]), 
+        [role="button"],
+        .btn:not(.print-btn) {
+            display: none !important;
+        }
+    }
+    
+    /* Accessibility improvements for dark mode */
+    @media (prefers-color-scheme: dark) {
+        .floating-nav {
+            background-color: #1f2937;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        
+        .floating-nav .nav-item {
+            background-color: #1f2937;
+            color: #d1d5db;
+            border-color: #d1d5db;
+        }
+        
+        .floating-nav .nav-item:hover,
+        .floating-nav .nav-item.active {
+            background-color: #d1d5db;
+            color: #1f2937;
+        }
     }
 
-    .welcome-message .ai-avatar i {
+    /* Base styles (mobile first) */
+    .page-container {
+      padding: 0.5rem;
+      font-size: 14px;
+    }
+
+    /* Medium screens (768px and up) */
+    @media screen and (min-width: 768px) {
+      .page-container {
+        padding: 2rem;
         font-size: 16px;
+      }
     }
 
-    .welcome-message .message-text ul {
-        list-style: none;
-        padding-left: 0;
-        margin-left: 0;
+    /* Large screens (1024px and up) */
+    @media screen and (min-width: 1024px) {
+      .page-container {
+        padding: 3rem;
+        font-size: 16px;
+      }
     }
 
-    .welcome-message .message-text ul li {
-        padding-left: 1.5rem;
-        position: relative;
-        margin-bottom: 0.5rem;
+    /* Extra large screens (1280px and up) */
+    @media screen and (min-width: 1280px) {
+      .page-container {
+        padding: 4rem;
+        font-size: 16px;
+      }
     }
-
-    .welcome-message .message-text ul li:before {
-        content: "•";
-        color: #007bff;
-        position: absolute;
-        left: 0;
-    }
-
-    /* Update chat input styling */
-    #context-form .input-group {
-        background: white;
-        border-radius: 1rem;
-        padding: 0.25rem;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    }
-
-    #user-message {
-        border: none;
-        padding: 0.75rem 1rem;
-        font-size: 0.95rem;
-    }
-
-    #context-form button {
-        border-radius: 50%;
-        width: 40px;
-        height: 40px;
-        padding: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #007bff;
-        border: none;
-        transition: all 0.2s ease;
-    }
-
-    #context-form button:hover {
-        background: #0056b3;
-        transform: scale(1.05);
-    }
-
-    #context-form button:active {
-        transform: scale(0.95);
-    }
-
-    /* Processing overlay styling */
-#processing-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.7);
-    z-index: 9999;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    pointer-events: all;
-}
-
-#processing-overlay.show {
-    opacity: 1;
-}
-
-#processing-overlay .card {
-    max-width: 500px;
-    background-color: white;
-    border-radius: 8px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-    padding: 2rem;
-}
-
-#processing-overlay h4 {
-    color: #4F46E5;
-    margin-bottom: 1.5rem;
-    font-weight: 600;
-}
-
-#processing-overlay .progress {
-    height: 10px;
-    border-radius: 5px;
-    overflow: hidden;
-    margin-bottom: 1rem;
-    background-color: #e9ecef;
-}
-
-#processing-overlay .progress-bar {
-    background-color: #4F46E5;
-    transition: width 0.5s ease;
-}
-
-#processing-overlay .progress-bar-animated {
-    animation: progress-bar-stripes 1s linear infinite;
-}
-
-#processing-overlay #progress-status {
-    font-size: 0.9rem;
-    color: #6c757d;
-}
-
-#processing-overlay #progress-percentage {
-    font-size: 1.2rem;
-    font-weight: bold;
-    color: #4F46E5;
-    margin-top: 0.5rem;
-}
-
-@keyframes progress-bar-stripes {
-    0% { background-position-x: 1rem; }
-}
-
-/* Toast styling */
-.toast-container {
-    position: fixed;
-    bottom: 1rem;
-    right: 1rem;
-    z-index: 1070;
-}
-
-.toast {
-    opacity: 0;
-    transition: opacity 0.3s ease;
-}
-
-.toast.showing, .toast.show {
-    opacity: 1;
-}
-
-/* WebSocket Status Indicators */
-.ws-status-indicator {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 12px;
-    padding: 5px 10px;
-    border-radius: 15px;
-    background: rgba(255, 255, 255, 0.9);
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-    z-index: 1000;
-    transition: all 0.3s ease;
-}
-
-.status-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    display: inline-block;
-}
-
-/* Animation for typing indicator */
-.typing-message .typing-animation {
-    display: flex;
-    gap: 4px;
-    padding: 8px 0;
-}
-
-.typing-message .typing-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: #4F46E5;
-    opacity: 0.6;
-    animation: typing-animation 1.4s infinite ease-in-out both;
-}
-
-.typing-message .typing-dot:nth-child(1) {
-    animation-delay: 0s;
-}
-
-.typing-message .typing-dot:nth-child(2) {
-    animation-delay: 0.2s;
-}
-
-.typing-message .typing-dot:nth-child(3) {
-    animation-delay: 0.4s;
-}
-
-/* Error message styling */
-.chat-message.error-message .message-content {
-    background-color: #fee2e2;
-    border-left: 3px solid #ef4444;
-}
-
-.chat-message.error-message .message-text {
-    color: #b91c1c;
-}
-
 </style>
 {% endblock %}
 {% block page_content %}
@@ -554,7 +806,7 @@
 <input type="hidden" id="contract-id-field" value="{{ contract.id }}">
 
 <!-- Compact Header -->
-<div class="container pt-5">
+<div class="container pt-5 mb-3">
     <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
         <div>
             <h4 class="mb-0 fw-bold text-primary">Contract Extraction</h4>
@@ -563,7 +815,7 @@
                 <span class="text-muted small">Review extracted details</span>
             </div>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex gap-2 flex-wrap">
             <button class="btn btn-sm btn-outline-success" onclick="scrollToSection('deliverables-section')">
                 <i class="fas fa-tasks me-1"></i>Deliverables
             </button>
@@ -588,7 +840,6 @@
     <!-- Partner Information Card -->
     <div class="card shadow mb-4">
         <div class="card-header bg-gradient-primary py-3">
-            <!-- Updated Partner Information Header with icon -->
             <h6 class="m-0 font-weight-bold text-center text-primary"><i class="fas fa-address-card me-2"></i>Partner Information</h6>
         </div>
         <div class="card-body">
@@ -617,47 +868,157 @@
         </div>
     </div>
     <!-- Perplexity AI Company Information Card -->
-    {% if partner_info.company_name and partner_info.company_name != "Not provided" %}
-    <div class="card shadow mb-4" id="perplexity-card" style="display: none;">
-        <div class="card-header bg-gradient-primary py-3 d-flex justify-content-between align-items-center">
-            <h6 class="m-0 font-weight-bold text-center text-white"><i class="fas fa-info-circle me-2"></i>Company Insights</h6>
-            <span class="badge bg-white text-primary">Powered by Perplexity AI</span>
-        </div>
-        <div class="card-body">
-            <div id="perplexity-loading" class="text-center py-4">
-                <div class="spinner-border text-primary" role="status">
-                    <span class="visually-hidden">Loading...</span>
-                </div>
-                <p class="mt-2 text-muted">Gathering company insights...</p>
-            </div>
-            <div id="perplexity-error" class="alert alert-danger" style="display: none;">
-                <i class="fas fa-exclamation-triangle me-2"></i>
-                <span id="perplexity-error-message">Unable to retrieve company information</span>
-            </div>
-            <div id="perplexity-content" style="display: none;">
-                <div class="table-responsive">
-                    <table class="table table-bordered table-hover">
-                        <thead class="table-light">
+    {% if company_insights %}
+<!-- Use company_insights data that already came from the backend -->
+<div class="card shadow mb-4" id="perplexity-card">
+    <div class="card-header bg-gradient-primary py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-center"><i class="fas fa-info-circle me-2"></i>Company Insights</h6>
+        <span class="badge bg-white text-primary">Powered by Perplexity AI</span>
+    </div>
+    <div class="card-body">
+        <div id="perplexity-content">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th width="30%">Information Type</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="perplexity-table-body">
+                        {% if company_insights.choices.0.message.content %}
+                            {% with content=company_insights.choices.0.message.content %}
+                                <!-- Parse content using JavaScript for easier handling -->
+                                <script>
+                                    document.addEventListener('DOMContentLoaded', function() {
+                                        const content = `{{ content|escapejs }}`;
+                                        const tableBody = document.getElementById('perplexity-table-body');
+                                        
+                                        // Clear existing content
+                                        tableBody.innerHTML = '';
+                                        
+                                        // Process sections
+                                        const sections = processMarkdownSections(content);
+                                        
+                                        // Add each section to the table
+                                        for (const [sectionName, sectionContent] of Object.entries(sections)) {
+                                            if (sectionContent.trim()) {
+                                                const row = document.createElement('tr');
+                                                row.innerHTML = `
+                                                    <td class="fw-bold">${sectionName}</td>
+                                                    <td>${sectionContent.replace(/\n/g, '<br>')}</td>
+                                                `;
+                                                tableBody.appendChild(row);
+                                            }
+                                        }
+                                    });
+                                    
+                                    // Helper function to process markdown sections
+                                    function processMarkdownSections(content) {
+                                        const sections = {
+                                            'Company Overview': '',
+                                            'Financial Information': '',
+                                            'Key Leadership': '',
+                                            'Industry Position': '',
+                                            'Recent Developments': ''
+                                        };
+                                        
+                                        const sectionHeaders = [
+                                            '# Company Overview',
+                                            '# Financial Information',
+                                            '# Key Leadership',
+                                            '# Industry Position',
+                                            '# Recent Developments'
+                                        ];
+                                        
+                                        // Get start position of each section
+                                        const positions = {};
+                                        sectionHeaders.forEach(header => {
+                                            positions[header] = content.indexOf(header);
+                                        });
+                                        
+                                        // Extract content for each section
+                                        Object.keys(sections).forEach((sectionName, index) => {
+                                            const header = sectionHeaders[index];
+                                            const start = positions[header];
+                                            
+                                            if (start !== -1) {
+                                                // Find next section or end of content
+                                                let end = content.length;
+                                                for (const otherHeader of sectionHeaders) {
+                                                    if (otherHeader !== header && positions[otherHeader] > start) {
+                                                        end = Math.min(end, positions[otherHeader]);
+                                                    }
+                                                }
+                                                
+                                                // Extract content between headers
+                                                const sectionContent = content.substring(
+                                                    start + header.length, 
+                                                    end
+                                                ).trim();
+                                                
+                                                sections[sectionName] = sectionContent;
+                                            }
+                                        });
+                                        
+                                        return sections;
+                                    }
+                                </script>
+                                <!-- Fallback content in case JavaScript fails -->
+                                <tr>
+                                    <td class="fw-bold">Company Information</td>
+                                    <td>{{ content|linebreaks }}</td>
+                                </tr>
+                            {% endwith %}
+                        {% else %}
                             <tr>
-                                <th width="30%">Information Type</th>
-                                <th>Details</th>
+                                <td colspan="2" class="text-center">No company information available</td>
                             </tr>
-                        </thead>
-                        <tbody id="perplexity-table-body">
-                            <!-- Table content will be populated dynamically -->
-                        </tbody>
-                    </table>
-                </div>
-                <div id="perplexity-sources" class="mt-3">
-                    <h6 class="text-primary mb-2">Sources:</h6>
-                    <div id="perplexity-sources-list" class="d-flex flex-wrap gap-2">
-                        <!-- Sources will be populated dynamically -->
-                    </div>
-                </div>
+                        {% endif %}
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
-    {% endif %}
+</div>
+{% elif partner_info.company_name and partner_info.company_name != "Not provided" %}
+<!-- Only show this if we have company name but no company_insights yet -->
+<div class="card shadow mb-4" id="perplexity-card" style="display: none;">
+    <!-- Your original loading card content -->
+    <div class="card-header bg-gradient-primary py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-center"><i class="fas fa-info-circle me-2"></i>Company Insights</h6>
+        <span class="badge bg-white text-primary">Powered by Perplexity AI</span>
+    </div>
+    <div class="card-body">
+        <div id="perplexity-loading" class="text-center py-4">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2 text-muted">Gathering company insights...</p>
+        </div>
+        <div id="perplexity-error" class="alert alert-danger" style="display: none;">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <span id="perplexity-error-message">Unable to retrieve company information</span>
+        </div>
+        <div id="perplexity-content" style="display: none;">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th width="30%">Information Type</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="perplexity-table-body">
+                        <!-- Table content will be populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
     <!-- Deliverables Table Card -->
     <div class="card mb-4" id="deliverables-section">
         <div class="card-header bg-success text-white">
@@ -837,7 +1198,7 @@
             </div>
         </div>
     </div>
-    <!-- Rethink Section -->
+                <!-- Rethink Section -->
     <div class="card shadow-lg mb-4" id="rethink-section">
         <div class="card-header bg-warning bg-gradient d-flex justify-content-between align-items-center py-3">
             <h6 class="m-0 font-weight-bold text-dark">
@@ -876,7 +1237,7 @@
         </div>
     </div>
     <!-- Navigation Buttons -->
-    <div class="d-flex justify-content-between mt-4">
+    <div class="d-flex justify-content-between mt-4 mb-3">
         <a href="#" class="btn btn-outline-secondary">
             <i class="fas fa-arrow-left me-2"></i>Previous
         </a>
@@ -1002,55 +1363,50 @@
             return this.getContractIDSources();
         }
     };
-    
-    // Add the missing initializePerplexityAI function
-    function initializePerplexityAI() {
-        ContractDebug.log('PERPLEXITY', 'Initializing Perplexity AI');
-        // Check if we have a company name to work with
-        const companyName = "{{ partner_info.company_name|default:'' }}".trim();
+
+    // Perplexity AI Integration
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('Initializing Perplexity AI integration');
         
-        ContractDebug.log('PERPLEXITY', 'Company name from template', { 
-            name: companyName, 
-            isEmpty: !companyName,
-            isNotProvided: companyName === 'Not provided'
-        });
+        // Get perplexity card element
+        const perplexityCard = document.getElementById('perplexity-card');
         
-        // Check if company name is valid (not empty, not "[name]", and not "Not provided")
-        if (companyName && 
-            companyName !== 'Not provided' && 
-            companyName !== '[name]' && 
-            companyName !== 'N/A' && 
-            companyName !== '[name not provided]' &&
-            companyName !== 'None') {
-            const perplexityCard = document.getElementById('perplexity-card');
+        // Check if the card is visible and has content
+        if (perplexityCard) {
+            // If the perplexity content is already visible, don't try to fetch again
+            const perplexityContent = document.getElementById('perplexity-content');
+            if (perplexityContent && 
+                (perplexityContent.style.display !== 'none' && 
+                 perplexityContent.innerHTML.trim() !== '')) {
+                console.log('Company insights already loaded from backend, skipping fetch');
+                return; // Skip further processing
+            }
             
-            if (perplexityCard) {
-                ContractDebug.log('PERPLEXITY', 'Found perplexity card element, showing it and fetching data');
-                perplexityCard.style.display = 'block';
+            // If card exists but is hidden (display: none), it means we need to fetch data
+            if (perplexityCard.style.display === 'none') {
+                console.log('Found hidden perplexity card, starting fetch');
+                perplexityCard.style.display = 'block'; // Show the card
                 
-                // Wrap in try/catch to catch any API errors
-                try {
+                // Only fetch if we have a company name
+                const companyName = document.querySelector('.info-item .text-info')?.textContent || 
+                                   document.querySelector('[data-company-name]')?.dataset.companyName || 
+                                   "{{ partner_info.company_name|default:'' }}".trim();
+                
+                if (companyName && 
+                    companyName !== 'Not provided' && 
+                    companyName !== '[name]' && 
+                    companyName !== 'N/A' && 
+                    companyName !== 'None') {
                     fetchCompanyInfo(companyName);
-                } catch (error) {
-                    ContractDebug.error('PERPLEXITY', 'Error calling fetchCompanyInfo', error);
-                    showPerplexityError('Failed to initiate company information lookup');
+                } else {
+                    showPerplexityError('No valid company name available');
                 }
-            } else {
-                ContractDebug.error('PERPLEXITY', 'Perplexity card element not found', { 
-                    selector: '#perplexity-card',
-                    allCards: document.querySelectorAll('.card').length
-                });
             }
         } else {
-            ContractDebug.log('PERPLEXITY', 'No valid company name available for Perplexity AI');
-            // Don't show the card at all for invalid company names
-            const perplexityCard = document.getElementById('perplexity-card');
-            if (perplexityCard) {
-                perplexityCard.style.display = 'none';
-            }
+            console.log('Perplexity card not found, skipping company info fetch');
         }
-    }
-    
+    });
+
     // Helper function to show Perplexity errors
     function showPerplexityError(message) {
         const loadingElement = document.getElementById('perplexity-loading');
@@ -1064,9 +1420,78 @@
         if (errorElement && errorMessageElement) {
             errorMessageElement.textContent = message;
             errorElement.style.display = 'block';
+        } else {
+            // Fallback if error elements don't exist
+            console.error('Perplexity API Error:', message);
+            // Create the error element if it doesn't exist
+            const perplexityCard = document.getElementById('perplexity-card');
+            if (perplexityCard && !errorElement) {
+                const cardBody = perplexityCard.querySelector('.card-body');
+                if (cardBody) {
+                    const newErrorElement = document.createElement('div');
+                    newErrorElement.id = 'perplexity-error';
+                    newErrorElement.className = 'alert alert-danger';
+                    newErrorElement.innerHTML = `
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <span id="perplexity-error-message">${message}</span>
+                    `;
+                    cardBody.appendChild(newErrorElement);
+                }
+            }
         }
     }
+
+    // Function to create perplexity card dynamically
+function createPerplexityCard() {
+    const card = document.createElement('div');
+    card.className = 'card shadow mb-4';
+    card.id = 'perplexity-card';
     
+    card.innerHTML = `
+        <div class="card-header bg-gradient-primary py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-center">
+                <i class="fas fa-info-circle me-2"></i>Company Insights
+            </h6>
+            <span class="badge bg-white text-primary">Powered by Perplexity AI</span>
+        </div>
+        <div class="card-body">
+            <div id="perplexity-loading" class="text-center py-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2 text-muted">Gathering company insights...</p>
+            </div>
+            <div id="perplexity-error" class="alert alert-danger" style="display: none;">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <span id="perplexity-error-message">Unable to retrieve company information</span>
+            </div>
+            <div id="perplexity-content" style="display: none;">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="30%">Information Type</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="perplexity-table-body">
+                            <!-- Table content will be populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="perplexity-sources" class="mt-3">
+                    <h6 class="text-primary mb-2">Sources:</h6>
+                    <div id="perplexity-sources-list" class="d-flex flex-wrap gap-2">
+                        <!-- Sources will be populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    return card;
+}
+
     // Logger utility for compatibility
     const Logger = {
         info: function(category, message, data) {
@@ -1082,22 +1507,27 @@
     
     // MULTI-SOURCE CONTRACT ID RESOLUTION
     function resolveContractId() {
-        ContractDebug.log('ID-RESOLUTION', 'Resolving contract ID from multiple sources');
+        console.log('Resolving contract ID from multiple sources');
         
         // Try all possible sources for contract ID
         const hiddenField = document.getElementById('contract-id-field')?.value;
         const templateVar = "{{ contract.id }}";
         const windowVar = window.CONTRACT_ID;
-        const urlParam = new URLSearchParams(window.location.search).get('contract_id') || ContractDebug.extractContractIdFromUrl();
+        const urlParam = new URLSearchParams(window.location.search).get('contract_id');
+        const urlPath = window.location.pathname;
+        const urlMatch = urlPath.match(/\/contracts\/(\d+)/);
+        const pathContractId = urlMatch ? urlMatch[1] : null;
         const localStorageValue = localStorage.getItem('current_contract_id');
         const sessionStorageValue = sessionStorage.getItem('current_contract_id');
         
-        ContractDebug.log('ID-RESOLUTION', 'Available sources', {
-            hiddenField, templateVar, windowVar, urlParam, localStorageValue, sessionStorageValue
+        console.log('Available sources', {
+            hiddenField, templateVar, windowVar, urlParam, pathContractId, 
+            localStorageValue, sessionStorageValue
         });
         
         // Prioritize in this order
         const resolvedId = hiddenField || 
+                         pathContractId || 
                          urlParam || 
                          windowVar || 
                          localStorageValue || 
@@ -1105,12 +1535,12 @@
                          templateVar;
         
         if (!resolvedId || resolvedId === "undefined" || resolvedId === "") {
-            ContractDebug.error('ID-RESOLUTION', 'Failed to resolve valid contract ID from any source');
+            console.error('Failed to resolve valid contract ID from any source');
             return null;
         }
         
         // Success - store in all available storage mechanisms for redundancy
-        ContractDebug.log('ID-RESOLUTION', 'Successfully resolved contract ID', resolvedId);
+        console.log('Successfully resolved contract ID', resolvedId);
         
         // Store in window variable
         window.CONTRACT_ID = resolvedId;
@@ -1119,14 +1549,14 @@
         try {
             localStorage.setItem('current_contract_id', resolvedId);
         } catch (e) {
-            ContractDebug.error('STORAGE', 'Failed to save contract ID to localStorage', e);
+            console.error('Failed to save contract ID to localStorage', e);
         }
         
         // Store in session storage for current session persistence
         try {
             sessionStorage.setItem('current_contract_id', resolvedId);
         } catch (e) {
-            ContractDebug.error('STORAGE', 'Failed to save contract ID to sessionStorage', e);
+            console.error('Failed to save contract ID to sessionStorage', e);
         }
         
         // Update hidden field if it's empty or different
@@ -1134,7 +1564,7 @@
             const field = document.getElementById('contract-id-field');
             if (field) {
                 field.value = resolvedId;
-                ContractDebug.log('UPDATE', 'Updated hidden input field with resolved contract ID', resolvedId);
+                console.log('Updated hidden input field with resolved contract ID', resolvedId);
             }
         }
         
@@ -1143,8 +1573,8 @@
     
     // First ensure CONTRACT_ID is available globally - use our multi-source resolution
     window.CONTRACT_ID = resolveContractId();
-    ContractDebug.log('INIT', 'Initialized CONTRACT_ID', window.CONTRACT_ID);
-    
+    console.log('Initialized CONTRACT_ID', window.CONTRACT_ID);
+
     // Try to retrieve unique view link from localStorage if available
     try {
         window.UNIQUE_VIEW_LINK = localStorage.getItem(`contract_view_link_${window.CONTRACT_ID}`);
@@ -1532,49 +1962,44 @@ function getToastIcon(type) {
   }
 }
     // Initialize WebSocket only once with proper connection handling
-    document.addEventListener('DOMContentLoaded', function() {
-        // Initialize WebSocket Manager
-        if (!window.wsManager) {
-            const contractId = window.CONTRACT_ID;
-            if (!contractId) {
-                console.error('Contract ID not found');
-                return;
-            }
-
-            // Create WebSocket URL based on current protocol (ws:// or wss://)
-            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-            const wsHost = window.location.host;
-            const wsUrl = `${wsProtocol}//${wsHost}/ws/metadata/${contractId}/`;
-
-            // Create Enhanced WebSocket manager
-            window.wsManager = new EnhancedWebSocketManager(contractId, {
-                autoConnect: true,
-                reconnectOnFailure: true,
-                reconnectInterval: 3000,
-                maxReconnectAttempts: 5,
-                heartbeatInterval: 120000 // 120 seconds
-            });
-
-            // Set up event handlers
-            window.wsManager.on('connected', function() {
-                console.log('WebSocket connected successfully');
-                // Enable the chat form once connected
-                const submitButton = document.querySelector('#context-form button[type="submit"]');
-                if (submitButton) submitButton.disabled = false;
-            });
-
-            window.wsManager.on('disconnected', function() {
-                console.log('WebSocket disconnected');
-                // Disable the chat form when disconnected
-                const submitButton = document.querySelector('#context-form button[type="submit"]');
-                if (submitButton) submitButton.disabled = true;
-            });
-
-            window.wsManager.on('error', function(error) {
-                console.error('WebSocket error:', error);
-                addMessageToChat('Connection error. Please try again in a moment.', 'ai', true);
-            });
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize WebSocket Manager using the singleton pattern
+    if (!window.wsManager) {
+        const contractId = window.CONTRACT_ID;
+        if (!contractId) {
+            console.error('Contract ID not found');
+            return;
         }
+
+        // Get or create the singleton instance of WebSocketManager
+        window.wsManager = EnhancedWebSocketManager.getInstance(contractId, {
+            autoConnect: true,
+            reconnectOnFailure: true,
+            reconnectInterval: 3000,
+            maxReconnectAttempts: 5,
+            heartbeatInterval: 120000 // 120 seconds
+        });
+
+        // Set up event handlers
+        window.wsManager.on('connected', function() {
+            console.log('WebSocket connected successfully');
+            // Enable the chat form once connected
+            const submitButton = document.querySelector('#context-form button[type="submit"]');
+            if (submitButton) submitButton.disabled = false;
+        });
+
+        window.wsManager.on('disconnected', function() {
+            console.log('WebSocket disconnected');
+            // Disable the chat form when disconnected
+            const submitButton = document.querySelector('#context-form button[type="submit"]');
+            if (submitButton) submitButton.disabled = true;
+        });
+
+        window.wsManager.on('error', function(error) {
+            console.error('WebSocket error:', error);
+            addMessageToChat('Connection error. Please try again in a moment.', 'ai', true);
+        });
+    }
 
         // Initialize chat form handling
         const chatForm = document.getElementById('context-form');
@@ -1898,211 +2323,398 @@ function getToastIcon(type) {
     }
     
     // Fix Perplexity API call
-    async function fetchCompanyInfo(companyName) {
-        ContractDebug.log('API', 'Fetching company information', { companyName });
-        performance.mark('perplexity-fetch-start');
-        
-        // Check if name is valid
-        if (!companyName || companyName.length < 2) {
-            ContractDebug.error('API', 'Invalid company name for Perplexity API', { companyName });
-            showPerplexityError('Invalid company name');
+    function fetchCompanyInfo(companyName) {
+        if (!companyName || companyName === 'Not provided' || companyName === 'N/A') {
+            console.log('Invalid company name, skipping Perplexity API call');
+            showPerplexityError('No valid company name provided');
             return;
         }
         
-        try {
-            ContractDebug.log('API', 'Making Perplexity API request');
-            const options = {
-                method: 'POST',
-                headers: {
-                    'Authorization': 'Bearer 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',
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    temperature: 0.2,
-                    top_p: 0.9,
-                    return_images: false,
-                    return_related_questions: false,
-                    top_k: 0,
-                    stream: false,
-                    presence_penalty: 0,
-                    frequency_penalty: 1,
-                    model: "sonar",
-                    messages: [
-                        {
-                            role: "system",
-                            content: "you're c-suite researcher paid to obtain financial and other information about the mentioned company - financial, dates, important persons, stock info - for procurement and C-suite"
-                        },
-                        {
-                            content: `Compile information about company: ${companyName}`,
-                            role: "user"
-                        }
-                    ]
-                })
-            };
-            
-            ContractDebug.log('API', 'Sending request to Perplexity API');
-            const response = await fetch('https://api.perplexity.ai/chat/completions', options);
-            
-            if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(`Perplexity API error: ${response.status} - ${errorText}`);
-            }
-            
-            ContractDebug.log('API', 'Perplexity API responded successfully');
-            const data = await response.json();
-            
-            // Verify the data structure contains what we need
-            if (!data || !data.choices || !data.choices[0] || !data.choices[0].message) {
-                throw new Error('Perplexity API returned unexpected data structure');
-            }
-            
-            // Process and display the data
-            ContractDebug.log('API', 'Processing API response data');
-            displayCompanyInfo(data);
-            
-        } catch (error) {
-            ContractDebug.error('API', 'Error fetching company information', error);
-            showPerplexityError(error.message || 'Failed to retrieve company information');
-        } finally {
-            performance.mark('perplexity-fetch-end');
-            performance.measure('perplexity-fetch', 'perplexity-fetch-start', 'perplexity-fetch-end');
-            
-            const measure = performance.getEntriesByName('perplexity-fetch')[0];
-            ContractDebug.log('PERFORMANCE', 'Perplexity API fetch complete', { 
-                duration: `${measure.duration.toFixed(2)}ms` 
-            });
+        console.log('Fetching company information for:', companyName);
+        
+        // Show loading state
+        const loadingElement = document.getElementById('perplexity-loading');
+        const errorElement = document.getElementById('perplexity-error');
+        const contentElement = document.getElementById('perplexity-content');
+        
+        if (loadingElement) loadingElement.style.display = 'block';
+        if (errorElement) errorElement.style.display = 'none';
+        if (contentElement) contentElement.style.display = 'none';
+        
+        // Get contract ID from various sources
+        const contractId = window.CONTRACT_ID || 
+                           document.getElementById('contract-id-field')?.value || 
+                           localStorage.getItem('current_contract_id');
+        
+        if (!contractId) {
+            console.error('No valid contract ID found for Perplexity API call');
+            showPerplexityError('Contract ID not found');
+            return;
         }
-    }
+        
+        // Function to get CSRF token
+        function getCsrfToken() {
+            return document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
+                   document.cookie.split('; ')
+                    .find(row => row.startsWith('csrftoken='))
+                    ?.split('=')[1];
+        }
+        
+        // Enhanced prompt that requests clean formatting without special characters
+        const enhancedPrompt = `
+        Provide comprehensive company information about ${companyName}. 
+        Format your response as plain text in clear sections:
     
+        COMPANY OVERVIEW
+        Include founding date, headquarters, business model, products/services.
+    
+        FINANCIAL INFORMATION
+        Include revenue, market valuation, and other financial metrics if available.
+    
+        KEY LEADERSHIP
+        Include CEO, founders, and other executives.
+    
+        INDUSTRY POSITION
+        Include market position, competitors, and industry standing.
+    
+        RECENT DEVELOPMENTS
+        Include recent news, product launches, or significant events.
+    
+        IMPORTANT: Do not use markdown formatting. Do not use # symbols, asterisks, or any other special formatting characters.
+        `;
+        
+        // Make API request to backend endpoint
+        fetch(`/pages/contracts/${contractId}/status/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            },
+            body: JSON.stringify({ 
+                company_name: companyName,
+                clean_format: true,
+                prompt_override: enhancedPrompt
+            })
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`Server responded with ${response.status}: ${response.statusText}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Company info API response:', data);
+            
+            // Check if the response contains an error message
+            if (data.status === 'error') {
+                throw new Error(data.message || 'Unknown error');
+            }
+            
+            displayCompanyInfoWithDelay(data);
+            
+            // Show the company insights card if it was previously hidden
+            const perplexityCard = document.getElementById('perplexity-card');
+            if (perplexityCard) {
+                perplexityCard.style.display = 'block';
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching company information:', error);
+            showPerplexityError(error.message || 'Failed to retrieve company information');
+        });
+    }
     // Add the missing displayCompanyInfo function
-    function displayCompanyInfo(data) {
-        ContractDebug.log('API', 'Displaying company information');
+    function displayCompanyInfoWithDelay(data) {
+        // Get the content from the API response
+        const content = data.response || 
+                       (data.choices && data.choices[0] && data.choices[0].message && 
+                        data.choices[0].message.content);
         
-        // Get the content from the Perplexity API response
-        const content = data.choices[0].message.content;
+        if (!content) {
+            showPerplexityError('Received empty response from API');
+            return;
+        }
         
-        // Get references if they exist
+        // Process immediately but only display after delay
+        const processedData = processCompanyData(data);
+        
+        // Show loading for 10 seconds
+        setTimeout(() => {
+            renderCompanyInfo(processedData);
+        }, 10000);
+    }
+
+    function processCompanyData(data) {
+        // Get and clean the content
+        let content = data.response || 
+                    (data.choices && data.choices[0] && data.choices[0].message && 
+                     data.choices[0].message.content) || '';
+        
+        // Clean up markdown and special characters
+        content = cleanMarkdownContent(content);
+        
+        // Extract section data
+        const sections = extractSections(content);
+        
+        // Get sources if available
         const sourceLinks = [];
-        if (data.choices[0].message.context && data.choices[0].message.context.documents) {
+        if (data.choices && data.choices[0] && data.choices[0].message && 
+            data.choices[0].message.context && data.choices[0].message.context.documents) {
             sourceLinks.push(...data.choices[0].message.context.documents);
         }
         
-        // Hide loading spinner
-        const loadingElement = document.getElementById('perplexity-loading');
-        if (loadingElement) {
-            loadingElement.style.display = 'none';
+        return {
+            sections: sections,
+            sourceLinks: sourceLinks
+        };
+    }
+    
+    function cleanMarkdownContent(content) {
+        if (!content) return '';
+        
+        // Remove common markdown/special characters
+        let cleanedContent = content;
+        
+        // Remove markdown headers (any number of # symbols)
+        cleanedContent = cleanedContent.replace(/#{1,6}\s+([^\n]+)/g, '$1');
+        
+        // Remove asterisks used for bold/italic (both ** and * variants)
+        cleanedContent = cleanedContent.replace(/\*\*([^*]+)\*\*/g, '$1');
+        cleanedContent = cleanedContent.replace(/\*([^*]+)\*/g, '$1');
+        
+        // Remove square brackets from references like [1]
+        cleanedContent = cleanedContent.replace(/\[\d+\]/g, '');
+        
+        // Remove backticks (used for code)
+        cleanedContent = cleanedContent.replace(/`([^`]+)`/g, '$1');
+        
+        // Remove any other common markdown formatting
+        cleanedContent = cleanedContent.replace(/\_\_([^_]+)\_\_/g, '$1'); // Bold with underscores
+        cleanedContent = cleanedContent.replace(/\_([^_]+)\_/g, '$1');    // Italic with underscores
+        cleanedContent = cleanedContent.replace(/\~\~([^~]+)\~\~/g, '$1'); // Strikethrough
+        
+        return cleanedContent;
+    }
+    
+    
+    
+    // Helper function to process markdown sections from response
+    function extractSections(content) {
+        const sections = {
+            'Company Overview': '',
+            'Financial Information': '',
+            'Key Leadership': '',
+            'Industry Position': '',
+            'Recent Developments': ''
+        };
+        
+        // Normalize line endings
+        content = content.replace(/\r\n/g, '\n');
+        
+        // Define section names and their variations
+        const sectionPatterns = {
+            'Company Overview': [/company\s+overview/i, /about/i, /company\s+information/i],
+            'Financial Information': [/financial/i, /revenue/i, /profit/i],
+            'Key Leadership': [/leadership/i, /management/i, /executive/i, /team/i],
+            'Industry Position': [/industry/i, /market/i, /position/i, /competitive/i],
+            'Recent Developments': [/recent/i, /development/i, /news/i, /update/i]
+        };
+        
+        // Split content into lines
+        const lines = content.split('\n');
+        let currentSection = null;
+        const sectionsFound = new Set();
+        
+        // First pass: identify section headings
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (!line) continue;
+            
+            // Check if this is a section heading
+            for (const [section, patterns] of Object.entries(sectionPatterns)) {
+                if (patterns.some(pattern => pattern.test(line))) {
+                    sectionsFound.add(section);
+                    // Mark the line as a section heading
+                    lines[i] = `###SECTION_START###${section}###`;
+                    break;
+                }
+            }
         }
         
-        // Get content container
+        // Join back the content with marked section headings
+        content = lines.join('\n');
+        
+        // Split by section markers
+        const sectionMarkers = content.split(/###SECTION_START###/);
+        
+        // Process each section
+        for (let i = 1; i < sectionMarkers.length; i++) {
+            const marker = sectionMarkers[i];
+            const endOfHeading = marker.indexOf('###');
+            if (endOfHeading === -1) continue;
+            
+            const sectionName = marker.substring(0, endOfHeading);
+            const sectionContent = marker.substring(endOfHeading + 3).trim();
+            
+            if (sections[sectionName] !== undefined) {
+                sections[sectionName] = sectionContent;
+            }
+        }
+        
+        // If sections weren't explicitly marked, try to infer from content
+        if (sectionsFound.size === 0) {
+            inferSectionsFromContent(content, sections);
+        }
+        
+        return sections;
+    }
+    
+
+    // Helper function to find the best matching section
+    function inferSectionsFromContent(content, sections) {
+        // Try to detect sections based on keywords
+        const keywords = {
+            'Company Overview': ['founded', 'headquarters', 'business model', 'products', 'services'],
+            'Financial Information': ['revenue', 'profit', 'market cap', 'valuation', 'stock', 'financial'],
+            'Key Leadership': ['CEO', 'chief', 'executive', 'founder', 'president', 'leadership'],
+            'Industry Position': ['market', 'industry', 'competitor', 'position', 'leader'],
+            'Recent Developments': ['recent', 'announced', 'launched', 'released', 'update']
+        };
+        
+        const paragraphs = content.split(/\n\n+/);
+        
+        for (const paragraph of paragraphs) {
+            const lowerPara = paragraph.toLowerCase();
+            
+            for (const [section, keywordList] of Object.entries(keywords)) {
+                if (keywordList.some(keyword => lowerPara.includes(keyword))) {
+                    if (sections[section]) {
+                        sections[section] += '\n\n' + paragraph;
+                    } else {
+                        sections[section] = paragraph;
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    function renderCompanyInfo(processedData) {
+        const loadingElement = document.getElementById('perplexity-loading');
         const contentElement = document.getElementById('perplexity-content');
         const tableBody = document.getElementById('perplexity-table-body');
         const sourcesContainer = document.getElementById('perplexity-sources-list');
         
         if (!contentElement || !tableBody) {
-            ContractDebug.error('API', 'Missing DOM elements for displaying company info');
+            console.error('Missing DOM elements for displaying company info');
             showPerplexityError('Unable to display company information');
             return;
         }
         
         try {
-            // Extract structured information from the content
-            // Identify sections by looking for common headers/patterns
-            const sections = [
-                { name: 'Company Overview', pattern: /company overview|about the company|overview/i },
-                { name: 'Financial Information', pattern: /financial|revenue|profit|income|earnings/i },
-                { name: 'Leadership', pattern: /leadership|executives|management|CEO|founder/i },
-                { name: 'Products/Services', pattern: /products|services|offerings/i },
-                { name: 'Market Position', pattern: /market|industry|competitors|market share/i },
-                { name: 'Recent News', pattern: /news|recent|developments|announced/i }
-            ];
+            // Hide loading
+            if (loadingElement) {
+                loadingElement.style.display = 'none';
+            }
             
             // Clear existing content
             tableBody.innerHTML = '';
             
-            // Split content by paragraphs
-            const paragraphs = content.split('\n\n').filter(p => p.trim().length > 0);
+            // Add each section to the table
+            let hasContent = false;
+            for (const [sectionName, sectionContent] of Object.entries(processedData.sections)) {
+                if (sectionContent && sectionContent.trim()) {
+                    hasContent = true;
+                    
+                    // Create table row
+                    const row = document.createElement('tr');
+                    
+                    // Format the content for display with proper HTML
+                    const formattedContent = sectionContent.replace(/\n/g, '<br>');
+                    
+                    row.innerHTML = `
+                        <td class="fw-bold">${sectionName}</td>
+                        <td>${formattedContent}</td>
+                    `;
+                    tableBody.appendChild(row);
+                }
+            }
             
-            // Create rows for the table
-            paragraphs.forEach(paragraph => {
-                // Skip if it's just a reference or very short
-                if (paragraph.trim().length < 15 || paragraph.startsWith('Source') || paragraph.startsWith('Reference')) {
-                    return;
-                }
+            // If no data was added, add a generic row
+            if (!hasContent) {
+                const sections = ["Company Overview", "Financial Information", "Key Leadership", 
+                                "Industry Position", "Recent Developments"];
                 
-                // Try to determine section type
-                let sectionName = 'General Information';
                 for (const section of sections) {
-                    if (section.pattern.test(paragraph)) {
-                        sectionName = section.name;
-                        break;
-                    }
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="fw-bold">${section}</td>
+                        <td class="text-muted">Information not available</td>
+                    `;
+                    tableBody.appendChild(row);
                 }
-                
-                // Convert markdown to HTML
-                const htmlContent = markdownToHtml(paragraph);
-                
-                // Create table row
-                const row = document.createElement('tr');
-                row.innerHTML = `
-                    <td class="fw-bold">${sectionName}</td>
-                    <td>${htmlContent}</td>
-                `;
-                tableBody.appendChild(row);
-            });
+            }
             
             // Show the content
             contentElement.style.display = 'block';
             
-            // Add source links if available
-            if (sourcesContainer && sourceLinks.length > 0) {
-                sourcesContainer.innerHTML = '';
-                
-                // Extract unique domain names from URLs to display as sources
-                const processedSources = new Set();
-                
-                sourceLinks.forEach((source, index) => {
-                    try {
-                        let url = source;
-                        let domain = url;
-                        
-                        // Extract domain from URL if it's a proper URL
-                        if (url.includes('://')) {
-                            const urlObj = new URL(url);
-                            domain = urlObj.hostname.replace('www.', '');
-                        }
-                        
-                        // Skip if we've already added this domain
-                        if (processedSources.has(domain)) {
-                            return;
-                        }
-                        processedSources.add(domain);
-                        
-                        // Create a badge for the source
-                        const sourceLink = document.createElement('a');
-                        sourceLink.href = url;
-                        sourceLink.target = '_blank';
-                        sourceLink.className = 'badge bg-light text-primary text-decoration-none';
-                        sourceLink.innerHTML = `<i class="fas fa-external-link-alt me-1"></i>${domain}`;
-                        sourcesContainer.appendChild(sourceLink);
-                    } catch (e) {
-                        // Skip invalid URLs
-                        console.warn('Invalid source URL:', source);
-                    }
-                });
-                
-                // Add Perplexity as a source
-                const perplexitySource = document.createElement('span');
-                perplexitySource.className = 'badge bg-primary';
-                perplexitySource.innerHTML = `<i class="fas fa-brain me-1"></i>Perplexity AI`;
-                sourcesContainer.appendChild(perplexitySource);
-            }
+            // Handle source links
+            handleSourceLinks(sourcesContainer, processedData.sourceLinks);
             
         } catch (error) {
-            ContractDebug.error('API', 'Error processing company info data', error);
-            showPerplexityError('Error processing company information data');
+            console.error('Error rendering company info:', error);
+            showPerplexityError('Error displaying company information');
         }
     }
 
+    function handleSourceLinks(sourcesContainer, sourceLinks) {
+        if (!sourcesContainer) return;
+        
+        // Clear existing sources
+        sourcesContainer.innerHTML = '';
+        
+        // Add new source links if available
+        if (sourceLinks && sourceLinks.length > 0) {
+            // Extract unique domains
+            const processedSources = new Set();
+            
+            sourceLinks.forEach(source => {
+                try {
+                    let url = source;
+                    let domain = url;
+                    
+                    // Extract domain from URL
+                    if (url.includes('://')) {
+                        const urlObj = new URL(url);
+                        domain = urlObj.hostname.replace('www.', '');
+                    }
+                    
+                    // Skip duplicates
+                    if (processedSources.has(domain)) return;
+                    processedSources.add(domain);
+                    
+                    // Create badge
+                    const sourceLink = document.createElement('a');
+                    sourceLink.href = url;
+                    sourceLink.target = '_blank';
+                    sourceLink.className = 'badge bg-light text-primary text-decoration-none';
+                    sourceLink.innerHTML = `<i class="fas fa-external-link-alt me-1"></i>${domain}`;
+                    sourcesContainer.appendChild(sourceLink);
+                } catch (e) {
+                    console.warn('Invalid source URL:', source);
+                }
+            });
+        }
+        
+        // Always add Perplexity badge
+        const aiSource = document.createElement('span');
+        aiSource.className = 'badge bg-primary';
+        aiSource.innerHTML = sourceLinks && sourceLinks.length > 0 ? 
+            `<i class="fas fa-brain me-1"></i>Perplexity AI` :
+            `<i class="fas fa-robot me-1"></i>AI Analysis`;
+        sourcesContainer.appendChild(aiSource);
+    }
+    
     // Enhanced markdown to HTML conversion for the chat functionality
     document.addEventListener('DOMContentLoaded', function() {
         // If chat functionality exists, enhance it with markdown support
@@ -2244,7 +2856,7 @@ function getToastIcon(type) {
                 modal.show();
                 
                 // Cleanup on hide
-                helpModal.addEventListener('hidden.bs-modal', function() {
+                helpModal.addEventListener('hidden.bs.modal', function() {
                     document.body.removeChild(helpModal);
                 });
             });
@@ -2600,7 +3212,7 @@ function createClausesModal() {
   clausesModal.innerHTML = `
       <div class="modal-dialog modal-dialog-centered modal-lg">
           <div class="modal-content">
-              <div class="modal-header bg-info text-white">
+              <div class="modal-header bg-info text-dark">
                   <h5 class="modal-title" id="clausesModalLabel">
                       <i class="fas fa-file-alt me-2"></i>Contract Clauses
                   </h5>
@@ -3585,6 +4197,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }, 1000);
     }
 });
+
 
 </script>
 {% endblock %}

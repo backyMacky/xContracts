@@ -1,14 +1,25 @@
-from django.urls import re_path
-from rizz.users.consumers import UserConsumer
-from rizz.pages.consumers import PageConsumer
-from rizz.metadata.consumers import MetadataConsumer
+from django.urls import path
+from channels.routing import URLRouter
 
+from rizz.users.consumers import UserConsumer
+from rizz.pages.consumers import PageConsumer, MetadataConsumer, ExtractionConsumer
+
+# Define WebSocket URL patterns
 websocket_urlpatterns = [
-    re_path(r'ws/users/(?P<user_id>\w+)/$', UserConsumer.as_asgi()),
-    re_path(r'ws/pages/(?P<page_id>\w+)/$', PageConsumer.as_asgi()),
+    # User-specific connections
+    path('ws/users/<str:user_id>/', UserConsumer.as_asgi()),
     
-    # Allow /ws/metadata/ with and without contract_id
-    re_path(r'ws/metadata/$', MetadataConsumer.as_asgi()),  # No contract ID
-    re_path(r'ws/metadata/(?P<contract_id>\d+)/$', MetadataConsumer.as_asgi()),  # With numeric contract ID
-    re_path(r'ws/metadata/default/$', MetadataConsumer.as_asgi()),  # With 'default' as contract ID
+    # Main contract routes - these are accessed most frequently
+    path('ws/contracts/<str:contract_id>/', MetadataConsumer.as_asgi()),
+    path('ws/contracts/<str:contract_id>/metadata/', MetadataConsumer.as_asgi()),
+    
+    # Pattern for pages - use this for backward compatibility
+    path('ws/pages/<str:page_id>/', PageConsumer.as_asgi()),
+    
+    # Add extraction WebSocket endpoint
+    path('ws/extraction/<str:contract_id>/', ExtractionConsumer.as_asgi()),
+    
+    # Simplified fallback routes - these must be LAST to avoid conflicts
+    path('ws/<str:contract_id>/', MetadataConsumer.as_asgi()),
+    path('ws/metadata/<str:contract_id>/', MetadataConsumer.as_asgi()),
 ]

@@ -5,6 +5,7 @@ from django.contrib.sessions.exceptions import SessionInterrupted
 from django.utils.deprecation import MiddlewareMixin
 from django.utils.timezone import now
 from django.conf import settings
+import time
 
 
 class SafeSessionMiddleware(MiddlewareMixin):
@@ -34,7 +35,9 @@ class SafeSessionMiddleware(MiddlewareMixin):
         # Check for session inactivity timeout
         last_activity = request.session.get('_session_security_last_activity')
         if last_activity:
-            inactivity_period = (now() - last_activity).total_seconds()
+            # Use timestamp as integer to avoid JSON serialization issues
+            current_time = int(time.time())
+            inactivity_period = current_time - last_activity
             max_inactivity = getattr(settings, 'SESSION_INACTIVITY_TIMEOUT', 
                                     getattr(settings, 'SESSION_COOKIE_AGE', 3600))
                                     
@@ -42,8 +45,8 @@ class SafeSessionMiddleware(MiddlewareMixin):
                 request.session.flush()
                 return None
                 
-        # Update last activity timestamp
-        request.session['_session_security_last_activity'] = now()
+        # Update last activity timestamp using integer timestamp
+        request.session['_session_security_last_activity'] = int(time.time())
         
         # Check if this is a sensitive action that requires session rotation
         sensitive_paths = [
@@ -66,7 +69,7 @@ class SafeSessionMiddleware(MiddlewareMixin):
         if hasattr(request, 'session') and request.session.modified:
             # Ensure session contains security metadata
             if '_session_security_last_activity' not in request.session:
-                request.session['_session_security_last_activity'] = now()
+                request.session['_session_security_last_activity'] = int(time.time())
                 
         return response
     

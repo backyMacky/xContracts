@@ -232,6 +232,7 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True  # Changed to True as per requirements
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SECURE = True  # Only send cookies over HTTPS
 SESSION_COOKIE_SAMESITE = 'Lax'  # Add SameSite attribute to prevent CSRF
+SESSION_INACTIVITY_TIMEOUT = 1800  # 30 minutes in seconds
 
 # MEDIA
 # ------------------------------------------------------------------------------

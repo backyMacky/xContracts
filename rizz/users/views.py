@@ -414,8 +414,6 @@ class ManageAdminsView(UserPassesTestMixin, ListView):
     def test_func(self):
         return self.request.user.is_superuser
 
-
-
 class StartFreeTrialView(View):
     form_class = FreeTrialForm
     template_name = 'users/landing_page.html'  

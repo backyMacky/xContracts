@@ -372,9 +372,6 @@ class CustomLoginView(View):
         username = request.POST.get('login')
         password = request.POST.get('password')
         
-        # For debugging
-        print(f"Login attempt with username/email: {username}")
-        
         if not username or not password:
             messages.error(request, "Please provide both username/email and password.")
             return render(request, self.template_name, {'error': 'Please provide both username/email and password.'})
@@ -384,7 +381,16 @@ class CustomLoginView(View):
         
         if user is not None:
             if user.is_active:
+                # Regenerate the session ID to prevent session fixation
+                if hasattr(request, 'session'):
+                    request.session.flush()
+                
+                # Log the user in
                 login(request, user)
+                
+                # Explicitly regenerate session key after login
+                request.session.cycle_key()
+                
                 messages.success(request, f"Welcome back, {user.name or user.username}!")
                 
                 # Redirect to next page or default
@@ -1124,13 +1130,20 @@ class TrialSessionView(View):
                 defaults={
                     'email': f"{temp_username}@example.com",
                     'is_active': True,
-                    'is_staff': False,  # Explicitly set as non-staff
-                    'is_superuser': False,  # Ensure they can't be superusers
+                    'is_staff': False,
+                    'is_superuser': False,
                 }
             )
             
+            # Flush the session before login
+            if hasattr(request, 'session'):
+                request.session.flush()
+            
             # Log the user in
             login(request, user)
+            
+            # Explicitly regenerate session key
+            request.session.cycle_key()
             
             # Mark this session as a trial session
             request.session['is_trial_session'] = True

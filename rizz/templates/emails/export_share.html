@@ -4,901 +4,347 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Contract Analysis Export</title>
-    <style>
-        /* Base Styles & Reset */
-        :root {
-            /* Primary Brand Colors */
-            --primary-color: #2563eb;
-            --primary-dark: #1e40af;
-            --primary-light: #dbeafe;
-            
-            /* Secondary Colors */
-            --secondary-color: #0ea5e9;
-            --secondary-dark: #0369a1;
-            --secondary-light: #e0f2fe;
-            
-            /* Accent Colors */
-            --accent-1: #6366f1;  /* Purple for analysis sections */
-            --accent-1-light: #ede9fe;
-            --accent-2: #f59e0b;  /* Gold for trials/promotions */
-            --accent-2-light: #fef3c7;
-            --accent-3: #10b981;  /* Green for success/features */
-            --accent-3-light: #d1fae5;
-            
-            /* Neutral Colors */
-            --neutral-950: #030712;
-            --neutral-900: #111827;
-            --neutral-800: #1f2937;
-            --neutral-700: #374151;
-            --neutral-600: #4b5563;
-            --neutral-500: #6b7280;
-            --neutral-400: #9ca3af;
-            --neutral-300: #d1d5db;
-            --neutral-200: #e5e7eb;
-            --neutral-100: #f3f4f6;
-            --neutral-50: #f9fafb;
-            
-            /* Alert Colors */
-            --warning: #ef4444;
-            --warning-light: #fee2e2;
-            
-            /* Typography */
-            --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-            
-            /* Spacing */
-            --spacing-xs: 0.25rem;
-            --spacing-sm: 0.5rem;
-            --spacing-md: 1rem;
-            --spacing-lg: 1.5rem;
-            --spacing-xl: 2rem;
-            --spacing-2xl: 3rem;
-            
-            /* Borders */
-            --radius-sm: 0.25rem;
-            --radius-md: 0.5rem;
-            --radius-lg: 0.75rem;
-            --radius-xl: 1rem;
-            
-            /* Shadows */
-            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-        }
-        
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: var(--font-family);
-            line-height: 1.5;
-            color: var(--neutral-800);
-            background-color: var(--neutral-100);
-            padding: var(--spacing-md);
-            font-size: 16px;
-        }
-        
-        img {
-            max-width: 100%;
-            height: auto;
-            display: block;
-        }
-        
-        /* Container */
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            background-color: white;
-            border-radius: var(--radius-xl);
-            overflow: hidden;
-            box-shadow: var(--shadow-lg);
-            height: auto;
-        }
-        
-        /* Typography */
-        h1, h2, h3, h4, h5, h6 {
-            color: var(--neutral-900);
-            font-weight: 700;
-            line-height: 1.2;
-        }
-        
-        h1 {
-            font-size: 1.875rem;
-            margin-bottom: var(--spacing-md);
-        }
-        
-        h2 {
-            font-size: 1.5rem;
-            margin-bottom: var(--spacing-md);
-        }
-        
-        h3 {
-            font-size: 1.25rem;
-            margin-bottom: var(--spacing-sm);
-        }
-        
-        p {
-            margin-bottom: var(--spacing-md);
-        }
-        
-        small {
-            font-size: 0.875rem;
-            color: var(--neutral-500);
-        }
-        
-        /* Header */
-        .header {
-            background: linear-gradient(135deg, var(--primary-color), var(--accent-1));
-            color: white;
-            padding: var(--spacing-xl) var(--spacing-xl);
-            text-align: center;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .header:before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%23ffffff' fill-opacity='0.05' fill-rule='evenodd'/%3E%3C/svg%3E");
-            opacity: 0.7;
-        }
-        
-         
-        .header h1, .header h2 {
-            margin: 0;
-            position: relative;
-            z-index: 1;
-            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
-        
-        /* Content */
-        .content {
-            padding: var(--spacing-xl);
-        }
-        
-        .section {
-            margin-bottom: var(--spacing-xl);
-            background-color: white;
-            border-radius: var(--radius-lg);
-            box-shadow: var(--shadow-md);
-            padding: var(--spacing-lg);
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        
-        .section:hover {
-            transform: translateY(-2px);
-            box-shadow: var(--shadow-lg);
-        }
-        
-        .section-title {
-            text-align: center;
-            margin-bottom: var(--spacing-lg);
-            position: relative;
-            padding-bottom: var(--spacing-sm);
-            color: var(--primary-dark);
-        }
-        
-        .section-title:after {
-            content: "";
-            position: absolute;
-            bottom: 0;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 60px;
-            height: 3px;
-            background-color: var(--primary-color);
-            border-radius: 3px;
-        }
-        
-        /* Contract Info Block */
-        .info-block {
-            background-color: var(--primary-light);
-            border-radius: var(--radius-lg);
-            padding: var(--spacing-lg);
-            margin-bottom: var(--spacing-xl);
-            border-left: 4px solid var(--primary-color);
-            box-shadow: var(--shadow-md);
-        }
-        
-        .info-block-title {
-            font-size: 1.25rem;
-            font-weight: 600;
-            color: var(--primary-dark);
-            margin-bottom: var(--spacing-md);
-        }
-        
-        .info-list {
-            list-style-type: none;
-        }
-        
-        .info-list li {
-            display: flex;
-            justify-content: space-between;
-            padding: var(--spacing-sm) 0;
-            border-bottom: 1px solid rgba(0, 0, 0, 0.07);
-        }
-        
-        .info-list li:last-child {
-            border-bottom: none;
-        }
-        
-        .info-list strong {
-            color: var(--neutral-700);
-        }
-        
-        /* Format Options */
-        .format-options {
-            display: flex;
-            gap: var(--spacing-md);
-            justify-content: center;
-            margin: var(--spacing-lg) 0;
-        }
-        
-        .format-option {
-            display: flex;
-            align-items: center;
-            gap: var(--spacing-sm);
-            padding: var(--spacing-sm) var(--spacing-md);
-            background-color: var(--neutral-50);
-            border-radius: var(--radius-md);
-            border: 1px solid var(--neutral-200);
-            font-weight: 500;
-            transition: all 0.2s ease;
-            flex: 1;
-            justify-content: center;
-        }
-        
-        .format-option.active {
-            background-color: var(--primary-light);
-            border-color: var(--primary-color);
-            color: var(--primary-dark);
-        }
-        
-        .format-icon {
-            font-size: 1.25rem;
-        }
-        
-        /* Buttons */
-        .buttons-container {
-            display: flex;
-            flex-direction: column;
-            gap: var(--spacing-md);
-            margin: var(--spacing-xl) 0;
-        }
-        
-        .buttons-row {
-            display: flex;
-            justify-content: center;
-            gap: var(--spacing-md);
-            flex-wrap: wrap;
-        }
-        
-        .button {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: var(--spacing-sm);
-            padding: var(--spacing-md) var(--spacing-lg);
-            border-radius: var(--radius-md);
-            font-weight: 600;
-            text-decoration: none;
-            transition: all 0.2s ease;
-            box-shadow: var(--shadow-md);
-        }
-        
-        .primary-button {
-            background-color: var(--primary-color);
-            color: white;
-        }
-        
-        .primary-button:hover {
-            background-color: var(--primary-dark);
-            transform: translateY(-2px);
-            box-shadow: var(--shadow-lg);
-        }
-        
-        .secondary-button {
-            background-color: var(--secondary-color);
-            color: white;
-        }
-        
-        .secondary-button:hover {
-            background-color: var(--secondary-dark);
-            transform: translateY(-2px);
-            box-shadow: var(--shadow-lg);
-        }
-        
-        .accent-button {
-            background-color: var(--accent-1);
-            color: white;
-        }
-        
-        .accent-button:hover {
-            background-color: var(--accent-1-dark);
-            transform: translateY(-2px);
-            box-shadow: var(--shadow-lg);
-        }
-        
-        .trial-button {
-            background-color: var(--accent-2);
-            color: white;
-        }
-        
-        .trial-button:hover {
-            background-color: var(--accent-2-dark);
-            transform: translateY(-2px);
-            box-shadow: var(--shadow-lg);
-        }
-        
-        /* Warning */
-        .warning {
-            display: flex;
-            align-items: center;
-            gap: var(--spacing-md);
-            background-color: var(--warning-light);
-            border-left: 4px solid var(--warning);
-            padding: var(--spacing-md);
-            border-radius: var(--radius-md);
-            margin: var(--spacing-lg) 0;
-        }
-        
-        .warning-icon {
-            font-size: 1.5rem;
-            color: var(--warning);
-        }
-        
-        .warning-content {
-            flex: 1;
-        }
-        
-        .warning-content strong {
-            display: block;
-            margin-bottom: var(--spacing-xs);
-            color: var(--warning);
-        }
-        
-        /* Preview Section */
-        .preview-section {
-            background-color: var(--accent-1-light);
-            border-radius: var(--radius-lg);
-            padding: var(--spacing-xl);
-            text-align: center;
-            margin: var(--spacing-xl) 0;
-        }
-        
-        .preview-section h2 {
-            color: var(--accent-1);
-        }
-        
-        .preview-section p {
-            color: var(--neutral-700);
-            margin-bottom: var(--spacing-lg);
-        }
-        
-        .preview-image {
-            max-width: 100%;
-            height: auto;
-            border-radius: var(--radius-md);
-            box-shadow: var(--shadow-lg);
-            margin: var(--spacing-lg) auto;
-            background-color: white;
-            padding: var(--spacing-md);
-        }
-        
-        .preview-placeholder {
-            width: 100%;
-            height: 180px;
-            background: linear-gradient(135deg, #f0f4ff, #dbeafe);
-            border-radius: var(--radius-md);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--primary-color);
-            font-weight: bold;
-            margin: var(--spacing-lg) 0;
-        }
-        
-        /* Services Grid */
-        .services-section {
-            background-color: var(--secondary-light);
-            border-radius: var(--radius-lg);
-            padding: var(--spacing-xl);
-            margin: var(--spacing-xl) 0;
-        }
-        
-        .services-section h2 {
-            color: var(--secondary-dark);
-        }
-        
-        .services-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: var(--spacing-lg);
-            margin-top: var(--spacing-lg);
-        }
-        
-        .service-item {
-            background-color: white;
-            border-radius: var(--radius-md);
-            padding: var(--spacing-lg);
-            text-align: center;
-            box-shadow: var(--shadow-md);
-            transition: transform 0.2s ease;
-        }
-        
-        .service-item:hover {
-            transform: translateY(-5px);
-            box-shadow: var(--shadow-lg);
-        }
-        
-        .service-number {
-            font-size: 2rem;
-            font-weight: 700;
-            background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-            margin-bottom: var(--spacing-sm);
-        }
-        
-        /* Features Comparison */
-        .features-table {
-            width: 100%;
-            border-collapse: separate;
-            border-spacing: 0;
-            margin: var(--spacing-lg) 0;
-            box-shadow: var(--shadow-md);
-            border-radius: var(--radius-md);
-            overflow: hidden;
-        }
-        
-        .features-table th {
-            background-color: var(--primary-color);
-            color: white;
-            text-align: left;
-            padding: var(--spacing-md);
-            font-weight: 600;
-        }
-        
-        .features-table tr:nth-child(even) {
-            background-color: var(--neutral-50);
-        }
-        
-        .features-table td {
-            padding: var(--spacing-md);
-            border-bottom: 1px solid var(--neutral-200);
-        }
-        
-        .features-table tr:last-child td {
-            border-bottom: none;
-        }
-        
-        .feature-available {
-            color: var(--accent-3);
-            font-weight: 600;
-        }
-        
-        .feature-unavailable {
-            color: var(--neutral-400);
-        }
-        
-        /* Industry Specific */
-        .industry-specific {
-            background-color: var(--accent-3-light);
-            border-radius: var(--radius-lg);
-            padding: var(--spacing-lg);
-            margin: var(--spacing-xl) 0;
-            border-left: 4px solid var(--accent-3);
-        }
-        
-        .industry-specific h3 {
-            color: var(--accent-3);
-            margin-bottom: var(--spacing-md);
-        }
-        
-        .industry-list {
-            list-style-type: none;
-            margin: var(--spacing-md) 0;
-        }
-        
-        .industry-list li {
-            position: relative;
-            padding-left: var(--spacing-lg);
-            margin-bottom: var(--spacing-sm);
-        }
-        
-        .industry-list li:before {
-            content: "✓";
-            position: absolute;
-            left: 0;
-            color: var(--accent-3);
-            font-weight: bold;
-        }
-        
-        /* Use Cases */
-        .use-cases {
-            margin: var(--spacing-xl) 0;
-        }
-        
-        .use-case {
-            background-color: var(--neutral-50);
-            border-radius: var(--radius-md);
-            padding: var(--spacing-lg);
-            margin-bottom: var(--spacing-lg);
-            border-left: 4px solid var(--primary-color);
-            transition: transform 0.2s ease;
-        }
-        
-        .use-case:hover {
-            transform: translateX(5px);
-            box-shadow: var(--shadow-md);
-        }
-        
-        .use-case h3 {
-            color: var(--primary-dark);
-            margin-bottom: var(--spacing-sm);
-        }
-        
-        /* Trial Section */
-        .trial-section {
-            background-color: var(--accent-2-light);
-            border-radius: var(--radius-lg);
-            padding: var(--spacing-xl);
-            text-align: center;
-            margin: var(--spacing-xl) 0;
-        }
-        
-        .trial-section h2 {
-            color: var(--accent-2);
-            margin-bottom: var(--spacing-md);
-        }
-        
-        /* Footer */
-        .footer {
-            background-color: var(--neutral-800);
-            color: var(--neutral-300);
-            padding: var(--spacing-xl);
-            text-align: center;
-        }
-        
-        .social-links {
-            display: flex;
-            justify-content: center;
-            gap: var(--spacing-md);
-            margin: var(--spacing-lg) 0;
-        }
-        
-        .social-link {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 40px;
-            height: 40px;
-            background-color: var(--neutral-700);
-            border-radius: 50%;
-            color: white;
-            text-decoration: none;
-            transition: all 0.2s ease;
-        }
-        
-        .social-link:hover {
-            background-color: var(--primary-color);
-            transform: translateY(-3px);
-        }
-        
-        .copyright {
-            font-size: 0.875rem;
-            color: var(--neutral-500);
-            margin-top: var(--spacing-lg);
-        }
-        
-        /* Animations */
-        .fade-in {
-            animation: fadeIn 0.6s ease forwards;
-            opacity: 0;
-        }
-        
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        
-        .delay-1 { animation-delay: 0.1s; }
-        .delay-2 { animation-delay: 0.2s; }
-        .delay-3 { animation-delay: 0.3s; }
-        .delay-4 { animation-delay: 0.4s; }
-        .delay-5 { animation-delay: 0.5s; }
-        
-        /* Responsive */
-        @media (max-width: 768px) {
-            :root {
-                --spacing-xl: 1.5rem;
-                --spacing-2xl: 2rem;
-            }
-            
-            .content {
-                padding: var(--spacing-lg);
-            }
-            
-            .services-grid {
-                grid-template-columns: 1fr 1fr;
-            }
-            
-            .buttons-row {
-                flex-direction: column;
-                width: 100%;
-            }
-            
-            .button {
-                width: 100%;
-            }
-            
-            .format-options {
-                flex-direction: row;
-                flex-wrap: wrap;
-            }
-            
-            .format-option {
-                flex: 1 0 45%;
-            }
-        }
-        
-        @media (max-width: 480px) {
-            :root {
-                --spacing-lg: 1rem;
-                --spacing-xl: 1.25rem;
-            }
-            
-            .header {
-                padding: var(--spacing-xl) var(--spacing-lg);
-            }
-            
-            .header h1 {
-                font-size: 1.5rem;
-            }
-            
-            .info-list li {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: var(--spacing-xs);
-            }
-            
-            .industry-specific,
-            .preview-section,
-            .services-section,
-            .trial-section {
-                padding: var(--spacing-lg);
-            }
-            
-            .services-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            .format-option {
-                flex: 1 0 100%;
-            }
-        }
-    </style>
 </head>
-<body>
-    <div class="container">
-        <header class="header">
-             
-            <h2>Contract Analysis Export</h2>
-        </header>
-        
-        <main class="content">
-            <section class="section fade-in delay-1">
-                <h2 class="section-title">Export Details</h2>
-                <p>Hello,</p>
-                <p>A contract analysis export has been shared with you for:</p>
-                
-                <div class="info-block">
-                    <div class="info-block-title">ServiceAI Master Agreement</div>
-                    <ul class="info-list">
-                        <li><strong>Format:</strong> <span>DOCX</span></li>
-                        <li><strong>Expires:</strong> <span>April 16, 2025, 8:30 PM</span></li>
-                        <li><strong>Time Remaining:</strong> <span>48 hours</span></li>
-                    </ul>
-                </div>
-                
-                <!-- Available Formats -->
-                <div class="format-options">
-                    <div class="format-option active">
-                        <span class="format-icon">📝</span> DOCX
-                    </div>
-                    <div class="format-option">
-                        <span class="format-icon">🔄</span> JSON
-                    </div>
-                </div>
-                
-                <div class="warning">
-                    <div class="warning-icon">⚠️</div>
-                    <div class="warning-content">
-                        <strong>Important</strong>
-                        This download link will expire in 48 hours.
-                    </div>
-                </div>
-                
-                <!-- Primary Actions -->
-                <div class="buttons-container fade-in delay-2">
-                    <div class="buttons-row">
-                        <a href="#" class="button primary-button">
-                            ⬇️ Download Export
-                        </a>
-                        <a href="https://airweave.procureai.tech/" class="button secondary-button">
-                            📊 View in Dashboard
-                        </a>
-                    </div>
-                </div>
-            </section>
-            
-            <!-- Document Preview Section -->
-            <section class="section preview-section fade-in delay-3">
-                <h2>Document Preview</h2>
-                <p>Quick view of your contract analysis:</p>
-                
-                <div class="preview-placeholder">
-                    <div>Contract Preview</div>
-                </div>
-                
-                <p>Access the full interactive version in your dashboard</p>
-                <a href="https://airweave.procureai.tech/" class="button accent-button">
-                    Open Full Version
-                </a>
-            </section>
-            
-            <!-- Services Highlights Section -->
-            <section class="section services-section fade-in delay-3">
-                <h2 class="section-title">How We Help You</h2>
-                <div class="services-grid">
-                    <div class="service-item">
-                        <div class="service-number">90%</div>
-                        <p>Reduce Contract Review Time with AI</p>
-                    </div>
-                    <div class="service-item">
-                        <div class="service-number">99.8%</div>
-                        <p>Accuracy in Risk Identification</p>
-                    </div>
-                    <div class="service-item">
-                        <div class="service-number">30+</div>
-                        <p>Contract Types Supported</p>
-                    </div>
-                    <div class="service-item">
-                        <div class="service-number">2,500+</div>
-                        <p>Legal Professionals Trust Us</p>
-                    </div>
-                </div>
-            </section>
-            
-            <!-- Features Table -->
-            <section class="section fade-in delay-4">
-                <h2 class="section-title">Available in Full Solution</h2>
-                <table class="features-table">
+<body style="font-family: Arial, Helvetica, sans-serif; line-height: 1.5; color: #1f2937; background-color: #f3f4f6; padding: 16px; font-size: 16px; margin: 0;">
+    <table width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+            <td align="center">
+                <!-- Main Container -->
+                <table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color: white; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); max-width: 600px; margin: 0 auto;">
+                    <!-- Header -->
                     <tr>
-                        <th>Feature</th>
-                        <th>Free Export</th>
-                        <th>Full Solution</th>
+                        <td style="background: #2563eb; color: white; padding: 32px; text-align: center;">
+                            <h2 style="margin: 0; font-size: 24px; font-weight: 700; line-height: 1.2;">Contract Analysis Export</h2>
+                        </td>
                     </tr>
+                    
+                    <!-- Content Section -->
                     <tr>
-                        <td>Contract Analysis</td>
-                        <td class="feature-available">✓</td>
-                        <td class="feature-available">✓</td>
+                        <td style="padding: 32px;">
+                            <!-- Export Details Section -->
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 32px; background-color: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+                                <tr>
+                                    <td style="padding: 24px;">
+                                        <h2 style="text-align: center; margin-bottom: 24px; position: relative; padding-bottom: 8px; color: #1e40af; font-size: 24px; border-bottom: 3px solid #2563eb; width: 60px; margin: 0 auto 24px auto;">Export Details</h2>
+                                        <p style="margin-bottom: 16px;">Hello,</p>
+                                        <p style="margin-bottom: 16px;">A contract analysis export has been shared with you for:</p>
+                                        
+                                        <!-- Info Block -->
+                                        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #dbeafe; border-radius: 12px; margin-bottom: 32px; border-left: 4px solid #2563eb;">
+                                            <tr>
+                                                <td style="padding: 24px;">
+                                                    <div style="font-size: 20px; font-weight: 600; color: #1e40af; margin-bottom: 16px;">ServiceAI Master Agreement</div>
+                                                    
+                                                    <table width="100%" cellpadding="4" cellspacing="0" border="0">
+                                                        <tr>
+                                                            <td width="35%" style="padding: 8px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.07);">
+                                                                <strong style="color: #374151;">Format:</strong>
+                                                            </td>
+                                                            <td width="65%" style="padding: 8px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.07);">
+                                                                <span>DOCX</span>
+                                                            </td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td width="35%" style="padding: 8px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.07);">
+                                                                <strong style="color: #374151;">Expires:</strong>
+                                                            </td>
+                                                            <td width="65%" style="padding: 8px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.07);">
+                                                                <span>April 16, 2025, 8:30 PM</span>
+                                                            </td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td width="35%" style="padding: 8px 0;">
+                                                                <strong style="color: #374151;">Time Remaining:</strong>
+                                                            </td>
+                                                            <td width="65%" style="padding: 8px 0;">
+                                                                <span>48 hours</span>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                        </table>
+
+                                        <!-- Format Options -->
+                                        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 24px 0;">
+                                            <tr>
+                                                <td width="45%" align="center" style="padding: 10px; background-color: #dbeafe; border-radius: 8px; border: 1px solid #2563eb;">
+                                                    <div style="font-size: 16px;">
+                                                        <span style="font-size: 20px; margin-right: 8px;">📝</span> DOCX
+                                                    </div>
+                                                </td>
+                                                <td width="10%">&nbsp;</td>
+                                                <td width="45%" align="center" style="padding: 10px; background-color: #f9fafb; border-radius: 8px; border: 1px solid #e5e7eb;">
+                                                    <div style="font-size: 16px;">
+                                                        <span style="font-size: 20px; margin-right: 8px;">🔄</span> JSON
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </table>
+
+                                        <!-- Warning -->
+                                        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 24px 0; background-color: #fee2e2; border-radius: 8px; border-left: 4px solid #ef4444;">
+                                            <tr>
+                                                <td style="padding: 16px;">
+                                                    <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                                        <tr>
+                                                            <td width="30" valign="top">
+                                                                <span style="font-size: 24px;">⚠️</span>
+                                                            </td>
+                                                            <td style="padding-left: 16px;">
+                                                                <div style="font-weight: bold; color: #ef4444; margin-bottom: 4px;">Important</div>
+                                                                <div>This download link will expire in 48 hours.</div>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        
+                                        <!-- Download Buttons -->
+                                        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 32px 0;">
+                                            <tr>
+                                                <td align="center" style="padding-bottom: 16px;">
+                                                    <a href="#" style="display: inline-block; padding: 12px 24px; background-color: #2563eb; color: white; text-decoration: none; border-radius: 8px; font-weight: 600; text-align: center; width: 200px;">⬇️ Download Export</a>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td align="center">
+                                                    <a href="https://airweave.procureai.tech/" style="display: inline-block; padding: 12px 24px; background-color: #0ea5e9; color: white; text-decoration: none; border-radius: 8px; font-weight: 600; text-align: center; width: 200px;">📊 View in Dashboard</a>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Document Preview Section -->
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 32px; background-color: #ede9fe; border-radius: 12px;">
+                                <tr>
+                                    <td style="padding: 24px; text-align: center;">
+                                        <h2 style="color: #6366f1; margin-bottom: 16px; font-size: 24px;">Document Preview</h2>
+                                        <p style="margin-bottom: 16px;">Quick view of your contract analysis:</p>
+                                        
+                                        <div style="width: 100%; height: 180px; background: linear-gradient(135deg, #f0f4ff, #dbeafe); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #2563eb; font-weight: bold; margin: 24px 0; text-align: center;">
+                                            Contract Preview
+                                        </div>
+                                        
+                                        <p style="margin-bottom: 16px;">Access the full interactive version in your dashboard</p>
+                                        <a href="https://airweave.procureai.tech/" style="display: inline-block; padding: 12px 24px; background-color: #6366f1; color: white; text-decoration: none; border-radius: 8px; font-weight: 600; text-align: center; width: 200px;">Open Full Version</a>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Services Section -->
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 32px; background-color: #e0f2fe; border-radius: 12px;">
+                                <tr>
+                                    <td style="padding: 24px; text-align: center;">
+                                        <h2 style="color: #0369a1; margin-bottom: 24px; font-size: 24px;">How We Help You</h2>
+                                        
+                                        <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                            <tr>
+                                                <td width="50%" style="padding: 8px;" align="center">
+                                                    <table width="95%" cellpadding="0" cellspacing="0" border="0" style="background-color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                                        <tr>
+                                                            <td style="padding: 16px; text-align: center;">
+                                                                <div style="font-size: 32px; font-weight: 700; color: #0ea5e9; margin-bottom: 8px;">90%</div>
+                                                                <p style="margin: 0;">Reduce Contract Review Time with AI</p>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                                <td width="50%" style="padding: 8px;" align="center">
+                                                    <table width="95%" cellpadding="0" cellspacing="0" border="0" style="background-color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                                        <tr>
+                                                            <td style="padding: 16px; text-align: center;">
+                                                                <div style="font-size: 32px; font-weight: 700; color: #0ea5e9; margin-bottom: 8px;">99.8%</div>
+                                                                <p style="margin: 0;">Accuracy in Risk Identification</p>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td width="50%" style="padding: 8px;" align="center">
+                                                    <table width="95%" cellpadding="0" cellspacing="0" border="0" style="background-color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                                        <tr>
+                                                            <td style="padding: 16px; text-align: center;">
+                                                                <div style="font-size: 32px; font-weight: 700; color: #0ea5e9; margin-bottom: 8px;">30+</div>
+                                                                <p style="margin: 0;">Contract Types Supported</p>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                                <td width="50%" style="padding: 8px;" align="center">
+                                                    <table width="95%" cellpadding="0" cellspacing="0" border="0" style="background-color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                                        <tr>
+                                                            <td style="padding: 16px; text-align: center;">
+                                                                <div style="font-size: 32px; font-weight: 700; color: #0ea5e9; margin-bottom: 8px;">2,500+</div>
+                                                                <p style="margin: 0;">Legal Professionals Trust Us</p>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Features Table -->
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 32px;">
+                                <tr>
+                                    <td style="padding: 24px; text-align: center;">
+                                        <h2 style="margin-bottom: 24px; font-size: 24px; color: #1e40af;">Available in Full Solution</h2>
+                                        
+                                        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: separate; border-spacing: 0; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                            <tr>
+                                                <th style="background-color: #2563eb; color: white; text-align: left; padding: 12px 16px; font-weight: 600;">Feature</th>
+                                                <th style="background-color: #2563eb; color: white; text-align: left; padding: 12px 16px; font-weight: 600;">Free Export</th>
+                                                <th style="background-color: #2563eb; color: white; text-align: left; padding: 12px 16px; font-weight: 600;">Full Solution</th>
+                                            </tr>
+                                            <tr style="background-color: #f9fafb;">
+                                                <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">Contract Analysis</td>
+                                                <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb; color: #10b981; font-weight: 600;">✓</td>
+                                                <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb; color: #10b981; font-weight: 600;">✓</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">Risk Identification</td>
+                                                <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb; color: #10b981; font-weight: 600;">✓</td>
+                                                <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb; color: #10b981; font-weight: 600;">✓</td>
+                                            </tr>
+                                            <tr style="background-color: #f9fafb;">
+                                                <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">Clause Extraction</td>
+                                                <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb; color: #10b981; font-weight: 600;">✓</td>
+                                                <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb; color: #10b981; font-weight: 600;">✓</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">Real-time Collaboration</td>
+                                                <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb; color: #9ca3af;">-</td>
+                                                <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb; color: #10b981; font-weight: 600;">✓</td>
+                                            </tr>
+                                            <tr style="background-color: #f9fafb;">
+                                                <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">Contract Templates</td>
+                                                <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb; color: #9ca3af;">-</td>
+                                                <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb; color: #10b981; font-weight: 600;">✓</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 12px 16px;">Customizable Workflows</td>
+                                                <td style="padding: 12px 16px; color: #9ca3af;">-</td>
+                                                <td style="padding: 12px 16px; color: #10b981; font-weight: 600;">✓</td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Industry-Specific Section -->
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 32px; background-color: #d1fae5; border-radius: 12px; border-left: 4px solid #10b981;">
+                                <tr>
+                                    <td style="padding: 24px;">
+                                        <h3 style="color: #10b981; margin-bottom: 16px; font-size: 20px;">For Legal Teams</h3>
+                                        <p>Streamline your contract review process with these industry-specific benefits:</p>
+                                        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top: 16px;">
+                                            <tr>
+                                                <td width="20" valign="top" style="padding: 4px 0;">
+                                                    <span style="color: #10b981; font-weight: bold;">✓</span>
+                                                </td>
+                                                <td style="padding: 4px 0;">Reduce legal overhead by up to 60%</td>
+                                            </tr>
+                                            <tr>
+                                                <td width="20" valign="top" style="padding: 4px 0;">
+                                                    <span style="color: #10b981; font-weight: bold;">✓</span>
+                                                </td>
+                                                <td style="padding: 4px 0;">Automate repetitive contract review tasks</td>
+                                            </tr>
+                                            <tr>
+                                                <td width="20" valign="top" style="padding: 4px 0;">
+                                                    <span style="color: #10b981; font-weight: bold;">✓</span>
+                                                </td>
+                                                <td style="padding: 4px 0;">Maintain compliance with regulatory requirements</td>
+                                            </tr>
+                                            <tr>
+                                                <td width="20" valign="top" style="padding: 4px 0;">
+                                                    <span style="color: #10b981; font-weight: bold;">✓</span>
+                                                </td>
+                                                <td style="padding: 4px 0;">Track changes and amendments automatically</td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Use Cases Section -->
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 32px;">
+                                <tr>
+                                    <td>
+                                        <h2 style="text-align: center; margin-bottom: 24px; font-size: 24px; color: #1e40af;">How Professionals Use Our Solution</h2>
+                                        
+                                        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 16px; background-color: #f9fafb; border-radius: 8px; border-left: 4px solid #2563eb;">
+                                            <tr>
+                                                <td style="padding: 16px;">
+                                                    <h3 style="color: #1e40af; margin-bottom: 8px; font-size: 18px;">Corporate Legal Teams</h3>
+                                                    <p style="margin: 0;">Streamline review processes, maintain compliance, and reduce legal overhead by up to 60%.</p>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        
+                                        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 16px; background-color: #f9fafb; border-radius: 8px; border-left: 4px solid #2563eb;">
+                                            <tr>
+                                                <td style="padding: 16px;">
+                                                    <h3 style="color: #1e40af; margin-bottom: 8px; font-size: 18px;">Law Firms</h3>
+                                                    <p style="margin: 0;">Accelerate due diligence, focus on high-value analysis, and improve client deliverables with AI-powered insights.</p>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        
+                                        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f9fafb; border-radius: 8px; border-left: 4px solid #2563eb;">
+                                            <tr>
+                                                <td style="padding: 16px;">
+                                                    <h3 style="color: #1e40af; margin-bottom: 8px; font-size: 18px;">Procurement</h3>
+                                                    <p style="margin: 0;">Track renewal dates, identify cost savings opportunities, and ensure supplier compliance.</p>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Trial Promotion -->
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 32px; background-color: #fef3c7; border-radius: 12px;">
+                                <tr>
+                                    <td style="padding: 24px; text-align: center;">
+                                        <h2 style="color: #f59e0b; margin-bottom: 16px; font-size: 24px;">Not Using Our Full Solution Yet?</h2>
+                                        <p style="margin-bottom: 24px;">Experience our comprehensive contract intelligence platform with a free 14-day trial. No credit card required.</p>
+                                        <a href="https://airweave.procureai.tech/" style="display: inline-block; padding: 12px 24px; background-color: #f59e0b; color: white; text-decoration: none; border-radius: 8px; font-weight: 600; text-align: center; width: 200px;">🚀 Start Free Trial</a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
                     </tr>
+                    
+                    <!-- Footer -->
                     <tr>
-                        <td>Risk Identification</td>
-                        <td class="feature-available">✓</td>
-                        <td class="feature-available">✓</td>
-                    </tr>
-                    <tr>
-                        <td>Clause Extraction</td>
-                        <td class="feature-available">✓</td>
-                        <td class="feature-available">✓</td>
-                    </tr>
-                    <tr>
-                        <td>Real-time Collaboration</td>
-                        <td class="feature-unavailable">-</td>
-                        <td class="feature-available">✓</td>
-                    </tr>
-                    <tr>
-                        <td>Contract Templates</td>
-                        <td class="feature-unavailable">-</td>
-                        <td class="feature-available">✓</td>
-                    </tr>
-                    <tr>
-                        <td>Customizable Workflows</td>
-                        <td class="feature-unavailable">-</td>
-                        <td class="feature-available">✓</td>
+                        <td style="background-color: #1f2937; color: #d1d5db; padding: 32px; text-align: center;">
+                            <p style="margin-bottom: 16px;">This is an automated message from ProcureAI.</p>
+                            
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 24px 0;">
+                                <tr>
+                                    <td align="center">
+                                        <a href="#" style="display: inline-block; margin: 0 8px; width: 40px; height: 40px; background-color: #4b5563; border-radius: 50%; color: white; text-decoration: none; line-height: 40px; text-align: center;">🐦</a>
+                                        <a href="#" style="display: inline-block; margin: 0 8px; width: 40px; height: 40px; background-color: #4b5563; border-radius: 50%; color: white; text-decoration: none; line-height: 40px; text-align: center;">🔗</a>
+                                        <a href="#" style="display: inline-block; margin: 0 8px; width: 40px; height: 40px; background-color: #4b5563; border-radius: 50%; color: white; text-decoration: none; line-height: 40px; text-align: center;">📘</a>
+                                    </td>
+                                </tr>
+                            </table>
+                            
+                            <p style="margin-bottom: 16px;">Your privacy and security are important to us.</p>
+                            <p style="font-size: 14px; color: #6b7280; margin-top: 24px;">© 2025 ProcureAI. All rights reserved.</p>
+                        </td>
                     </tr>
                 </table>
-            </section>
-            
-            <!-- Industry-Specific Section -->
-            <section class="section industry-specific fade-in delay-4">
-                <h3>For Legal Teams</h3>
-                <p>Streamline your contract review process with these industry-specific benefits:</p>
-                <ul class="industry-list">
-                    <li>Reduce legal overhead by up to 60%</li>
-                    <li>Automate repetitive contract review tasks</li>
-                    <li>Maintain compliance with regulatory requirements</li>
-                    <li>Track changes and amendments automatically</li>
-                </ul>
-            </section>
-            
-            <!-- Use Cases Section -->
-            <section class="section use-cases fade-in delay-4">
-                <h2 class="section-title">How Professionals Use Our Solution</h2>
-                
-                <div class="use-case">
-                    <h3>Corporate Legal Teams</h3>
-                    <p>Streamline review processes, maintain compliance, and reduce legal overhead by up to 60%.</p>
-                </div>
-                
-                <div class="use-case">
-                    <h3>Law Firms</h3>
-                    <p>Accelerate due diligence, focus on high-value analysis, and improve client deliverables with AI-powered insights.</p>
-                </div>
-                
-                <div class="use-case">
-                    <h3>Procurement</h3>
-                    <p>Track renewal dates, identify cost savings opportunities, and ensure supplier compliance.</p>
-                </div>
-            </section>
-            
-            <!-- Trial Promotion -->
-            <section class="section trial-section fade-in delay-5">
-                <h2>Not Using Our Full Solution Yet?</h2>
-                <p>Experience our comprehensive contract intelligence platform with a free 14-day trial. No credit card required.</p>
-                <a href="https://airweave.procureai.tech/" class="button trial-button">
-                    🚀 Start Free Trial
-                </a>
-            </section>
-        </main>
-        
-        <footer class="footer">
-            <p>This is an automated message from ProcureAI.</p>
-            
-            <div class="social-links">
-                <a href="#" class="social-link">🐦</a>
-                <a href="#" class="social-link">🔗</a>
-                <a href="#" class="social-link">📘</a>
-            </div>
-            
-            <p>Your privacy and security are important to us.</p>
-            <p class="copyright">© <span id="currentYear">2025</span> ProcureAI. All rights reserved.</p>
-        </footer>
-    </div>
-    
-    <script>
-        // Automatically update the year
-        document.getElementById("currentYear").textContent = new Date().getFullYear();
-        
-        // Add classes to animate elements when they enter viewport
-        document.addEventListener('DOMContentLoaded', function() {
-            const fadeElements = document.querySelectorAll('.fade-in');
-            
-            const observer = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        entry.target.style.animationPlayState = 'running';
-                        observer.unobserve(entry.target);
-                    }
-                });
-            }, {
-                threshold: 0.1
-            });
-            
-            fadeElements.forEach(element => {
-                element.style.animationPlayState = 'paused';
-                observer.observe(element);
-            });
-        });
-    </script>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>

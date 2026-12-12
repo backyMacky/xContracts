@@ -15,7 +15,7 @@ hiredis==2.3.2  # https://github.com/redis/hiredis-py (Fast Redis parsing)
 # -----------------------------------
 # Django & Web Server Dependencies
 # -----------------------------------
-django==4.2.13  # https://www.djangoproject.com/ (Web framework)
+django==4.2.30  # https://www.djangoproject.com/ (Web framework)
 gunicorn==21.2.0  # https://github.com/benoitc/gunicorn (WSGI server)
 psycopg2-binary==2.9.9  # https://github.com/psycopg/psycopg2 (PostgreSQL adapter)
 django-environ==0.11.2  # https://github.com/joke2k/django-environ (Environment variables)

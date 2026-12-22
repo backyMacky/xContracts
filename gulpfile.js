@@ -12,7 +12,6 @@ const browserSync = require('browser-sync').create();
 const concat = require('gulp-concat');
 const tildeImporter = require('node-sass-tilde-importer');
 const cssnano = require('cssnano');
-const imagemin = require('gulp-imagemin');
 const pixrem = require('pixrem');
 const plumber = require('gulp-plumber');
 const postcss = require('gulp-postcss');
@@ -151,12 +150,6 @@ const plugins = function () {
         .pipe(dest(out));
 };
 
-// Image compression
-function imgCompression() {
-    return src(`${paths.images}/*`)
-        .pipe(imagemin()) // Compresses PNG, JPEG, GIF and SVG images
-        .pipe(dest(paths.images));
-}
 
 // Run django server
 function runServer(cb) {
@@ -197,7 +190,7 @@ function watchPaths() {
 }
 
 // Generate all assets
-const generateAssets = parallel(styles, scripts, vendorScripts, vendorStyles, plugins, imgCompression);
+const generateAssets = parallel(styles, scripts, vendorScripts, vendorStyles, plugins);
 
 // Set up dev environment
 const dev = parallel(watchPaths);
